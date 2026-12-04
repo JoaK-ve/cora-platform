@@ -3,6 +3,14 @@
 ## Principio
 Construir una base definitiva y pequeña. Validar primero los riesgos técnicos críticos. No desarrollar funciones futuras por anticipado.
 
+## Equivalencia de numeración
+*(Añadido en el cierre de la fundación para resolver C-001; ver `DECISIONS.md`.)* Esta hoja de ruta mantiene su numeración. El encargo de desarrollo usa otra:
+
+| Encargo de desarrollo | Esta hoja de ruta |
+|---|---|
+| Fase 1 — Fundación técnica | Fase 0 — Fundación |
+| Fase 2 — Prueba técnica Android | Fase 1 — Prueba técnica Android |
+
 ## Fase 0 — Fundación
 Entregables:
 - Repositorio privado.
@@ -19,6 +27,25 @@ Criterio de salida:
 - CI básica funciona.
 - No hay secretos.
 - Alcance y arquitectura están reflejados.
+
+**Estado (2026-12-04): trabajo de implementación cerrado; pendiente de revisión del CTO.** Acta: `docs/roadmap/PHASE_1_CLOSURE.md`.
+
+| Entregable / criterio | Estado |
+|---|---|
+| Repositorio privado | Hecho (`JoaK-ve/cora-platform`) |
+| Documentación maestra | Hecho |
+| AGENTS.md | Hecho |
+| Estructura mínima | Hecho |
+| CI básica | Hecho |
+| Convenciones Git | Hecho (CONTRIBUTING, plantilla de PR). Protección de `main` no disponible en el plan actual |
+| Sin secretos | Comprobado (gitleaks en CI y revisión manual) |
+| Sin recursos cloud de pago | Comprobado: ningún recurso cloud creado |
+| CTO revisa estructura y documentos | **Pendiente** |
+| CI básica funciona | Comprobado en el PR #1 |
+| No hay secretos | Comprobado |
+| Alcance y arquitectura están reflejados | Hecho; contradicciones resueltas en `DECISIONS.md` |
+
+La Fase 0 se considerará cerrada formalmente cuando el CTO la revise y el propietario autorice integrar el PR #1. Ninguna tarea de las fases siguientes está iniciada.
 
 ## Fase 1 — Prueba técnica Android
 Objetivo: demostrar viabilidad técnica antes de construir el producto completo.
