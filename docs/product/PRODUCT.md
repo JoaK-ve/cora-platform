@@ -1,0 +1,107 @@
+# CORA — Definición de producto
+
+## 1. Visión
+CORA es una plataforma de cuidado, protección y acompañamiento conectado. Ayuda a personas de confianza a mantenerse conectadas, conocer el estado de una persona protegida y responder coordinadamente ante una emergencia.
+
+El nombre CORA es provisional. La marca debe estar centralizada en configuración y no acoplada a la lógica de negocio.
+
+## 2. Primer producto
+**CORA Familia** será el primer producto y el entorno de validación del concepto.
+
+Primer piloto:
+- Cuatro participantes.
+- Una persona protegida principal.
+- Un administrador familiar.
+- Dos familiares.
+- Todos con Android en el primer piloto.
+
+No se deben inventar participantes adicionales ni asumir que el piloto equivale a un producto comercial validado.
+
+## 3. Usuarios y roles iniciales
+- **Propietario del espacio:** controla la familia y sus ajustes.
+- **Administrador:** gestiona miembros y configuración autorizada.
+- **Familiar/cuidador:** consulta información y recibe alertas según permisos.
+- **Persona protegida:** utiliza la experiencia sencilla, comparte ubicación bajo consentimiento y puede activar SOS.
+
+Los roles definitivos y permisos detallados deben documentarse antes de implementar autorización. La autorización se aplica en backend, no solo en interfaz.
+
+## 4. Alcance estricto del MVP
+Cinco pilares:
+
+1. **Localización familiar:** última posición conocida, hora de captura, precisión y estado de frescura.
+2. **SOS:** activación desde la app, registro persistente, transmisión y notificación a contactos autorizados.
+3. **Desconexión básica:** detectar y comunicar que el dispositivo no comunica o que la ubicación está desactualizada.
+4. **Gestión familiar:** miembros, invitaciones, dispositivos y permisos básicos.
+5. **Estoy bien:** confirmación manual opcional y configurable.
+
+## 5. Fuera de alcance del MVP
+- Detección automática de caídas.
+- Wearables, botones físicos e IoT.
+- Residencias, empresas y grandes organizaciones.
+- Inteligencia artificial.
+- Informes y analítica avanzada.
+- Marketplace.
+- Suscripciones, cobros y facturación.
+- Integraciones WhatsApp.
+- Videollamadas o chat avanzado.
+- Automatismos de emergencia no validados.
+
+No añadir estas funciones por iniciativa propia. Registrar ideas futuras sin implementarlas.
+
+## 6. Principios de experiencia
+- Dos experiencias diferenciadas: sencilla para persona protegida y completa para familiares.
+- Accesibilidad: botones grandes, contraste, lenguaje claro y flujos cortos.
+- No inducir falsa seguridad.
+- Mostrar claramente si una posición está actualizada o es antigua.
+- Mostrar el estado real de una alerta, sin lenguaje ambiguo.
+- Evitar que cancelar una falsa alarma borre el registro.
+
+## 7. Comportamiento SOS
+El SOS debe:
+- Crear un evento local persistente al activarse.
+- Intentar transmitirlo cuando haya conectividad.
+- Mantener reintentos controlados.
+- Mostrar estados inequívocos: local, pendiente, enviado, confirmado por servidor o fallido.
+- Registrar cancelaciones y cambios de estado.
+- Notificar a los contactos autorizados conforme al protocolo configurado.
+
+Una confirmación del servidor no equivale a que una persona haya leído o atendido la alerta. La interfaz debe diferenciar esos hechos.
+
+La primera versión puede usar pulsación prolongada como mecanismo de activación, con duración configurable y alternativa accesible que se validará durante UX y pruebas.
+
+## 8. Localización
+Cada posición debe incluir, cuando estén disponibles:
+- Coordenadas.
+- Fecha/hora de captura.
+- Precisión estimada.
+- Fuente/método.
+- Estado de permiso.
+- Fecha/hora de recepción por servidor.
+
+No mostrar una posición antigua como actual. La app y el backend deben distinguir:
+- Actualizada recientemente.
+- Desactualizada.
+- Sin datos.
+- Permiso denegado/restringido.
+- Dispositivo sin conexión.
+
+Los umbrales de frescura deben ser configurables y definidos con pruebas de uso y batería; no inventar una garantía universal.
+
+## 9. Consentimiento y privacidad
+La localización compartida requiere información clara, consentimiento y controles apropiados. Las excepciones de emergencia deben definirse de forma explícita, transparente, legalmente revisada y técnicamente acotada.
+
+No usar datos reales de ubicación en desarrollo, demostraciones o servicios de IA.
+
+## 10. Criterio de éxito del MVP
+El MVP no se considera validado por tener pantallas o compilar. Debe superar pruebas reproducibles en dispositivos Android reales, incluyendo:
+- Localización con pantalla apagada.
+- Restricciones de batería y fabricante.
+- Pérdida y recuperación de conectividad.
+- SOS con conexión.
+- SOS sin Internet y posterior sincronización.
+- Permisos revocados.
+- Reinicio del dispositivo.
+- Confirmación real de recepción en backend.
+- Comprensión de estados por los participantes del piloto.
+
+No se promete disponibilidad ni entrega garantizada.

@@ -1,0 +1,37 @@
+# CORA — Plataforma de cuidado y acompañamiento conectado
+
+**Nombre provisional:** CORA  
+**Empresa matriz:** JoaK Digital  
+**Estado:** Fundación / pre-MVP  
+**Primera plataforma:** Android  
+**Repositorio previsto:** `cora-platform` (privado)
+
+CORA busca ayudar a familias y personas de confianza a acompañar, localizar y atender a personas protegidas, especialmente ante situaciones de emergencia.
+
+> CORA está en fase de definición y construcción. Ninguna capacidad descrita aquí debe considerarse implementada o validada hasta que exista código, pruebas reproducibles y validación en dispositivos reales.
+
+## Documentos oficiales
+
+- `docs/product/PRODUCT.md` — alcance del producto y MVP.
+- `docs/architecture/ARCHITECTURE.md` — arquitectura y decisiones técnicas.
+- `docs/architecture/DATABASE.md` — modelo de datos inicial.
+- `docs/security/SECURITY.md` — privacidad, seguridad y amenazas.
+- `docs/roadmap/ROADMAP.md` — fases y criterios de salida.
+- `docs/decisions/DECISIONS.md` — registro de decisiones.
+- `docs/testing/TESTING.md` — estrategia de pruebas.
+- `AGENTS.md` — reglas para agentes de programación.
+- `CONTRIBUTING.md` — flujo de trabajo.
+
+## Principios no negociables
+
+1. Seguridad y privacidad desde el diseño.
+2. El MVP se mantiene pequeño.
+3. No fingir capacidades no probadas.
+4. La ubicación debe mostrar frescura y precisión.
+5. Los eventos SOS deben tener estados verificables.
+6. GitHub es la fuente de verdad del código y la documentación.
+7. No introducir secretos ni datos reales en el repositorio.
+
+## Estado actual
+
+La documentación define la intención y la arquitectura provisional. No implica que el repositorio, backend, aplicación, servicios externos o infraestructura estén creados.
