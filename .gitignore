@@ -30,3 +30,11 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Android signing and service credentials (añadido en el cierre de la Fase 1, P-009)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+service-account*.json
