@@ -11,6 +11,7 @@ Antes de modificar el proyecto, lee:
 4. `docs/security/SECURITY.md`
 5. `docs/decisions/DECISIONS.md`
 6. Este archivo.
+7. `docs/architecture/DATABASE.md`, `docs/testing/TESTING.md` y `docs/roadmap/ROADMAP.md` cuando la tarea toque datos, pruebas o planificación. *(Añadido en el cierre de la Fase 1 para resolver C-004; ver `DECISIONS.md`.)*
 
 Si hay contradicciones, no improvises: documenta la contradicción y solicita resolución al CTO.
 
