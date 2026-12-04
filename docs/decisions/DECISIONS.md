@@ -32,3 +32,25 @@ Las decisiones siguientes son el punto de partida aprobado para la fundación. S
 - Requisitos y arquitectura iOS.
 
 No convertir una decisión pendiente en decisión definitiva por conveniencia del agente.
+
+## Propuestas pendientes de aprobación (Fase de fundación)
+
+Añadidas por el ingeniero de implementación. No son decisiones aprobadas hasta que el CTO/propietario las confirme.
+
+| ID | Propuesta | Estado | Motivo | Alternativas |
+|---|---|---|---|---|
+| P-001 | Repositorio en la cuenta personal `JoaK-ve` (no en organización) | Elegida por el propietario; pendiente de revisión del CTO | No existe organización de JoaK Digital en GitHub a fecha 2026-12-04 | Crear organización y transferir el repo (conserva historial) |
+| P-002 | Monorepo con pnpm workspaces, Node 22 LTS | Propuesta | Una sola fuente de verdad, paquetes compartidos sin publicar, instalación reproducible con lockfile | npm/yarn workspaces; repos separados |
+| P-003 | Herramientas de calidad: TypeScript estricto, ESLint (typescript-eslint strict, `no-console`), Prettier, Vitest | Propuesta | Mínimo necesario para lint, typecheck y tests; `no-console` reduce el riesgo de registrar datos sensibles | Jest; Biome en lugar de ESLint+Prettier |
+| P-004 | Escaneo de secretos con gitleaks en CI sobre todo el historial | Propuesta | Exigido por SECURITY.md §6 | GitHub secret scanning (depende del plan para repos privados) |
+| P-005 | Marca centralizada en `packages/shared/src/brand.ts` | Propuesta | Cumple D-001: renombrar sin tocar lógica de negocio | Variables de entorno; fichero JSON de configuración |
+| P-006 | `SECURITY.md` raíz breve que remite a `docs/security/SECURITY.md` | Propuesta | El encargo lo pide en la raíz; evita duplicar la política | Mover la política completa a la raíz |
+| P-007 | Prettier no formatea `*.md` | Propuesta | Conservar la documentación oficial exactamente como se entregó | Formatear también Markdown |
+| P-008 | Carpetas reservadas solo con README (sin inicializar app ni Supabase) | Propuesta | ARCHITECTURE §11 pide no crear carpetas vacías innecesarias, y la versión de RN y la forma del backend están pendientes | Inicializar ya la app RN y `supabase init` |
+
+## Contradicciones detectadas pendientes de resolución
+
+- **C-001 Numeración de fases.** El encargo llama "Fase 1" a la fundación y "Fase 2" a la prueba Android; `ROADMAP.md` las llama "Fase 0" y "Fase 1". Propuesta: alinear la numeración en uno de los dos.
+- **C-002 Expo implícito.** `.env.example` usa el prefijo `EXPO_PUBLIC_`, que presupone Expo, pero la versión de React Native y el uso de Expo figuran como decisión pendiente. Propuesta: decidirlo antes de la prueba Android y ajustar `.env.example` si no se usa Expo.
+- **C-003 `SECURITY.md` raíz.** El encargo incluye `SECURITY.md` en la raíz; la estructura de `ARCHITECTURE.md` no. Resuelto provisionalmente con P-006.
+- **C-004 Orden de lectura de `AGENTS.md`.** No incluye `DATABASE.md`, `TESTING.md` ni `ROADMAP.md`. Propuesta: añadirlos si el CTO lo considera oportuno.
