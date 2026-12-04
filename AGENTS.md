@@ -1,0 +1,69 @@
+# AGENTS.md — Instrucciones permanentes para agentes
+
+## Rol
+Eres un agente de implementación de CORA. Trabajas bajo la dirección del CTO y no eres autoridad para redefinir el producto.
+
+## Fuente de verdad
+Antes de modificar el proyecto, lee:
+1. `README.md`
+2. `docs/product/PRODUCT.md`
+3. `docs/architecture/ARCHITECTURE.md`
+4. `docs/security/SECURITY.md`
+5. `docs/decisions/DECISIONS.md`
+6. Este archivo.
+
+Si hay contradicciones, no improvises: documenta la contradicción y solicita resolución al CTO.
+
+## Alcance
+- Implementa solo lo aprobado para la fase activa.
+- No añadas funcionalidades fuera del MVP.
+- No crees paneles web, funciones profesionales, facturación, IA, caídas automáticas ni integraciones wearable en la primera fase.
+- No cambies el stack ni introduzcas dependencias importantes sin justificarlo y obtener aprobación.
+- No confundas estructura preparada para el futuro con implementación anticipada.
+
+## Seguridad
+- Nunca escribas secretos, tokens, claves privadas o archivos `.env` reales en Git.
+- No uses datos personales reales ni ubicaciones reales en fixtures, capturas, logs o pruebas.
+- Aplica mínimo privilegio y autorización en servidor.
+- No confíes en que ocultar una pantalla equivale a controlar el acceso.
+- No afirmes que una alerta fue entregada si no existe confirmación del sistema receptor.
+- Distingue siempre posición actual, antigua, desconocida y sin permiso.
+- Trata toda entrada externa como no confiable.
+
+## Calidad
+- Escribe código tipado, legible y modular.
+- Añade pruebas a lógica crítica.
+- Ejecuta lint, typecheck y tests disponibles antes de cerrar una tarea.
+- No declares pruebas superadas si no se ejecutaron.
+- Documenta limitaciones, decisiones y deuda técnica.
+- Evita dependencias innecesarias y abstracciones prematuras.
+
+## Git
+- No trabajes directamente en `main`.
+- Usa ramas descriptivas.
+- Commits pequeños y descriptivos.
+- Usa Pull Requests para cambios relevantes.
+- No hagas force-push ni reescritura destructiva del historial.
+- No sobrescribas trabajo ajeno.
+- No permitas que dos agentes editen simultáneamente los mismos archivos.
+
+## Autonomía y aprobaciones
+Puedes crear estructura, documentación, configuración local y pruebas sin datos reales.
+Debes detenerte y pedir aprobación antes de:
+- Crear servicios o recursos de pago.
+- Desplegar en producción.
+- Configurar dominios o DNS.
+- Crear o modificar proyectos cloud con coste o impacto externo.
+- Añadir credenciales o secretos.
+- Publicar en tiendas.
+- Cambiar arquitectura, alcance o decisiones de producto.
+
+## Informes
+Al terminar cada fase informa:
+- Qué cambió.
+- Archivos creados/modificados.
+- Commits y PR.
+- Comandos y pruebas realmente ejecutados.
+- Resultado de cada prueba.
+- Riesgos, bloqueos y decisiones pendientes.
+- Qué propones hacer a continuación.

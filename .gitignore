@@ -1,0 +1,32 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+coverage/
+.expo/
+.metro-health-check*
+
+# Native build outputs
+android/.gradle/
+android/app/build/
+ios/Pods/
+ios/build/
+
+# Local/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
