@@ -75,5 +75,5 @@ Al terminar cada fase informa:
 - `pnpm install`: instala dependencias (usa el lockfile; no añadir dependencias sin justificarlo en el PR).
 - `pnpm check`: formato, lint, typecheck y tests. Debe pasar antes de abrir o actualizar un PR.
 - La CI (`.github/workflows/ci.yml`) repite esas comprobaciones y escanea secretos con gitleaks.
-- Propuestas y contradicciones: `docs/decisions/DECISIONS.md`, sección "Propuestas pendientes de aprobación".
+- Propuestas, contradicciones, decisiones futuras e historial de cambios: `docs/decisions/DECISIONS.md` (secciones P, C, F e «Historial de cambios de documentación oficial»).
 - Plantilla de PR: `.github/pull_request_template.md`.
