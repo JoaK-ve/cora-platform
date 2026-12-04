@@ -67,3 +67,12 @@ Al terminar cada fase informa:
 - Resultado de cada prueba.
 - Riesgos, bloqueos y decisiones pendientes.
 - Qué propones hacer a continuación.
+
+## Comandos del repositorio
+> Sección añadida en la fundación técnica; no modifica las reglas anteriores.
+
+- `pnpm install`: instala dependencias (usa el lockfile; no añadir dependencias sin justificarlo en el PR).
+- `pnpm check`: formato, lint, typecheck y tests. Debe pasar antes de abrir o actualizar un PR.
+- La CI (`.github/workflows/ci.yml`) repite esas comprobaciones y escanea secretos con gitleaks.
+- Propuestas y contradicciones: `docs/decisions/DECISIONS.md`, sección "Propuestas pendientes de aprobación".
+- Plantilla de PR: `.github/pull_request_template.md`.
