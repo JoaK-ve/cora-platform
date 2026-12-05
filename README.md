@@ -2,9 +2,9 @@
 
 **Nombre provisional:** CORA  
 **Empresa matriz:** JoaK Digital  
-**Estado:** Fundación / pre-MVP  
+**Estado:** Fundación técnica cerrada; definición funcional del MVP en curso  
 **Primera plataforma:** Android  
-**Repositorio previsto:** `cora-platform` (privado)
+**Repositorio:** `cora-platform` (privado)
 
 CORA busca ayudar a familias y personas de confianza a acompañar, localizar y atender a personas protegidas, especialmente ante situaciones de emergencia.
 
@@ -13,6 +13,7 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 ## Documentos oficiales
 
 - `docs/product/PRODUCT.md` — alcance del producto y MVP.
+- `docs/product/FAMILY_PERMISSIONS.md` — permisos familiares y consentimiento.
 - `docs/architecture/ARCHITECTURE.md` — arquitectura y decisiones técnicas.
 - `docs/architecture/DATABASE.md` — modelo de datos inicial.
 - `docs/security/SECURITY.md` — privacidad, seguridad y amenazas.
@@ -31,18 +32,21 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 5. Los eventos SOS deben tener estados verificables.
 6. GitHub es la fuente de verdad del código y la documentación.
 7. No introducir secretos ni datos reales en el repositorio.
+8. La pertenencia a una familia no concede automáticamente acceso a la ubicación.
+9. La persona protegida conserva control sobre su consentimiento de ubicación.
 
 ## Estado actual
 
-La documentación define la intención y la arquitectura provisional. No implica que el repositorio, backend, aplicación, servicios externos o infraestructura estén creados.
+La fundación técnica está integrada en `main` y la Fase 0 del roadmap está cerrada tras revisión CTO y autorización del propietario. El CI posterior a la integración pasó correctamente.
 
-> **Actualización (cierre de la Fase 1, 2026-12-04):** el repositorio privado `JoaK-ve/cora-platform` y la fundación técnica (estructura, herramientas de calidad y CI) existen. La aplicación móvil, el backend, los servicios externos y la infraestructura **siguen sin crearse**. Detalle en `docs/roadmap/PHASE_1_CLOSURE.md`.
+La especificación funcional de permisos familiares está aprobada como comportamiento de producto, pero **todavía no está implementada**. La aplicación móvil, el backend, los servicios externos y la infraestructura siguen sin crearse. La prueba técnica Android no ha comenzado.
+
+Detalle del cierre: `docs/roadmap/PHASE_1_CLOSURE.md`.  
+Siguiente etapa propuesta, aún no iniciada: `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`.
 
 ## Desarrollo local
 
-> Sección añadida en la fundación técnica. El resto del documento es la versión oficial.
-
-Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 (`corepack enable` lo instala según `packageManager`).
+Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 ( `corepack enable` lo instala según `packageManager`).
 
 ```bash
 git clone https://github.com/JoaK-ve/cora-platform.git
@@ -56,11 +60,8 @@ Comandos individuales: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
 En Windows, si `corepack enable` falla por permisos, ejecútalo en una terminal con privilegios de administrador o instala pnpm con `npm install -g pnpm@10.28.0`.
 
-Documentos añadidos en la fundación: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (propuesta) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
+Documentos técnicos de referencia: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (plan propuesto) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
 
-Todavía no hay app móvil ni backend que ejecutar: ver los README de `apps/mobile`,
-`backend/supabase` e `infrastructure`. La siguiente fase está definida en
-`docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (pendiente de aprobación).
+Todavía no hay app móvil ni backend que ejecutar: ver los README de `apps/mobile`, `backend/supabase` e `infrastructure`.
 
-Variables de entorno: copiar `.env.example` a `.env` solo cuando exista un servicio que las
-use; `.env` está ignorado por Git y nunca se versiona.
+Variables de entorno: copiar `.env.example` a `.env` solo cuando exista un servicio que las use; `.env` está ignorado por Git y nunca se versiona.
