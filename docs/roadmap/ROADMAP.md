@@ -4,7 +4,7 @@
 Construir una base definitiva y pequeña. Validar primero los riesgos técnicos críticos. No desarrollar funciones futuras por anticipado.
 
 ## Equivalencia de numeración
-*(Añadido en el cierre de la fundación para resolver C-001; ver `DECISIONS.md`.)* Esta hoja de ruta mantiene su numeración. El encargo de desarrollo usa otra:
+Esta hoja de ruta mantiene su numeración. El encargo de desarrollo usa otra:
 
 | Encargo de desarrollo | Esta hoja de ruta |
 |---|---|
@@ -12,6 +12,7 @@ Construir una base definitiva y pequeña. Validar primero los riesgos técnicos 
 | Fase 2 — Prueba técnica Android | Fase 1 — Prueba técnica Android |
 
 ## Fase 0 — Fundación
+
 Entregables:
 - Repositorio privado.
 - Documentación maestra.
@@ -27,8 +28,9 @@ Criterio de salida:
 - CI básica funciona.
 - No hay secretos.
 - Alcance y arquitectura están reflejados.
+- Propietario autoriza integrar el PR de fundación.
 
-**Estado (2026-12-04): trabajo de implementación cerrado; pendiente de revisión del CTO.** Acta: `docs/roadmap/PHASE_1_CLOSURE.md`.
+<badge>**CERRADA**</badge> Revisión CTO completada y PR #1 integrado en `main`. El CI posterior al merge pasó correctamente. Acta: `docs/roadmap/PHASE_1_CLOSURE.md`.
 
 | Entregable / criterio | Estado |
 |---|---|
@@ -36,18 +38,20 @@ Criterio de salida:
 | Documentación maestra | Hecho |
 | AGENTS.md | Hecho |
 | Estructura mínima | Hecho |
-| CI básica | Hecho |
+| CI básica | Hecho; CI posterior al merge correcta |
 | Convenciones Git | Hecho (CONTRIBUTING, plantilla de PR). Protección de `main` no disponible en el plan actual |
 | Sin secretos | Comprobado (gitleaks en CI y revisión manual) |
 | Sin recursos cloud de pago | Comprobado: ningún recurso cloud creado |
-| CTO revisa estructura y documentos | **Pendiente** |
-| CI básica funciona | Comprobado en el PR #1 |
-| No hay secretos | Comprobado |
-| Alcance y arquitectura están reflejados | Hecho; contradicciones resueltas en `DECISIONS.md` |
+| Revisión CTO de estructura y documentos | Completada |
+| Alcance y arquitectura reflejados | Hecho; contradicciones resueltas en `DECISIONS.md` |
+| Integración autorizada por el propietario | PR #1 integrado mediante Squash and Merge |
 
-La Fase 0 se considerará cerrada formalmente cuando el CTO la revise y el propietario autorice integrar el PR #1. Ninguna tarea de las fases siguientes está iniciada.
+La fundación técnica queda cerrada. Esto no valida ninguna capacidad de producto ni autoriza iniciar fases posteriores. La Fase 1 — Prueba técnica Android sigue pendiente de decisiones y autorización específica.
 
 ## Fase 1 — Prueba técnica Android
+
+**Estado: NO INICIADA.** Requiere definición y autorización antes de ejecutar.
+
 Objetivo: demostrar viabilidad técnica antes de construir el producto completo.
 
 Pruebas:
