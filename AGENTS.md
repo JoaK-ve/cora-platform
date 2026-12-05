@@ -11,6 +11,7 @@ Antes de modificar el proyecto, lee:
 4. `docs/security/SECURITY.md`
 5. `docs/decisions/DECISIONS.md`
 6. Este archivo.
+7. `docs/architecture/DATABASE.md`, `docs/testing/TESTING.md` y `docs/roadmap/ROADMAP.md` cuando la tarea toque datos, pruebas o planificación. *(Añadido en el cierre de la Fase 1 para resolver C-004; ver `DECISIONS.md`.)*
 
 Si hay contradicciones, no improvises: documenta la contradicción y solicita resolución al CTO.
 
@@ -67,3 +68,12 @@ Al terminar cada fase informa:
 - Resultado de cada prueba.
 - Riesgos, bloqueos y decisiones pendientes.
 - Qué propones hacer a continuación.
+
+## Comandos del repositorio
+> Sección añadida en la fundación técnica; no modifica las reglas anteriores.
+
+- `pnpm install`: instala dependencias (usa el lockfile; no añadir dependencias sin justificarlo en el PR).
+- `pnpm check`: formato, lint, typecheck y tests. Debe pasar antes de abrir o actualizar un PR.
+- La CI (`.github/workflows/ci.yml`) repite esas comprobaciones y escanea secretos con gitleaks.
+- Propuestas, contradicciones, decisiones futuras e historial de cambios: `docs/decisions/DECISIONS.md` (secciones P, C, F e «Historial de cambios de documentación oficial»).
+- Plantilla de PR: `.github/pull_request_template.md`.

@@ -35,3 +35,32 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 ## Estado actual
 
 La documentación define la intención y la arquitectura provisional. No implica que el repositorio, backend, aplicación, servicios externos o infraestructura estén creados.
+
+> **Actualización (cierre de la Fase 1, 2026-12-04):** el repositorio privado `JoaK-ve/cora-platform` y la fundación técnica (estructura, herramientas de calidad y CI) existen. La aplicación móvil, el backend, los servicios externos y la infraestructura **siguen sin crearse**. Detalle en `docs/roadmap/PHASE_1_CLOSURE.md`.
+
+## Desarrollo local
+
+> Sección añadida en la fundación técnica. El resto del documento es la versión oficial.
+
+Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 (`corepack enable` lo instala según `packageManager`).
+
+```bash
+git clone https://github.com/JoaK-ve/cora-platform.git
+cd cora-platform
+corepack enable
+pnpm install
+pnpm check        # formato + lint + typecheck + tests
+```
+
+Comandos individuales: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`.
+
+En Windows, si `corepack enable` falla por permisos, ejecútalo en una terminal con privilegios de administrador o instala pnpm con `npm install -g pnpm@10.28.0`.
+
+Documentos añadidos en la fundación: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (propuesta) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
+
+Todavía no hay app móvil ni backend que ejecutar: ver los README de `apps/mobile`,
+`backend/supabase` e `infrastructure`. La siguiente fase está definida en
+`docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (pendiente de aprobación).
+
+Variables de entorno: copiar `.env.example` a `.env` solo cuando exista un servicio que las
+use; `.env` está ignorado por Git y nunca se versiona.
