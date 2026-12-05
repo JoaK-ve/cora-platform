@@ -152,6 +152,7 @@ cora-platform/
   AGENTS.md
   README.md
   CONTRIBUTING.md
+  SECURITY.md        # añadido en el cierre de la Fase 1 (C-003 / P-006): remite a docs/security/SECURITY.md
   .gitignore
 ```
 

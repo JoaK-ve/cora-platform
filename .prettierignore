@@ -1,0 +1,6 @@
+# Documentación oficial: se conserva tal como fue entregada.
+*.md
+pnpm-lock.yaml
+node_modules/
+dist/
+coverage/
