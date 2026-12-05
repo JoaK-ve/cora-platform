@@ -59,7 +59,7 @@ Cualquier tratamiento excepcional en una emergencia debe diseñarse por separado
 - La persona protegida puede retirar su consentimiento de ubicación independientemente de la gestión de miembros.
 - Un cambio de permiso no debe alterar retroactivamente la autoría de eventos o auditorías.
 
-La política de acceso a datos históricos después de una revocación queda deliberadamente restrictiva: no se concede acceso histórico por defecto. Cualquier excepción requerirá decisión explícita, justificación y revisión de privacidad.
+La política de acceso a datos históricos después de una revocación **sigue pendiente de decisión**. Este documento no fija todavía si el acceso histórico se conserva, se retira o se limita; esa regla deberá aprobarse expresamente antes de implementar esta parte.
 
 ## 7. Registro de auditoría
 
@@ -103,7 +103,7 @@ La arquitectura concreta, el esquema de base de datos y las políticas RLS deber
 ## 10. Pendiente antes de implementar
 
 - Definir con precisión los permisos no relacionados con ubicación.
-- Definir la política de datos históricos tras revocación.
+- Aprobar la política de datos históricos tras revocación.
 - Definir retención de ubicaciones y auditoría.
 - Diseñar y validar la experiencia de consentimiento con la persona protegida.
 - Revisar implicaciones RGPD/LOPDGDD y las bases jurídicas aplicables antes de un piloto real.
