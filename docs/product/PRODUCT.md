@@ -18,12 +18,11 @@ Primer piloto:
 No se deben inventar participantes adicionales ni asumir que el piloto equivale a un producto comercial validado.
 
 ## 3. Usuarios y roles iniciales
-- **Propietario del espacio:** controla la familia y sus ajustes.
-- **Administrador:** gestiona miembros y configuración autorizada.
-- **Familiar/cuidador:** consulta información y recibe alertas según permisos.
-- **Persona protegida:** utiliza la experiencia sencilla, comparte ubicación bajo consentimiento y puede activar SOS.
+- **Administrador familiar:** gestiona miembros y permisos individuales del espacio, dentro de los límites del consentimiento de la persona protegida.
+- **Familiar/cuidador autorizado:** consulta información y recibe alertas solo según permisos individuales concedidos.
+- **Persona protegida:** utiliza la experiencia sencilla, recibe información clara sobre qué comparte y con quién, y puede consultar y controlar su consentimiento de ubicación.
 
-Los roles definitivos y permisos detallados deben documentarse antes de implementar autorización. La autorización se aplica en backend, no solo en interfaz.
+La pertenencia al espacio familiar no concede acceso automático a la ubicación. El administrador no es propietario de la privacidad de la persona protegida. Los permisos y el consentimiento aprobados se especifican en `FAMILY_PERMISSIONS.md` (D-016). La autorización debe aplicarse en backend, no solo en interfaz.
 
 ## 4. Alcance estricto del MVP
 Cinco pilares:
@@ -31,7 +30,7 @@ Cinco pilares:
 1. **Localización familiar:** última posición conocida, hora de captura, precisión y estado de frescura.
 2. **SOS:** activación desde la app, registro persistente, transmisión y notificación a contactos autorizados.
 3. **Desconexión básica:** detectar y comunicar que el dispositivo no comunica o que la ubicación está desactualizada.
-4. **Gestión familiar:** miembros, invitaciones, dispositivos y permisos básicos.
+4. **Gestión familiar:** miembros, invitaciones, dispositivos y permisos básicos individualizados.
 5. **Estoy bien:** confirmación manual opcional y configurable.
 
 ## 5. Fuera de alcance del MVP
@@ -88,7 +87,9 @@ No mostrar una posición antigua como actual. La app y el backend deben distingu
 Los umbrales de frescura deben ser configurables y definidos con pruebas de uso y batería; no inventar una garantía universal.
 
 ## 9. Consentimiento y privacidad
-La localización compartida requiere información clara, consentimiento y controles apropiados. Las excepciones de emergencia deben definirse de forma explícita, transparente, legalmente revisada y técnicamente acotada.
+La localización compartida requiere información clara, consentimiento y controles apropiados. La persona protegida debe poder consultar y controlar su consentimiento; la administración familiar no lo sustituye. Los permisos de consulta son individuales y revocables. Ver `FAMILY_PERMISSIONS.md`.
+
+Las excepciones de emergencia deben definirse de forma explícita, transparente, legalmente revisada y técnicamente acotadas. La especificación actual no autoriza excepciones automáticas.
 
 No usar datos reales de ubicación en desarrollo, demostraciones o servicios de IA.
 
@@ -99,7 +100,7 @@ El MVP no se considera validado por tener pantallas o compilar. Debe superar pru
 - Pérdida y recuperación de conectividad.
 - SOS con conexión.
 - SOS sin Internet y posterior sincronización.
-- Permisos revocados.
+- Permisos revocados y consentimiento retirado.
 - Reinicio del dispositivo.
 - Confirmación real de recepción en backend.
 - Comprensión de estados por los participantes del piloto.
