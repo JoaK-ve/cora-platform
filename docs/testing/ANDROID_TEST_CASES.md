@@ -5,8 +5,10 @@
 **Dispositivos (A-13):** dos HONOR Magic5 Lite 5G (RMO-NX1), Android 13, MagicOS 7.1, compilación
 7.1.0.340 (C430E15R2P1). Mismo modelo y fabricante: **no** es una validación multifabricante.
 
-> **Estado global: ninguna prueba en dispositivo físico se ha ejecutado.** Todas las fichas están
-> en `NOT RUN` o `BLOCKED`. Solo se han ejecutado las pruebas automáticas sin dispositivo (§2).
+> **Estado global actualizado 2026-12-07:** se ha ejecutado una primera sesión física en HONOR-2.
+> PT-01, PT-04 y PT-11 superadas; PT-13 superada en el escenario de forzar detención; PT-14 superada
+> para persistencia tras reinicio y no reanudación del servicio. PT-02/03/05…08 y PT-16 siguen sin
+> ejecutar; PT-09/10/12/15 continúan bloqueadas para transmisión por A-08. Ver `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
 
 ## 1. Reglas comunes a todas las fichas
 
@@ -42,11 +44,23 @@
 Comandos: `pnpm check` (raíz), `gradle test` en `apps/mobile/modules/cora-diagnostics/jvm-tests`,
 `backend/supabase/scripts/verify-spike-schema.sh`.
 
-## 3. Fichas
+## 3. Ejecución física registrada (2026-12-07)
+
+Detalle, evidencias visuales recibidas y limitaciones: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
+
+| Prueba | Resultado físico | Observación |
+|---|---|---|
+| PT-01 | PASS | Ubicación precisa mientras se usa; notificaciones concedidas; segundo plano no solicitado. |
+| PT-04 | PASS | 69/72 (96 %), intervalo 10 s, duración 12 min 05 s, huecos 0, máximo 19 s. |
+| PT-11 | PASS | 5 SOS normales + 5 simulados; 10 PENDIENTE, cero intentos de envío, modo avión. |
+| PT-13 | PASS (un escenario) | Tras Forzar detención y reabrir, los 10 eventos seguían pendientes. No se probaron las variantes Recientes/ADB. |
+| PT-14 | PASS con limitaciones | Tras reinicio, 10 eventos persistieron; el tester confirmó servicio detenido y sin auto-reanudación. No se documentó contador de arranques. |
+
+## 4. Fichas
 
 Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial indicado en cada ficha.
 
-### PT-01 — Permisos concedidos en modo A · NOT RUN
+### PT-01 — Permisos concedidos en modo A · PASS (2026-12-07, HONOR-2)
 - **Precondiciones:** app recién instalada.
 - **Pasos:** 1) Abrir la app. 2) «Pedir ubicación mientras se usa» → elegir *Precisa* y *Mientras se usa la app*. 3) «Pedir notificaciones» → Permitir. 4) Comparar con Ajustes › Apps › CORA Diagnóstico › Permisos.
 - **Esperado:** la pantalla coincide con Ajustes; en ningún momento aparece «Permitir todo el tiempo»; la fila «Ubicación en segundo plano» indica «No se solicita (A-05)».
@@ -59,7 +73,7 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 - **Pasos:** con captura activa: a) revocar ubicación en Ajustes; b) apagar la ubicación del sistema; c) pasar de precisa a aproximada. Volver a la app tras cada caso.
 - **Esperado:** a) Android cierra la app; al reabrir, captura «Detenida» y la sesión «Interrumpida» o «Permiso retirado», sin muestras posteriores; b) «Servicio activo, ubicación NO disponible»; c) se registra lo que hace Android (cierre del proceso o cambio de nivel).
 
-### PT-04 — Captura en primer plano · NOT RUN
+### PT-04 — Captura en primer plano · PASS (2026-12-07, HONOR-2; 96 %)
 - **Pasos:** intervalo 10 s, app visible 10 min.
 - **Esperado:** capturas con «hace N s», precisión redondeada, proveedor y origen «GPS real (sin coordenadas)». Objetivo A-15: ≥ 90 % de las esperadas. Registrar recibidas/esperadas y huecos.
 
@@ -86,18 +100,18 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 
 ### PT-10 — Recuperación y sincronización · BLOCKED (A-08)
 
-### PT-11 — SOS creado sin Internet · NOT RUN
+### PT-11 — SOS creado sin Internet · PASS (2026-12-07, HONOR-2; 10/10)
 - **Pasos:** modo avión; pulsar «Crear SOS de prueba» 5 veces y «con ubicación simulada» 5 veces.
 - **Esperado:** 10 eventos, cada uno «Guardado en el teléfono, pendiente»; ningún texto dice «enviado»; el simulado indica «Posición SIMULADA … (ficticio)».
 
 ### PT-12 — Sin duplicados con reintentos · BLOCKED (A-08)
 - Unicidad por `idempotency_key` verificada en el esquema (automático). Falta la prueba extremo a extremo.
 
-### PT-13 — Cierre forzado con SOS pendientes · NOT RUN (parte local)
+### PT-13 — Cierre forzado con SOS pendientes · PASS (2026-12-07, escenario Forzar detención)
 - **Pasos:** crear 3 SOS; a) cerrar desde Recientes; b) Ajustes › Apps › Forzar detención; c) `adb shell am kill digital.joak.cora.spike` con la app en segundo plano. Reabrir tras cada caso.
 - **Esperado:** los eventos siguen en la cola con su estado; ninguno desaparece. La captura aparece «Detenida» y la sesión anterior «Interrumpida» si no hubo parada registrada. La parte de transmisión al volver la red queda bloqueada (A-08).
 
-### PT-14 — Reinicio del dispositivo · NOT RUN (parte local)
+### PT-14 — Reinicio del dispositivo · PASS CON LIMITACIONES (2026-12-07, HONOR-2)
 - **Pasos:** con captura activa y 3 SOS pendientes, reiniciar el teléfono; abrir la app.
 - **Esperado:** eventos conservados; contador de arranques incrementado; captura **no** reanudada sola y mostrada «Detenida» (modo A); sesión anterior «Interrumpida».
 
