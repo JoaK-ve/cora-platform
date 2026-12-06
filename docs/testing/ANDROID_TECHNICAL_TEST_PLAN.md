@@ -5,7 +5,8 @@
 **Decisiones de base:** F-001…F-006 aprobadas por el propietario el 2026-12-05. A-04, A-05, A-14 y
 A-17 aprobadas por el propietario el 2026-12-05. A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con
 revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO. Siguen
-pendientes A-10, A-13 y A-15 (ver `docs/decisions/DECISIONS.md`).
+pendientes A-10 y A-15 (ver `docs/decisions/DECISIONS.md`). A-13 quedó confirmada por el propietario
+el 2026-12-06: dos HONOR Magic5 Lite 5G idénticos; ver §5.
 
 ## 1. Objetivo
 
@@ -213,11 +214,16 @@ no borra el registro del evento (PRODUCT §6).
   que exista una experiencia de consentimiento validada y una autorización específica.
 - No se incorporan participantes adicionales por iniciativa propia.
 
-Recomendación técnica: al menos dos fabricantes distintos, idealmente uno con capa agresiva de
-ahorro de batería (p. ej. Xiaomi, Oppo, Realme u otro) y uno cercano a Android puro, todos con
-Google Play Services. La lista concreta de teléfonos, fabricantes y responsables está **pendiente
-de aprobación del propietario (A-13)**. Registrar modelo, versión de Android, capa del fabricante
-y versión de la app, sin datos que identifiquen al participante.
+La recomendación de usar al menos dos fabricantes distintos no se puede cumplir con los dispositivos disponibles y no bloquea esta prueba. A-13 quedó confirmada por el propietario el 2026-12-06:
+
+| Unidad | Uso previsto | Modelo | Android | Capa | Compilación |
+|---|---|---|---|---|---|
+| 1 | Teléfono personal del propietario | HONOR Magic5 Lite 5G (RMO-NX1) | 13 | MagicOS 7.1 | 7.1.0.340 (C430E15R2P1) GPU Turbo |
+| 2 | Teléfono dedicado a pruebas | HONOR Magic5 Lite 5G (RMO-NX1) | 13 | MagicOS 7.1 | 7.1.0.340 (C430E15R2P1) GPU Turbo |
+
+Ambas unidades son del mismo modelo y fabricante. Esto permite probar en dos dispositivos físicos, pero **no** comparar fabricantes ni capas Android distintas. Los resultados se limitarán expresamente a esta configuración; validar otros fabricantes quedará como trabajo posterior y no bloquea el inicio de esta prueba. Antes de ejecutar cada caso se identificará al participante adulto informado y que haya aceptado usar el dispositivo. No se presupone que el propietario del teléfono sea automáticamente participante de todas las pruebas.
+
+Registrar modelo, versión de Android, capa del fabricante y versión de la app, sin datos que identifiquen al participante.
 
 ## 6. Datos y privacidad: ubicación sin coordenadas persistidas (A-04)
 
@@ -302,7 +308,7 @@ Pendientes:
 1. **Transporte HTTP sin cifrar en la red local (A-10): pendiente de revisión de seguridad.** No
    se considera aceptado.
 2. Revisión de seguridad de la función SQL idempotente (A-08) antes de implementarla.
-3. Dispositivos Android físicos disponibles, sus versiones, fabricantes y responsables (A-13).
+3. A-13 confirmada: dos HONOR Magic5 Lite 5G idénticos; la falta de diversidad de fabricantes queda como limitación documentada.
 4. Umbrales de aceptación de las pruebas (A-15).
 5. Cambios de configuración del repositorio: Node en `package.json` y `apps/*` en el workspace
    (§2.3), en una tarea autorizada.
