@@ -4,8 +4,9 @@
 **Fase:** siguiente fase tras la fundación ("Fase 1 — Prueba técnica Android" en `ROADMAP.md`).
 **Decisiones de base:** F-001…F-006 aprobadas por el propietario el 2026-12-05. A-04, A-05, A-14 y
 A-17 aprobadas por el propietario el 2026-12-05. A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con
-revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO. Siguen
-pendientes A-10 y A-15 (ver `docs/decisions/DECISIONS.md`). A-13 quedó confirmada por el propietario
+revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO. A-10 fue
+aprobada por el propietario el 2026-12-06 con transporte USB mediante ADB y límites estrictos.
+A-15 sigue pendiente (ver `docs/decisions/DECISIONS.md`). A-13 quedó confirmada por el propietario
 el 2026-12-06: dos HONOR Magic5 Lite 5G idénticos; ver §5.
 
 ## 1. Objetivo
@@ -305,9 +306,8 @@ función SQL idempotente (A-08, **diseño aprobado; revisión de seguridad pendi
 
 Pendientes:
 
-1. **Transporte HTTP sin cifrar en la red local (A-10): pendiente de revisión de seguridad.** No
-   se considera aceptado.
-2. Revisión de seguridad de la función SQL idempotente (A-08) antes de implementarla.
+1. **A-10 aprobada con límites:** conexión USB mediante ADB al ordenador que ejecuta Supabase local en Docker; sin exponer el backend a la LAN/Wi-Fi ni usar endpoints remotos. Solo datos simulados y credenciales exclusivas de prueba, de alcance mínimo y revocables. No incluir claves privilegiadas de Supabase en la app.
+2. Revisión de seguridad de la función SQL idempotente (A-08), incluida autenticación del dispositivo y autorización del endpoint, antes de implementarla. A-10 no sustituye esta revisión.
 3. A-13 confirmada: dos HONOR Magic5 Lite 5G idénticos; la falta de diversidad de fabricantes queda como limitación documentada.
 4. Umbrales de aceptación de las pruebas (A-15).
 5. Cambios de configuración del repositorio: Node en `package.json` y `apps/*` en el workspace
