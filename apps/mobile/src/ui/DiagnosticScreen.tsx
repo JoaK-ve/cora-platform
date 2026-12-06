@@ -1,22 +1,31 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
-import type { PermissionSnapshot } from '../domain/permissions';
+import CoraDiagnostics, { type NativeEnvironment } from '../../modules/cora-diagnostics';
+import { summarizePermissions, type PermissionSnapshot } from '../domain/permissions';
 import { readPermissions } from '../platform/androidPermissions';
-import { readDeviceInfo } from '../platform/deviceInfo';
+import { CaptureSection } from './CaptureSection';
 import { Note, Row, Section } from './components';
 import { PermissionsSection } from './PermissionsSection';
 import { colors } from './theme';
 import { useOnAppActive } from './useAppActive';
-
-const device = readDeviceInfo();
+import { useCaptureStatus } from './useCaptureStatus';
 
 export function DiagnosticScreen() {
   const [permissions, setPermissions] = useState<PermissionSnapshot | null>(null);
+  const [env, setEnv] = useState<NativeEnvironment | null>(null);
+  const { status, refresh: refreshCapture } = useCaptureStatus();
 
-  const refreshPermissions = useCallback(() => {
+  const refreshAll = useCallback(() => {
     void readPermissions().then(setPermissions);
-  }, []);
-  useOnAppActive(refreshPermissions);
+    setEnv(CoraDiagnostics.getEnvironment());
+    refreshCapture();
+  }, [refreshCapture]);
+  useOnAppActive(refreshAll);
+
+  const canStart = useMemo(
+    () => (permissions ? summarizePermissions(permissions).canStartCapture : false),
+    [permissions],
+  );
 
   return (
     <View style={styles.safe}>
@@ -29,24 +38,39 @@ export function DiagnosticScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <Section title="Dispositivo">
-          <Row label="Fabricante" value={device.manufacturer} />
-          <Row label="Modelo" value={device.model} />
-          <Row label="Android" value={`${device.androidRelease} (API ${device.apiLevel ?? '?'})`} />
-          <Row label="Versión de la app" value={device.appVersion} />
+          {env ? (
+            <>
+              <Row label="Fabricante / modelo" value={`${env.manufacturer} ${env.model}`} />
+              <Row label="Android" value={`${env.androidRelease} (API ${env.sdkInt})`} />
+              <Row label="Compilación" value={env.buildDisplay} />
+              <Row label="Versión de la app" value={env.appVersion} />
+              <Row
+                label="Contador de arranques"
+                value={env.bootCount === null ? '?' : String(env.bootCount)}
+              />
+              <Row
+                label="Exención de batería (A-06, manual)"
+                value={env.ignoringBatteryOptimizations ? 'Sí' : 'No'}
+                tone={env.ignoringBatteryOptimizations ? 'info' : 'muted'}
+              />
+            </>
+          ) : (
+            <Note>Leyendo…</Note>
+          )}
         </Section>
 
-        <PermissionsSection snapshot={permissions} onChanged={refreshPermissions} />
+        <PermissionsSection snapshot={permissions} onChanged={refreshAll} />
 
-        <Section title="Captura de ubicación">
-          <Note>Pendiente: se implementa en la Entrega 2 (módulo nativo Kotlin).</Note>
-        </Section>
+        <CaptureSection status={status} canStart={canStart} onChanged={refreshAll} />
 
         <Section title="Cola SOS de prueba">
           <Note>Pendiente: se implementa en la Entrega 3 (Room + Android Keystore).</Note>
         </Section>
 
         <Note>
-          Privacidad (A-04): esta app nunca muestra, guarda ni transmite coordenadas reales.
+          Privacidad (A-04): esta app nunca muestra, guarda ni transmite coordenadas reales. De cada
+          captura solo conserva el tiempo relativo, la precisión redondeada, el proveedor y si es
+          real o simulada.
         </Note>
       </ScrollView>
     </View>

@@ -1,0 +1,29 @@
+// Módulo nativo de la prueba técnica Android de CORA (Expo Modules API estable, A-03).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'digital.joak.cora.spike.diagnostics'
+version = '0.1.0'
+
+android {
+  namespace "digital.joak.cora.spike.diagnostics"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  // Fused Location Provider (F-003).
+  implementation 'com.google.android.gms:play-services-location:21.3.0'
+
+  testImplementation 'junit:junit:4.13.2'
+}
