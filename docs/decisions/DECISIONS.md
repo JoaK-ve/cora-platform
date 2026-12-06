@@ -143,5 +143,6 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | 2026-12-05 | PRODUCT.md, ARCHITECTURE.md, DATABASE.md, SECURITY.md, TESTING.md, ROADMAP.md, PHASE_1_CLOSURE.md, README.md, `apps/mobile/README.md` | Referencias cruzadas y terminología alineadas | C-007, C-008, C-011, C-012, C-013; A-04, A-05, A-14, A-17 |
 | 2026-12-05 | DECISIONS.md, ANDROID_TECHNICAL_TEST_PLAN.md, AGENTS.md y documentos relacionados | Segunda corrección: A-01, A-02, A-03, A-06, A-07, A-08 (diseño), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO; excepción A-04 en AGENTS.md; metadatos GPS permitidos y prohibidos; A-17 limitada a `PENDIENTE`; cancelación como propuesta pendiente; numeración PT-01…PT-16 | Revisión del CTO de la primera corrección |
 | 2026-12-06 | DECISIONS.md, README.md, `apps/mobile/README.md` | C-008 y C-009 aplicadas; app de diagnóstico inicializada en `apps/mobile` | Inicio autorizado de la prueba técnica Android (Entrega 1)
+| 2026-12-06 | `docs/security/A-08_SECURITY_REVIEW.md`, `backend/supabase/README.md` | Revisión de seguridad A-08 entregada como propuesta; esquema `spike` preparado sin endpoint. A-08 sigue bloqueada hasta aprobación expresa del CTO | Entrega 4 de la prueba técnica Android
 
 Las decisiones D-001 … D-015 no han cambiado.
