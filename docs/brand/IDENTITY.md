@@ -1,91 +1,77 @@
 # CORA — Identidad visual
 
-**Estado:** dirección visual aprobada como referencia de marca  
+**Estado:** identidad visual de referencia aprobada por el propietario del producto  
 **Ámbito:** CORA Familia  
-**Versión:** 0.1  
+**Versión:** 0.2  
 **Fecha:** 2026-12-06
 
-## 1. Esencia de marca
+## 1. Referencia maestra inalterable
 
-CORA debe sentirse **humana, tecnológica, tranquila y cercana**. La marca representa acompañamiento y conexión familiar, nunca vigilancia, control invasivo ni asistencia médica.
+El **primer mockup de identidad visual y pantalla principal aprobado por el propietario del producto** es la referencia maestra de CORA.
 
-**Promesa emocional:** ayudar a una familia a estar más tranquila y conectada, respetando la autonomía y privacidad de cada persona.
+La instrucción es reproducir fielmente ese diseño. No reinterpretarlo, no proponer rutas alternativas, no rediseñar el símbolo y no cambiar su composición por iniciativa propia.
 
-**Lema de referencia:** «Cerca, incluso cuando estás lejos.»
+Todo recurso derivado (logotipo, icono, pantallas, componentes y material de marca) debe mantener la apariencia y personalidad de ese primer mockup. Si un detalle técnico exige adaptar un recurso, conservar la apariencia original y solicitar validación antes de cualquier cambio perceptible.
 
-## 2. Personalidad
+## 2. Esencia y personalidad
 
-- Cercana, sin resultar infantil.
-- Profesional, sin parecer corporativa o fría.
-- Tecnológica, sin complejidad visual innecesaria.
-- Protectora, sin estética hospitalaria ni alarmista.
-- Clara y serena, especialmente en situaciones de tensión.
+CORA debe sentirse **humana, tecnológica, tranquila y cercana**. Representa acompañamiento y conexión familiar, nunca vigilancia, control invasivo ni asistencia médica.
+
+**Lema:** «Cerca, incluso cuando estás lejos.»
+
+Personalidad: profesional, amigable, tecnológica, clara, serena y accesible.
 
 ## 3. Logotipo y símbolo
 
-La dirección aprobada para el símbolo es una **C orgánica y reconocible**, construida mediante formas que sugieren conexión y protección entre personas. El concepto visual del primer mockup combina el gesto de la C con puntos/formas humanas en su interior.
+Usar exactamente el símbolo CORA y el tratamiento del nombre que aparecen en el primer mockup aprobado. No sustituirlos por propuestas posteriores ni por variantes conceptuales.
 
-Criterios:
-- Debe reconocerse a tamaños pequeños, especialmente como icono Android.
-- Evitar el pin de ubicación, el escudo genérico, la cruz médica y los corazones literales como recurso principal.
-- Mantener geometría sencilla, bordes suaves y buen contraste.
-- Preparar versiones horizontal, vertical, símbolo aislado, monocromática y para fondos claros/oscuros.
-- El mockup aprobado es referencia conceptual. El vector maestro final, sus proporciones y área de seguridad quedan pendientes de producción y validación.
+El trabajo pendiente es técnico: reconstruir fielmente el arte maestro en formatos vectoriales y exportables, respetando silueta, proporciones, colores, tipografía, espaciado y composición. No inventar geometrías ni añadir elementos.
 
-## 4. Paleta cromática de referencia
+Preparar, a partir del mismo arte maestro, los formatos necesarios para uso horizontal, icono de aplicación y fondos compatibles. Cualquier adaptación debe ser una derivación fiel, no un rediseño.
 
-| Token | Color | Hex | Uso |
-|---|---|---|---|
-| Azul profundo | ![#142B3A](https://placehold.co/24x24/142B3A/142B3A.png) | `#142B3A` | Marca, texto principal, fondos oscuros |
-| Turquesa | ![#35B8A5](https://placehold.co/24x24/35B8A5/35B8A5.png) | `#35B8A5` | Conexión, acciones positivas, acentos |
-| Ámbar | ![#F2B65D](https://placehold.co/24x24/F2B65D/F2B65D.png) | `#F2B65D` | Atención no crítica, avisos |
-| Marfil | ![#F5F2EA](https://placehold.co/24x24/F5F2EA/F5F2EA.png) | `#F5F2EA` | Fondos cálidos y superficies suaves |
+## 4. Paleta exacta de referencia
 
-Estos colores son la base aprobada de la dirección visual. Antes de fijarlos como tokens definitivos de producción se deben comprobar contraste WCAG, estados interactivos y legibilidad en pantallas reales.
+| Token | Hex | Uso de referencia |
+|---|---|---|
+| Azul profundo | `#142B3A` | Logotipo, textos principales y fondos oscuros |
+| Turquesa | `#35B8A5` | Símbolo, conexión y acentos |
+| Ámbar | `#F2B65D` | Acentos de atención |
+| Marfil | `#F5F2EA` | Fondos claros y superficies |
 
-### Colores semánticos
-
-Los colores semánticos de estados (éxito, advertencia, error/SOS e información) se definirán como tokens separados. No se debe reutilizar el ámbar como error ni el turquesa como confirmación de una acción del servidor sin que el texto/estado lo explique.
-
-El SOS puede usar rojo de forma semántica y excepcional, solo para comunicar urgencia. No forma parte de la paleta principal de marca.
+No cambiar estos colores por alternativas aproximadas. Las adaptaciones semánticas necesarias para estados de interfaz se añadirán de forma separada, sin alterar la identidad de marca. El rojo se reserva para comunicar SOS/urgencia real, como en el mockup.
 
 ## 5. Tipografía
 
-**Familia de referencia:** Nunito.
+**Nunito** es la tipografía de referencia del mockup. Mantener su carácter redondeado, amable y legible. No sustituirla por otra familia sin autorización.
 
-- Títulos: Nunito Bold / ExtraBold.
-- Texto y etiquetas: Nunito Regular / Medium.
-- Números y datos: Nunito con peso suficiente y cifras claramente diferenciables.
-- Priorizar tamaños cómodos, interlineado generoso y lectura fácil para personas de distintas edades.
+## 6. Lenguaje visual
 
-La tipografía definitiva debe comprobarse en Android y con escalado de texto del sistema.
+Conservar el lenguaje visual del primer mockup:
+- Composición limpia y equilibrada.
+- Fondos claros, luminosos y cálidos.
+- Superficies blancas, suaves y redondeadas.
+- Iconografía sencilla, lineal y amigable.
+- Botones grandes y fáciles de identificar.
+- Azul profundo y turquesa como protagonistas.
+- Ámbar y rojo solo con el sentido mostrado en la referencia.
+- Fotografías humanas naturales y cálidas.
 
-## 6. Formas, iconos e ilustración
+## 7. Aplicación
 
-- Esquinas suaves y radios consistentes.
-- Iconografía lineal, sencilla y reconocible.
-- Evitar iconos excesivamente finos o decorativos.
-- Fotografías humanas naturales y respetuosas; evitar imágenes de stock artificiales o paternalistas.
-- Usar espacio en blanco para reducir carga cognitiva.
-- No depender únicamente del color para comunicar estados: acompañar siempre con texto e icono.
-
-## 7. Aplicación de marca
-
-La identidad debe funcionar en:
+La identidad se aplicará a:
 - Aplicación Android CORA Familia.
 - Icono de aplicación y notificaciones.
 - Pantallas de permisos y consentimiento.
 - Material de presentación y web futura.
-- Fondos claros y oscuros.
 
-## 8. No hacer
+## 8. Restricciones
 
-- No usar estética hospitalaria, infantil o de vigilancia.
-- No convertir el mapa en el protagonista permanente de la experiencia.
-- No mostrar datos personales de ejemplo como si fueran datos reales.
-- No usar el color como única señal de seguridad, SOS o confirmación.
-- No alterar el símbolo, proporciones o paleta sin revisión de diseño.
+- No generar ni presentar más propuestas alternativas de logotipo.
+- No modificar símbolo, composición, paleta ni tipografía por iniciativa propia.
+- No introducir una estética hospitalaria, infantil o de vigilancia.
+- No usar el mockup como autorización para implementar datos ficticios como datos reales.
+- No confundir la apariencia del mockup con garantías funcionales: los estados de ubicación y SOS deben seguir las definiciones de producto y seguridad.
 
-## 9. Estado de aprobación
+## 9. Estado
 
-La dirección general (personalidad, paleta de referencia, tipografía y lenguaje visual) ha sido aprobada por el propietario del producto. El logotipo vectorial definitivo, las variantes finales y los tokens accesibles siguen pendientes de validación.
+La dirección visual y el primer mockup están aprobados. La reconstrucción técnica fiel de los recursos maestros y su validación de calidad quedan pendientes. No se considera aprobada ninguna reinterpretación posterior.
