@@ -48,7 +48,10 @@ manifiestos de depuración que genera la plantilla.
 ## Requisitos en el ordenador (Windows)
 
 - Node.js **22.13 o superior** dentro de la línea 22 (`>=22.13.0 <23`) y pnpm 10 (`corepack enable`).
-- JDK 17 o 21 (por ejemplo, el que incluye Android Studio). `JAVA_HOME` apuntando a él.
+- **JDK 17** para ejecutar Gradle (`JAVA_HOME` apuntando a él). `expo-modules-core` fija el
+  toolchain de Kotlin en 17; con Gradle sobre JDK 21 o 25, kapt (Room) se ejecuta en un proceso
+  aparte sin `TEMP` en Windows y falla al extraer la DLL de `sqlite-jdbc` («No native library
+  found for os.name=Windows»). Comprobado en el portátil de pruebas el 2026-12-06.
 - Android SDK con *Platform 37*, *Build-Tools* y *Platform-Tools* (`adb`). Variable
   `ANDROID_HOME` (normalmente `%LOCALAPPDATA%\Android\Sdk`).
 - Ruta de trabajo corta (por ejemplo `C:\dev\cora-platform`) para evitar el límite de 260
@@ -67,6 +70,9 @@ pnpm install
 pnpm --filter @cora/mobile prebuild      # genera apps/mobile/android
 ```
 
+Tiempos observados en el portátil de pruebas (2026-12-06, primera compilación): `assembleDebug`
+7 min 42 s (APK de 101 MB) y `assembleRelease` 15 min 47 s (APK de 36 MB).
+
 ### Opción 1 — Development build (depuración, con Metro)
 
 ```bash
@@ -81,7 +87,9 @@ cd .. && pnpm start                      # inicia Metro para el development buil
 
 Para las pruebas de pantalla apagada y batería conviene una app que no dependa de Metro. La
 variante `release` incluye el bundle JS y la plantilla de Expo la firma con la clave de depuración
-local (no apta para tiendas, y no se publica):
+local (no apta para tiendas, y no se publica). La variante `debug` añade permisos del development
+client de Expo (`ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`, `CHANGE_WIFI_MULTICAST_STATE`) que
+la `release` no lleva:
 
 ```bash
 cd apps/mobile/android
