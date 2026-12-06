@@ -1,10 +1,10 @@
 // Módulo nativo de la prueba técnica Android de CORA (Expo Modules API estable, A-03).
 
 // KSP para el procesador de anotaciones de Room (A-07). Se usa la versión de KSP que Expo SDK 58
-// resuelve para la versión de Kotlin del proyecto (`rootProject.ext.kspVersion`; con Kotlin
-// 2.2.0 es 2.2.0-2.0.2). Motivo de no usar kapt: ver apps/mobile/README.md («Room y KSP»).
+// resuelve para la versión de Kotlin del proyecto (`rootProject.ext.kspVersion`; en la compilación
+// real se resuelve Kotlin 2.2.10 y KSP 2.2.10-2.0.2). Motivo de no usar kapt: ver apps/mobile/README.md («Room y KSP»).
 buildscript {
-  def kspVersion = rootProject.ext.has('kspVersion') ? rootProject.ext.get('kspVersion') : '2.2.0-2.0.2'
+  def kspVersion = rootProject.ext.has('kspVersion') ? rootProject.ext.get('kspVersion') : '2.2.10-2.0.2'
   repositories {
     mavenCentral()
   }

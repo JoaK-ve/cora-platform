@@ -100,7 +100,9 @@ No se usa ningún servicio de compilación en la nube (A-11).
 ## Room y KSP (no kapt)
 
 El procesador de Room se ejecuta con **KSP** (`com.google.devtools.ksp`, versión
-`rootProject.ext.kspVersion` que resuelve Expo SDK 58: 2.2.0-2.0.2 con Kotlin 2.2.0).
+`rootProject.ext.kspVersion` que resuelve Expo SDK 58). En la compilación real de Windows se
+resuelven Kotlin 2.2.10 y KSP 2.2.10-2.0.2 (Expo avisa de que el catálogo declara 2.2.0 y usa la
+versión del plugin).
 
 Motivo (fallo reproducido en Windows el 2026-12-06 con kapt):
 
@@ -117,6 +119,10 @@ Motivo (fallo reproducido en Windows el 2026-12-06 con kapt):
 KSP2 ejecuta los procesadores dentro del daemon de Gradle (aislamiento por cargador de clases, no
 por proceso), que sí tiene el directorio temporal del usuario. El verificador de esquemas de Room
 sigue activo.
+
+Validado el 2026-12-06 en Windows con JDK 21 (sin JDK 17 ni opciones de directorio temporal):
+`:cora-diagnostics:kspDebugKotlin`, `assembleDebug`, `:cora-diagnostics:testDebugUnitTest`
+(40/40) y `assembleRelease` terminan correctamente; no queda ninguna tarea kapt.
 
 ## Comprobaciones sin dispositivo
 
