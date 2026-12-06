@@ -318,17 +318,21 @@ función SQL idempotente (A-08, **diseño aprobado; revisión de seguridad pendi
 `spike` (A-09); compilación local (A-11); Node.js 22.13 o superior (A-12); numeración PT-01…PT-16
 (A-16); registro de F-001…F-006 como aprobadas (A-18).
 
-Pendientes:
+Resuelto y confirmado:
 
 1. **A-10 aprobada con límites:** conexión USB mediante ADB al ordenador que ejecuta Supabase local en Docker; sin exponer el backend a la LAN/Wi-Fi ni usar endpoints remotos. Solo datos simulados y credenciales exclusivas de prueba, de alcance mínimo y revocables. No incluir claves privilegiadas de Supabase en la app.
-2. Revisión de seguridad de la función SQL idempotente (A-08), incluida autenticación del dispositivo y autorización del endpoint, antes de implementarla. A-10 no sustituye esta revisión.
-3. A-13 confirmada: dos HONOR Magic5 Lite 5G idénticos; la falta de diversidad de fabricantes queda como limitación documentada.
-4. A-15 resuelta: umbrales de aceptación aprobados y registrados en §3.2.
-5. Cambios de configuración del repositorio: Node en `package.json` y `apps/*` en el workspace
-   (§2.3), en una tarea autorizada.
-6. Propuestas pendientes de decisión: cancelación mediante un evento nuevo (§4.2) y marca de
-   antigüedad para `ENVIANDO` (§4.1).
-7. Registro de contexto de sesión en las mediciones GPS (§6).
+2. **A-13 confirmada:** dos HONOR Magic5 Lite 5G idénticos; la falta de diversidad de fabricantes queda como limitación documentada.
+3. **A-15 resuelta:** umbrales de aceptación aprobados y registrados en §3.2.
+
+Pendiente antes de implementar el endpoint:
+
+1. Revisión de seguridad de la función SQL idempotente (A-08), incluida autenticación del dispositivo y autorización del endpoint. A-10 no sustituye esta revisión.
+
+Pendiente para el inicio ordenado de la prueba técnica:
+
+1. Cambios de configuración del repositorio: Node en `package.json` y `apps/*` en el workspace (§2.3).
+2. Decisiones de producto no necesarias para esta prueba: cancelación mediante un evento nuevo (§4.2) y marca de antigüedad para `ENVIANDO` (§4.1).
+3. Confirmar si se necesita contexto de sesión adicional en las mediciones GPS (§6); no bloqueará la prueba si se mantienen únicamente los metadatos ya autorizados.
 
 Ninguna aprobación autoriza por sí misma iniciar la implementación.
 
