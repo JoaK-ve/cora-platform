@@ -31,6 +31,7 @@ const status = (over: Partial<CaptureStatus> = {}): CaptureStatus => ({
   serviceRegisteredWithSystem: true,
   locationServicesEnabled: true,
   notificationsEnabled: true,
+  persistenceError: null,
   ...over,
 });
 

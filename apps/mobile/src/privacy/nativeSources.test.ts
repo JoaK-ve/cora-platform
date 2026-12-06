@@ -21,6 +21,13 @@ const NATIVE_ROOT = join(
   'main',
 );
 
+/** Código sin comentarios, para que la documentación pueda nombrar lo prohibido. */
+function code(file: string): string {
+  return readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+}
+
 function kotlinFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -63,7 +70,7 @@ describe('privacidad del código nativo (A-04)', () => {
     const violations: string[] = [];
     for (const file of files) {
       if (basename(file).startsWith('Simulated')) continue;
-      const source = readFileSync(file, 'utf8');
+      const source = code(file);
       for (const pattern of FORBIDDEN_LOCATION_ACCESS) {
         if (pattern.test(source)) violations.push(`${relative(NATIVE_ROOT, file)}: ${pattern}`);
       }
@@ -74,12 +81,40 @@ describe('privacidad del código nativo (A-04)', () => {
   it('ningún archivo escribe en el log del sistema', () => {
     const violations: string[] = [];
     for (const file of files) {
-      const source = readFileSync(file, 'utf8');
+      const source = code(file);
       for (const pattern of FORBIDDEN_LOGGING) {
         if (pattern.test(source)) violations.push(`${relative(NATIVE_ROOT, file)}: ${pattern}`);
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it('la cola nunca borra eventos: sin @Delete ni DELETE FROM', () => {
+    const violations = files.filter((file) =>
+      /@Delete\b|DELETE\s+FROM|\.delete\s*\(|clearAllTables/i.test(code(file)),
+    );
+    expect(violations.map((f) => relative(NATIVE_ROOT, f))).toEqual([]);
+  });
+
+  it('sin cliente de red mientras A-08 esté pendiente (no hay transmisión al backend)', () => {
+    const network = /HttpURLConnection|java\.net\.URL\b|okhttp3|Socket\(|supabase/i;
+    const violations = files.filter((file) => network.test(code(file)));
+    expect(violations.map((f) => relative(NATIVE_ROOT, f))).toEqual([]);
+    const gate = readFileSync(
+      join(
+        NATIVE_ROOT,
+        'java',
+        'digital',
+        'joak',
+        'cora',
+        'spike',
+        'diagnostics',
+        'sos',
+        'TransmissionGate.kt',
+      ),
+      'utf8',
+    );
+    expect(gate).toMatch(/const val ENABLED = false/);
   });
 
   it('el manifiesto del módulo no declara ubicación en segundo plano ni arranque al encender', () => {

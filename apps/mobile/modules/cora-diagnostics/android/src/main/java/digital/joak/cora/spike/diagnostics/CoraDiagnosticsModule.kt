@@ -8,10 +8,12 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import digital.joak.cora.spike.diagnostics.capture.CaptureRegistry
+import digital.joak.cora.spike.diagnostics.capture.CaptureStore
 import digital.joak.cora.spike.diagnostics.capture.LocationCaptureService
 import digital.joak.cora.spike.diagnostics.core.CaptureIntervals
 import digital.joak.cora.spike.diagnostics.core.PermissionPolicy
 import digital.joak.cora.spike.diagnostics.core.ServiceState
+import digital.joak.cora.spike.diagnostics.sos.SosRepository
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -74,6 +76,27 @@ class CoraDiagnosticsModule : Module() {
       LocationCaptureService.stop(ctx)
       captureStatus(ctx)
     }
+
+    AsyncFunction("getRecentSessions") { limit: Int ->
+      val ctx = context
+      CaptureStore.init(ctx)
+      CaptureStore.recentSessions(limit.coerceIn(1, 20), CaptureRegistry.runningSessionId())
+    }
+
+    // --- Cola SOS de prueba (Entrega 3). Sin transmisión: bloqueada por A-08. ---
+
+    AsyncFunction("createTestSos") { simulated: Boolean ->
+      val last = CaptureRegistry.lastSampleInfo()?.let { SosRepository.LastCaptureInfo(it.first, it.second) }
+      SosRepository.get(context).createTestSos(simulated, last)
+    }
+
+    AsyncFunction("listSosEvents") {
+      SosRepository.get(context).list()
+    }
+
+    AsyncFunction("getSosSummary") {
+      SosRepository.get(context).summary()
+    }
   }
 
   private fun captureStatus(ctx: Context): Map<String, Any?> {
@@ -81,6 +104,7 @@ class CoraDiagnosticsModule : Module() {
     status["serviceRegisteredWithSystem"] = isServiceRegisteredWithSystem(ctx)
     status["locationServicesEnabled"] = locationServicesEnabled(ctx)
     status["notificationsEnabled"] = notificationsEnabled(ctx)
+    status["persistenceError"] = CaptureStore.lastPersistenceError
     return status
   }
 

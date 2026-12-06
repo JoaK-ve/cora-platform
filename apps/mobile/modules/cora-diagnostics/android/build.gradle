@@ -4,6 +4,12 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
+// Procesador de anotaciones de Room (A-07). Se usa kapt porque viene con el plugin de Kotlin que
+// ya carga el proyecto y no requiere añadir otro plugin de Gradle al proyecto generado.
+apply plugin: 'kotlin-kapt'
+
+def roomVersion = '2.8.5'
+
 group = 'digital.joak.cora.spike.diagnostics'
 version = '0.1.0'
 
@@ -24,6 +30,10 @@ android {
 dependencies {
   // Fused Location Provider (F-003).
   implementation 'com.google.android.gms:play-services-location:21.3.0'
+
+  // Cola local persistente (A-07).
+  implementation "androidx.room:room-runtime:$roomVersion"
+  kapt "androidx.room:room-compiler:$roomVersion"
 
   testImplementation 'junit:junit:4.13.2'
 }

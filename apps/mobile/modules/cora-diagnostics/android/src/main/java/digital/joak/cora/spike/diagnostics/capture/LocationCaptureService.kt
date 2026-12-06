@@ -59,6 +59,11 @@ class LocationCaptureService : Service() {
     }
   }
 
+  override fun onCreate() {
+    super.onCreate()
+    CaptureStore.init(applicationContext)
+  }
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

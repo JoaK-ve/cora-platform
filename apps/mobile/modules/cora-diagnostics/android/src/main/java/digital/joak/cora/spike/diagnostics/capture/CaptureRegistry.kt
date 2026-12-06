@@ -62,7 +62,10 @@ object CaptureRegistry {
     stopRequestedByUser = false
     state = ServiceState.INICIANDO
     s
-  }.also { notifyChange("state") }
+  }.also {
+    CaptureStore.sessionStarted(it.id, it.intervalMs, it.permissionLevelAtStart.name)
+    notifyChange("state")
+  }
 
   fun markActive() {
     synchronized(lock) { if (state == ServiceState.INICIANDO) state = ServiceState.ACTIVO }
@@ -75,11 +78,13 @@ object CaptureRegistry {
   }.also { notifyChange("state") }
 
   fun addSample(sample: LocationSample) {
-    synchronized(lock) {
+    val sessionId = synchronized(lock) {
       if (state != ServiceState.ACTIVO) return
       if (samples.size >= MAX_SAMPLES) samples.removeAt(0)
       samples.add(sample)
-    }
+      session?.id
+    } ?: return
+    CaptureStore.sampleRecorded(sessionId, sample)
     notifyChange("sample")
   }
 
@@ -95,16 +100,37 @@ object CaptureRegistry {
 
   /** Registra la parada. Si nadie la pidió ni se indicó motivo, se atribuye al sistema. */
   fun endSession(reason: StopReason?, error: String? = null) {
-    synchronized(lock) {
+    val ended = synchronized(lock) {
+      val wasRunning = state != ServiceState.DETENIDO
       state = ServiceState.DETENIDO
-      lastStopReason = reason ?: if (stopRequestedByUser) StopReason.USUARIO else StopReason.SISTEMA
+      if (wasRunning || lastStopReason == null) {
+        lastStopReason = reason ?: if (stopRequestedByUser) StopReason.USUARIO else StopReason.SISTEMA
+      }
       if (error != null) lastError = error
       locationAvailable = null
+      val s = session
+      if (wasRunning && s != null) {
+        Triple(s.id, lastStopReason!!.name, (SystemClock.elapsedRealtimeNanos() - s.startElapsedNanos) / 1_000_000)
+      } else {
+        null
+      }
     }
+    if (ended != null) CaptureStore.sessionEnded(ended.first, ended.second, ended.third)
     notifyChange("state")
   }
 
   fun currentSession(): Session? = synchronized(lock) { session }
+
+  /** Id de la sesión solo si sigue en marcha. */
+  fun runningSessionId(): String? = synchronized(lock) { if (state == ServiceState.DETENIDO) null else session?.id }
+
+  /** Precisión redondeada y antigüedad de la última muestra (para el SOS de prueba), sin coordenadas. */
+  fun lastSampleInfo(): Pair<Int?, Long>? = synchronized(lock) {
+    val s = session ?: return@synchronized null
+    val last = samples.lastOrNull() ?: return@synchronized null
+    val elapsedMs = (SystemClock.elapsedRealtimeNanos() - s.startElapsedNanos) / 1_000_000
+    last.accuracyBucketM to (elapsedMs - last.offsetMs).coerceAtLeast(0)
+  }
 
   fun isStopRequestedByUser(): Boolean = synchronized(lock) { stopRequestedByUser }
 

@@ -6,6 +6,8 @@ import { readPermissions } from '../platform/androidPermissions';
 import { CaptureSection } from './CaptureSection';
 import { Note, Row, Section } from './components';
 import { PermissionsSection } from './PermissionsSection';
+import { SessionsSection } from './SessionsSection';
+import { SosSection } from './SosSection';
 import { colors } from './theme';
 import { useOnAppActive } from './useAppActive';
 import { useCaptureStatus } from './useCaptureStatus';
@@ -63,9 +65,9 @@ export function DiagnosticScreen() {
 
         <CaptureSection status={status} canStart={canStart} onChanged={refreshAll} />
 
-        <Section title="Cola SOS de prueba">
-          <Note>Pendiente: se implementa en la Entrega 3 (Room + Android Keystore).</Note>
-        </Section>
+        <SessionsSection />
+
+        <SosSection />
 
         <Note>
           Privacidad (A-04): esta app nunca muestra, guarda ni transmite coordenadas reales. De cada

@@ -38,6 +38,7 @@ export interface CaptureStatus {
   readonly serviceRegisteredWithSystem: boolean;
   readonly locationServicesEnabled: boolean;
   readonly notificationsEnabled: boolean;
+  readonly persistenceError: string | null;
 }
 
 export interface NativeEnvironment {
@@ -62,3 +63,63 @@ export interface CaptureChangeEvent {
 export type CoraDiagnosticsEvents = {
   onCaptureChange: (event: CaptureChangeEvent) => void;
 };
+
+// --- Persistencia (Entrega 3) ---
+
+export type SessionOutcome = 'EN_CURSO' | 'INTERRUMPIDA' | 'DESCONOCIDO' | StopReason;
+
+export interface StoredSession {
+  readonly id: string;
+  readonly intervalMs: number;
+  readonly permissionLevel: PermissionLevel;
+  readonly outcome: SessionOutcome;
+  readonly knownDurationMs: number;
+  readonly receivedSamples: number;
+  readonly expectedSamples: number;
+  readonly receivedPercent: number | null;
+  readonly gapCount: number;
+  readonly maxGapMs: number;
+}
+
+export type SosState = 'LOCAL' | 'PENDIENTE' | 'ENVIANDO' | 'RECIBIDO_SERVIDOR' | 'FALLIDO';
+
+/** Solo puntos del conjunto ficticio (mar abierto). Nunca coordenadas reales. */
+export interface SimulatedPoint {
+  readonly id: string;
+  readonly label: string;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
+export interface SosPayloadView {
+  readonly hadPosition: boolean;
+  readonly accuracyBucketM: number | null;
+  readonly positionAgeMs: number | null;
+  readonly simulated: SimulatedPoint | null;
+}
+
+export interface SosEvent {
+  readonly id: string;
+  readonly idempotencyKey: string;
+  readonly state: SosState;
+  readonly antiguo: boolean;
+  readonly test: boolean;
+  readonly createdAtDeviceMs: number;
+  readonly ageMs: number | null;
+  readonly createdBootCount: number | null;
+  readonly attempts: number;
+  readonly lastErrorCode: string | null;
+  readonly serverReceivedAt: string | null;
+  readonly stateChanges: number;
+  readonly payloadReadable: boolean;
+  readonly payload: SosPayloadView | null;
+}
+
+export interface SosSummary {
+  readonly total: number;
+  readonly byState: Record<SosState, number>;
+  readonly antiguos: number;
+  readonly transmissionEnabled: boolean;
+  readonly transmissionBlockedReason: string | null;
+  readonly keyProtection: string;
+}

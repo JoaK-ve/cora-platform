@@ -65,6 +65,9 @@ export function CaptureSection({
       <Note tone={view.tone === 'ok' ? 'muted' : view.tone}>{view.detail}</Note>
       {stopReason && <Note tone="warn">{stopReason}</Note>}
       {status.lastError && <Note tone="error">Último error: {status.lastError}</Note>}
+      {status.persistenceError && (
+        <Note tone="error">Error al guardar métricas: {status.persistenceError}</Note>
+      )}
       <Row
         label="Servicio registrado en Android"
         value={status.serviceRegisteredWithSystem ? 'Sí' : 'No'}
