@@ -1,105 +1,83 @@
 # CORA Familia — Fundamentos de diseño de interfaz
 
-**Estado:** dirección visual aprobada; especificación inicial  
-**Versión:** 0.1  
+**Estado:** diseño visual anclado al primer mockup aprobado  
+**Versión:** 0.2  
 **Fecha:** 2026-12-06
 
-## 1. Objetivo de experiencia
+## 1. Regla visual principal
 
-Al abrir CORA, una persona debe comprender rápidamente:
-1. Si hay algo que requiere su atención.
-2. Cuál es el estado de sus familiares autorizados.
-3. Cuándo se actualizó la información.
-4. Cómo pedir ayuda o confirmar que está bien.
+El primer mockup aprobado por el propietario del producto es la referencia visual maestra. La interfaz de CORA Familia debe reproducir fielmente su composición, estilo, símbolo, tipografía, colores, botones, iconografía, superficies y personalidad.
 
-La interfaz debe reducir incertidumbre, no crear una falsa sensación de seguridad. Nunca presentar una ubicación antigua como actual ni una alerta como recibida si el servidor no la ha confirmado.
+No crear propuestas alternativas ni reinterpretar el diseño. Las pantallas nuevas deben extender el mismo lenguaje visual. Si una decisión requiere apartarse de la referencia, detenerse y solicitar aprobación antes de hacerlo.
 
-## 2. Dirección visual
+## 2. Elementos que deben conservarse
 
-Seguir la identidad de `docs/brand/IDENTITY.md`:
-- Azul profundo `#142B3A`.
-- Turquesa `#35B8A5`.
-- Ámbar `#F2B65D`.
-- Marfil `#F5F2EA`.
-- Nunito como familia tipográfica de referencia.
-- Superficies limpias, esquinas suaves, iconos sencillos y jerarquía clara.
+- Logotipo y símbolo CORA originales del primer mockup.
+- Azul profundo `#142B3A`, turquesa `#35B8A5`, ámbar `#F2B65D` y marfil `#F5F2EA`.
+- Tipografía Nunito.
+- Composición luminosa, limpia, profesional y amigable.
+- Tarjetas blancas con esquinas suaves.
+- Iconos sencillos y amigables.
+- Botón SOS claramente visible, rojo como color semántico de urgencia.
+- Botón «Estoy bien» con el tratamiento visual del mockup.
+- Navegación inferior sencilla.
 
-## 3. Pantalla de inicio — referencia conceptual
+## 3. Pantalla de inicio
 
-El mockup aprobado establece una composición de referencia:
-- Cabecera con símbolo y nombre CORA.
-- Resumen general del estado familiar, expresado con lenguaje claro.
-- Tarjetas individuales para cada miembro autorizado.
-- Cada tarjeta muestra estado comprensible y momento de última actualización.
-- Acción SOS claramente visible y diferenciada.
-- Acción «Estoy bien» accesible cuando corresponda al rol de la persona protegida.
-- Navegación inferior simple, con pocas secciones.
+Tomar la pantalla central del primer mockup como referencia de composición:
+- Cabecera CORA.
+- Resumen general del estado familiar.
+- Tarjetas de personas autorizadas con nombre, estado y hora de actualización.
+- Acción SOS.
+- Acción «Estoy bien» cuando corresponda al rol.
+- Navegación inferior.
 
-El mockup es una referencia de composición y estilo, no una especificación funcional literal. Los nombres, fotografías, ubicaciones, tiempos y estados representados son ficticios y no deben convertirse en datos o requisitos del producto.
+Los nombres, retratos, lugares, tiempos y estados del mockup son contenido demostrativo. No se deben tratar como datos reales ni como requisitos funcionales automáticos.
 
-## 4. Estados que deben diseñarse
+## 4. Funcionalidad y honestidad de estados
 
-### Ubicación
-- Actualizada recientemente.
-- En movimiento / sin movimiento, solo si hay evidencia suficiente.
-- Última ubicación conocida, con fecha y hora visibles.
-- Sin señal o sin actualización.
-- Permiso de ubicación desactivado.
-- Precisión limitada.
+La fidelidad visual no puede sacrificar la claridad ni la seguridad:
+- Mostrar siempre cuándo se actualizó la ubicación.
+- Diferenciar ubicación reciente de última ubicación conocida.
+- Diferenciar SOS pendiente, enviado, recibido por el servidor y fallido.
+- La recepción del servidor no implica que un familiar haya leído la alerta ni que los servicios de emergencia estén atendiendo.
+- No presentar lugares como «En casa» o «En el colegio» salvo que exista una función aprobada y autorizada.
+- No prometer entrega garantizada.
 
-No mostrar «En casa» o «En el colegio» salvo que exista una función de lugares autorizados, consentimiento y una definición funcional aprobada. No inferir lugares a partir de coordenadas en esta fase.
+Los estados funcionales pueden requerir textos explicativos adicionales, pero deben integrarse sin alterar el lenguaje visual aprobado.
 
-### SOS
-Diferenciar visual y textualmente:
-- Preparando / enviando.
-- Pendiente de conexión.
-- Recibido por el servidor.
-- Fallido.
-- Atención familiar no confirmada.
+## 5. Consentimiento y permisos
 
-La confirmación del servidor no significa que un familiar haya leído la alerta ni que los servicios de emergencia estén atendiendo. No prometer entrega garantizada.
-
-### Consentimiento y permisos
-- Explicar qué dato se comparte y con quién.
+- Explicar qué información se comparte y con quién.
 - Mostrar quién tiene acceso.
 - Permitir consultar y controlar el consentimiento de ubicación.
 - Informar de cambios de permisos y registrar su auditoría.
 - Hacer comprensible la retirada de acceso.
 
-## 5. Principios de interacción
+## 6. Accesibilidad
 
-- Una acción principal clara por pantalla.
-- Confirmación explícita para acciones sensibles.
-- Evitar gestos ocultos como única forma de ejecutar SOS.
-- No usar rojo salvo para urgencia/error real.
-- Mensajes breves, humanos y sin tecnicismos.
-- Los estados críticos deben incluir texto, icono y, cuando corresponda, acción siguiente.
-- Diseñar con tamaños táctiles cómodos y soporte de escalado de texto.
+Mantener el diseño visual y comprobar:
+- Contraste WCAG 2.2 AA como objetivo.
+- Texto ampliado y tamaños de fuente del sistema.
+- Iconos y etiquetas comprensibles.
+- TalkBack.
+- Áreas táctiles cómodas.
 
-## 6. Accesibilidad y legibilidad
+Las correcciones de accesibilidad deben preservar la apariencia aprobada siempre que sea posible. Cualquier cambio visual significativo requiere aprobación.
 
-Antes de cerrar componentes:
-- Verificar contraste WCAG 2.2 AA como objetivo.
-- Comprobar texto ampliado y tamaños de fuente del sistema.
-- No codificar significado solo mediante color.
-- Revisar lectura con TalkBack.
-- Mantener áreas táctiles amplias y etiquetas accesibles.
+## 7. Alcance de diseño
 
-## 7. Alcance de diseño de la primera entrega
-
-Diseñar y validar:
+Diseñar las pantallas necesarias para:
 1. Inicio del familiar administrador.
-2. Vista de detalle de una persona protegida.
-3. Estado de ubicación antigua/sin conexión.
-4. Flujo de envío y estados de SOS.
-5. Vista «Estoy bien».
-6. Gestión de familiares y permisos.
+2. Detalle de una persona protegida.
+3. Ubicación antigua/sin conexión.
+4. Envío y estados de SOS.
+5. «Estoy bien».
+6. Familiares y permisos.
 7. Consentimiento de ubicación.
 
-No diseñar todavía chat, videollamadas, wearables, caídas, IA, marketplace, facturación ni funciones fuera del MVP aprobado.
+No diseñar chat, videollamadas, wearables, caídas, IA, marketplace, facturación ni funciones fuera del MVP aprobado.
 
 ## 8. Relación con el spike técnico Android
 
-El spike Android es una aplicación de diagnóstico y no debe confundirse con la interfaz final de CORA Familia. Se puede aplicar la identidad de forma ligera a la pantalla de diagnóstico si no distrae de las pruebas técnicas, pero no se deben introducir flujos de producto ni alterar el alcance del spike.
-
-La implementación visual de producción se hará sobre diseños validados y componentes compartidos, no improvisando estilos en cada pantalla.
+El spike Android sigue siendo una aplicación de diagnóstico, no el producto CORA Familia. No alterar su alcance técnico. La identidad puede aplicarse de forma ligera a su interfaz si no interfiere con las pruebas.
