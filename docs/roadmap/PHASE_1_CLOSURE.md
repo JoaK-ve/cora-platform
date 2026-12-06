@@ -75,6 +75,7 @@ Las mejoras de endurecimiento de CI (pin de acciones por SHA, checksum de gitlea
 - D-001…D-015 y P-001…P-009 conservan las clasificaciones registradas en `DECISIONS.md`.
 - C-001…C-004 están resueltas según el registro.
 - F-001…F-006 siguen pendientes y no se han implementado.
+  - *Actualización 2026-12-05 (posterior al cierre):* F-001…F-006 fueron aprobadas por el propietario el 2026-12-05 y se registran como aprobadas en `DECISIONS.md`. Siguen sin implementarse.
 - La decisión funcional posterior sobre permisos familiares se registra como D-016 y se desarrolla en `docs/product/FAMILY_PERMISSIONS.md`.
 
 ## 6. Estado del PR y de main
@@ -101,6 +102,6 @@ La especificación funcional de permisos familiares es documentación de product
 
 ## 8. Pendientes para etapas futuras
 
-Antes de la prueba Android: resolver F-001…F-006, establecer criterios medibles y aprobar el plan técnico. Antes de un piloto real: revisar privacidad, consentimiento, seguridad y aspectos legales aplicables.
+Antes de la prueba Android: resolver F-001…F-006 (*aprobadas el 2026-12-05*), establecer criterios medibles y aprobar el plan técnico, ajustar Node.js a 22.13 o superior y añadir `apps/*` al workspace pnpm (pendientes de autorización). Antes de un piloto real: revisar privacidad, consentimiento, seguridad y aspectos legales aplicables.
 
 El cierre de la fundación no autoriza automáticamente ninguna fase posterior.

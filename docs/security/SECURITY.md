@@ -26,6 +26,8 @@ No asumir que consentimiento familiar equivale automáticamente al consentimient
 - Evitar coordenadas en logs, analítica, crash reports y herramientas de IA.
 - Definir límites de retención y borrado.
 - No habilitar seguimiento oculto ni eludir controles del sistema operativo.
+- Prueba técnica Android (A-04): se permite leer temporalmente la ubicación real para medir, pero la latitud y la longitud reales se descartan de inmediato y no se guardan, transmiten, exportan ni aparecen en logs, capturas, informes o evidencias. Por medición solo se conservan tiempo relativo (monotónico), precisión redondeada, categoría de proveedor e indicador de GPS real o simulado; está prohibido guardar datos que permitan reconstruir la ubicación del participante o vincular las mediciones a una ubicación o persona. Ver `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` §6.
+- Prueba técnica Android (A-05): solo el modo A, permiso «mientras se usa» con servicio en primer plano iniciado por el usuario. El modo B («Permitir todo el tiempo») no está autorizado y solo podrá evaluarse tras una decisión expresa del propietario.
 
 ## 4. SOS
 - Persistencia local antes de intentar transmitir.
@@ -34,6 +36,7 @@ No asumir que consentimiento familiar equivale automáticamente al consentimient
 - Registro de cancelaciones.
 - Evitar falsos positivos por reintentos duplicados.
 - No prometer que push, SMS o llamadas siempre llegan.
+- No presentar la cola local como garantía de que la familia recibe el aviso: persistencia local, intento de envío, recepción por servidor y entrega a una persona son hechos distintos.
 - Simulacros separados de emergencias reales.
 
 ## 5. Identidad y acceso
@@ -43,7 +46,7 @@ No asumir que consentimiento familiar equivale automáticamente al consentimient
 - Revocación de dispositivos/sesiones.
 - MFA para administradores cuando proceda.
 - Biometría del dispositivo solo como mecanismo local; no almacenar plantillas biométricas.
-- No exponer claves privilegiadas en cliente.
+- No exponer claves privilegiadas en cliente. Con Supabase, el cliente solo puede llevar la clave publicable (`sb_publishable_…`, antes `anon`); la clave secreta (`sb_secret_…`, antes `service_role`) nunca se incluye en el cliente, en variables `EXPO_PUBLIC_` ni en builds de prueba.
 
 ## 6. Secretos
 - `.env` excluido del repositorio.
@@ -54,7 +57,7 @@ No asumir que consentimiento familiar equivale automáticamente al consentimient
 
 ## 7. Logs y observabilidad
 No registrar:
-- Coordenadas precisas.
+- Coordenadas precisas. En la prueba técnica Android, ninguna coordenada real, ni siquiera aproximada (A-04).
 - Tokens de autenticación.
 - Claves API.
 - Datos sanitarios.

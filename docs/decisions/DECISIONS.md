@@ -23,11 +23,14 @@ Las decisiones siguientes son el punto de partida aprobado para la fundación. S
 
 ## Decisiones pendientes de validación
 
-- Versión exacta de React Native y estrategia de navegación.
-- Librería/implementación de ubicación Android.
-- Estrategia de cola local y almacenamiento seguro.
+- Versión exacta de React Native y estrategia de navegación. *(Para la prueba técnica Android: Expo development build (F-001), Expo SDK 58 (A-01) y sin biblioteca de navegación (A-02). La navegación del producto sigue pendiente.)*
+- Librería/implementación de ubicación Android. *(Dirección aprobada en F-003: Fused Location Provider + Foreground Service; intervalos y detalles pendientes.)*
+- Estrategia de cola local y almacenamiento seguro. *(Para la prueba técnica Android: cola nativa (F-004) con Room y Android Keystore (A-07). El detalle del cifrado y la estrategia del producto siguen pendientes.)*
 - Umbrales de frescura de ubicación.
-- Protocolo SOS y tiempos de reintento.
+- Protocolo SOS y tiempos de reintento. *(A-17 solo fija una regla para el entorno de pruebas; no define producción.)*
+- Propuesta de diseño, **pendiente de decisión**: cancelar un SOS mediante un evento nuevo, con identificador propio y estados independientes. No es comportamiento confirmado del MVP. Ver `ANDROID_TECHNICAL_TEST_PLAN.md` §4.2.
+- Propuesta, **pendiente de aprobación**: aplicar una marca de antigüedad semejante a la de A-17 a eventos que permanezcan en `ENVIANDO` sin confirmación. A-17 solo cubre `PENDIENTE`.
+- Necesidad de registrar, por sesión de prueba, la hora absoluta de inicio y el entorno (interior o exterior). Por captura no se registran (A-04).
 - Permisos no relacionados con ubicación y detalle de capacidades por rol.
 - Política de datos históricos tras revocación.
 - Retención exacta de ubicaciones y eventos/auditoría.
@@ -59,22 +62,64 @@ No se ha rechazado ninguna propuesta. Ninguna queda pendiente.
 | ID | Contradicción | Resolución | Estado |
 |---|---|---|---|
 | C-001 | El encargo llama «Fase 1» a la fundación y «Fase 2» a la prueba Android; `ROADMAP.md` las llama «Fase 0» y «Fase 1» | Se mantiene la numeración de `ROADMAP.md` como canónica. La tabla de equivalencias está en `ROADMAP.md`. | Resuelta |
-| C-002 | `.env.example` usa `EXPO_PUBLIC_`, que presupone Expo, pero el uso de Expo está pendiente | Se mantiene `.env.example` sin cambios: los nombres son marcadores sin valores. Queda vinculado a F-001. | Resuelta (condicionada a F-001) |
+| C-002 | `.env.example` usa `EXPO_PUBLIC_`, que presupone Expo, pero el uso de Expo está pendiente | Se mantiene `.env.example` sin cambios: los nombres son marcadores sin valores. Queda vinculado a F-001. | Resuelta (condicionada a F-001). *F-001 aprobada el 2026-12-05 (Expo); los nombres de las claves se revisan en C-012* |
 | C-003 | El encargo pide `SECURITY.md` en la raíz; la estructura de `ARCHITECTURE.md` no lo incluía | `SECURITY.md` raíz breve y añadido al árbol de ARCHITECTURE §11. | Resuelta |
 | C-004 | El orden de lectura de `AGENTS.md` omitía `DATABASE.md`, `TESTING.md` y `ROADMAP.md` | Añadido como punto 7 del orden de lectura. | Resuelta |
 
 ## Decisiones para la siguiente fase (F-001 … F-006)
 
-Pendientes. **No se han tomado ni implementado.** Deben decidirse (CTO, con aprobación del propietario) antes de empezar la prueba técnica Android (Fase 1 del `ROADMAP.md`).
+**Aprobadas por el propietario el 2026-12-05.** Se conservan la decisión y su significado original; la columna «Dirección aprobada» resume lo aprobado. Aprobarlas **no** inicia la implementación ni aprueba por sí mismo las decisiones de detalle A-xx (ver la sección siguiente). La prueba técnica Android (Fase 1 del `ROADMAP.md`) sigue sin iniciarse y requiere autorización específica.
 
-| ID | Decisión | Qué hay que decidir | Recomendación del implementador (no vinculante) |
+| ID | Decisión | Qué había que decidir | Recomendación del implementador (no vinculante) | Estado | Dirección aprobada |
+|---|---|---|---|---|---|
+| F-001 | React Native y Expo | Versión de RN; Expo con prebuild + dev client, o RN CLI; compatibilidad con pnpm workspaces | Expo prebuild + dev client o RN CLI; ambos dan acceso al proyecto Android nativo. Expo Go no sirve. | **Aprobada por el propietario (2026-12-05)** | Expo con development build (prebuild + dev client). Versión: Expo SDK 58 (A-01, CTO) |
+| F-002 | Integración nativa Kotlin | Cómo se expone el módulo Kotlin a JS (Turbo Module / Expo Module), qué vive en nativo y qué en JS | Captura de ubicación, Foreground Service y cola SOS en nativo; JS para UI y orquestación. | **Aprobada por el propietario (2026-12-05)** | Lo crítico en Kotlin (ubicación, servicio, cola SOS, envío); JS para interfaz y orquestación. Expo Modules API estable (A-03, CTO) |
+| F-003 | Ubicación en segundo plano | API, tipo de Foreground Service, intervalo/precisión, permisos y política de Google Play | Decidir intervalos a probar y revisar política de Play antes de escribir código. | **Aprobada por el propietario (2026-12-05)** | Fused Location Provider en un Foreground Service de tipo `location`. Permisos: solo modo A (A-05) |
+| F-004 | Cola local persistente de SOS | Almacenamiento, cifrado, supervivencia a muerte del proceso/reinicio, reintentos e idempotencia | Cola nativa para sobrevivir aunque el sistema mate el proceso JS. | **Aprobada por el propietario (2026-12-05)** | Cola nativa persistente con idempotencia. Room y Android Keystore (A-07, CTO) |
+| F-005 | Backend de pruebas | Supabase local o proyecto gratuito; endpoint idempotente; borrado al terminar | Supabase local evita enviar datos fuera del entorno de pruebas. Un proyecto cloud requiere aprobación (D-015). | **Aprobada por el propietario (2026-12-05)** | Supabase **exclusivamente local mediante Docker**. Sin backend gratuito remoto ni infraestructura cloud |
+| F-006 | Criterios medibles de aceptación Android | Umbrales numéricos para AT-01…AT-12 | Fijar números antes de ejecutar las pruebas. | **Aprobada por el propietario (2026-12-05)** | Criterios medibles fijados antes de ejecutar. Los casos se numeran ahora PT-01…PT-16 (A-16). Los umbrales concretos siguen pendientes (A-15) |
+
+## Decisiones de la prueba técnica Android (A-01 … A-18)
+
+Propuestas en el informe técnico de la prueba Android (5 de diciembre de 2026). Solo figuran como aprobadas las que constan aprobadas expresamente: A-04, A-05, A-14 y A-17 por el propietario, y A-01, A-02, A-03, A-06, A-07, A-08, A-09, A-11, A-12, A-16 y A-18 por el CTO. Las demás siguen pendientes y no deben tratarse como aceptadas. Ninguna aprobación autoriza por sí misma iniciar la implementación.
+
+| ID | Decisión | Estado | Contenido |
 |---|---|---|---|
-| F-001 | React Native y Expo | Versión de RN; Expo con prebuild + dev client, o RN CLI; compatibilidad con pnpm workspaces | Expo prebuild + dev client o RN CLI; ambos dan acceso al proyecto Android nativo. Expo Go no sirve. |
-| F-002 | Integración nativa Kotlin | Cómo se expone el módulo Kotlin a JS (Turbo Module / Expo Module), qué vive en nativo y qué en JS | Captura de ubicación, Foreground Service y cola SOS en nativo; JS para UI y orquestación. |
-| F-003 | Ubicación en segundo plano | API, tipo de Foreground Service, intervalo/precisión, permisos y política de Google Play | Decidir intervalos a probar y revisar política de Play antes de escribir código. |
-| F-004 | Cola local persistente de SOS | Almacenamiento, cifrado, supervivencia a muerte del proceso/reinicio, reintentos e idempotencia | Cola nativa para sobrevivir aunque el sistema mate el proceso JS. |
-| F-005 | Backend de pruebas | Supabase local o proyecto gratuito; endpoint idempotente; borrado al terminar | Supabase local evita enviar datos fuera del entorno de pruebas. Un proyecto cloud requiere aprobación (D-015). |
-| F-006 | Criterios medibles de aceptación Android | Umbrales numéricos para AT-01…AT-12 | Fijar números antes de ejecutar las pruebas. |
+| A-01 | Versión de Expo | **Aprobada por el CTO** | Expo SDK 58. El plan B (SDK 57) mencionado en la propuesta no consta aprobado: requeriría decisión si hiciera falta |
+| A-02 | Navegación | **Aprobada por el CTO** | No incorporar biblioteca de navegación en esta prueba de una sola pantalla |
+| A-03 | Módulo nativo | **Aprobada por el CTO** | Expo Modules API estable para la integración nativa |
+| A-04 | Ubicación sin coordenadas reales persistidas | **Aprobada por el propietario (2026-12-05)** | Lectura temporal del GPS real permitida para medir. Latitud y longitud reales no se guardan, transmiten, exportan ni aparecen en logs, capturas, informes o evidencias, y se descartan inmediatamente. Flujo funcional con ubicaciones simuladas. Metadatos limitados al mínimo necesario. Ver `ANDROID_TECHNICAL_TEST_PLAN.md` §6. Acota D-014 para la prueba: se mide el comportamiento técnico del GPS sin conservar la ubicación de la persona. Por medición solo se conservan tiempo relativo (monotónico), precisión redondeada, categoría de proveedor e indicador real/simulada; nunca coordenadas reales ni datos que permitan reconstruir la ubicación o vincularla a una persona |
+| A-05 | Permisos de ubicación | **Aprobada por el propietario (2026-12-05)** | Modo A único: «mientras se usa» + servicio en primer plano iniciado por el usuario. No se pide «Permitir todo el tiempo». Modo B fuera de alcance; solo con nueva autorización expresa del propietario. El modo A no garantiza reanudar la captura tras ciertas muertes del proceso o reinicios |
+| A-06 | Exención de batería | **Aprobada por el CTO** | Gestión manual de la exención de optimización de batería por el tester, registrada como variable de prueba, sin eludir las restricciones del sistema ni solicitarla por código |
+| A-07 | Cola y cifrado | **Aprobada por el CTO** | Room y Android Keystore. El esquema concreto de cifrado (por ejemplo, cifrado por campo) se detallará en la implementación autorizada |
+| A-08 | Endpoint de prueba | **Diseño aprobado por el CTO; revisión de seguridad pendiente** | Función SQL idempotente para el envío de SOS. **No** es una aprobación de seguridad: requiere revisión de seguridad (incluida la autenticación del dispositivo de prueba) antes de considerarla lista para implementación |
+| A-09 | Ubicación del esquema de prueba | **Aprobada por el CTO** | Esquema separado `spike` para las pruebas, distinto del esquema real |
+| A-10 | Transporte del backend local durante la prueba | **Aprobada por el propietario (2026-12-06), con límites estrictos** | Conexión física USB mediante ADB entre cada teléfono y el ordenador que ejecuta Supabase local en Docker. No exponer el backend a la LAN/Wi-Fi ni usar un endpoint remoto. Solo datos simulados y credenciales exclusivas de prueba, de alcance mínimo y revocables; nunca secretos privilegiados de Supabase en la app. Esta decisión sustituye la propuesta de HTTP abierto en la red local. La revisión de seguridad de A-08 (autenticación del dispositivo y autorización del endpoint) sigue pendiente antes de implementar el endpoint; esta aprobación no la sustituye. |
+| A-11 | Compilación | **Aprobada por el CTO** | Compilación local, sin servicios cloud de compilación |
+| A-12 | Node y TypeScript | **Aprobada por el CTO (Node)** | Node.js 22.13 o superior. El cambio en `package.json` sigue pendiente de una tarea autorizada (C-008). La versión de TypeScript de la app propuesta en el informe no consta aprobada |
+| A-13 | Teléfonos físicos | **Confirmada por el propietario (2026-12-06)** | Dos dispositivos físicos HONOR Magic5 Lite 5G, modelo RMO-NX1, Android 13, MagicOS 7.1, compilación 7.1.0.340. Uno es el teléfono personal del propietario y el otro está dedicado a pruebas. Ambos son del mismo modelo y fabricante: permiten pruebas en dos unidades, pero no comparación entre fabricantes; esta limitación debe constar en los resultados. La asignación de participantes adultos informados y consentidos se confirma antes de ejecutar cada prueba. |
+| A-14 | Participantes de la prueba | **Aprobada por el propietario (2026-12-05)** | Solo adultos del equipo informados que hayan aceptado, con dispositivo propio o autorizado. No se usa el teléfono de la persona protegida ni el de otros familiares del piloto señalados por el propietario hasta tener una experiencia de consentimiento validada y una autorización específica. Sin participantes adicionales por iniciativa propia |
+| A-15 | Umbrales de aceptación | **Aprobada por el CTO (2026-12-06)** | Para la prueba técnica: ubicación con objetivo ≥90 % de muestras esperadas en primer plano y durante 60 min con pantalla apagada; SOS sin conexión: 100 % conservados localmente y ninguno desaparece sin confirmación; recuperación: objetivo de referencia 60 s con app visible, sin SLA ni garantía en segundo plano; duplicados: cero por `idempotency_key`; confirmación: cero eventos marcados `RECIBIDO_SERVIDOR` sin confirmación válida; privacidad: cero coordenadas reales persistidas, transmitidas o registradas; batería: medir durante 2 h con y sin servicio, sin umbral de consumo prefijado. Los tiempos son objetivos experimentales, no garantías. Ver `ANDROID_TECHNICAL_TEST_PLAN.md` §3.2. |
+| A-16 | Numeración PT-xx frente a AT-xx | **Aprobada por el CTO** | Numeración PT-01…PT-16, con correspondencia AT-xx en el plan §3 |
+| A-17 | SOS pendientes antiguos | **Aprobada por el propietario (2026-12-05)** | Solo en pruebas: un SOS en `PENDIENTE` durante más de 24 h se marca «antiguo»; nunca se elimina automáticamente; se conserva la información para investigar. No se aplica a `ENVIANDO`. «Antiguo» no significa entregado, recibido ni atendido. No define retención ni comportamiento en producción |
+| A-18 | Registro documental de F-001…F-006 | **Aprobada por el CTO** | Registrar F-001…F-006 como aprobadas en la documentación (aplicado en C-005) |
+
+## Contradicciones (C-005 … C-014): resolución documental
+
+Detectadas en el informe técnico de la prueba Android. Las correcciones son solo documentales y quedan pendientes de revisión del CTO.
+
+| ID | Contradicción | Resolución | Estado |
+|---|---|---|---|
+| C-005 | F-001…F-006 figuraban como pendientes pese a la aprobación del propietario | Registradas como aprobadas el 2026-12-05 sin cambiar su significado | Corregida |
+| C-006 | El plan decía que las ubicaciones de la prueba eran «reales por naturaleza» y se guardaban | Plan alineado con A-04: lectura temporal autorizada; coordenadas reales nunca persistidas ni transmitidas | Corregida |
+| C-007 | El plan prometía transmitir «sin pérdidas» y «nada se pierde» | Reformulado como objetivos medibles; se distinguen persistencia local, intento de envío, recepción por servidor y entrega a una persona | Corregida |
+| C-008 | `engines` admite Node 22.12 y la documentación indica «Node 22» sin precisar; Expo SDK 58 exige 22.13+ | Documentado Node.js 22.13 o superior (A-12, aprobada por el CTO). `package.json` sin cambios | Documentada; cambio de configuración pendiente de una tarea autorizada |
+| C-009 | `pnpm-workspace.yaml` no incluye `apps/*` | Documentado como prerrequisito antes de implementar. Archivo sin cambios | Documentada; cambio de configuración pendiente de autorización |
+| C-010 | El plan admitía un backend «local o gratuito» | Alineado con F-005: Supabase solo local en Docker | Corregida |
+| C-011 | Estados SOS distintos en PRODUCT, DATABASE y el plan | Terminología única `LOCAL`, `PENDIENTE`, `ENVIANDO`, `RECIBIDO_SERVIDOR`, `FALLIDO` y etiqueta `ANTIGUO` (solo pruebas y solo para `PENDIENTE`), con correspondencia en el plan §4. La cancelación queda como propuesta pendiente | Corregida |
+| C-012 | Referencias a clave `anon`/`service_role` frente a las claves publicable y secreta actuales | Documentado que solo la clave publicable puede ir en el cliente y la secreta nunca. `.env.example` sin cambios | Documentada; `.env.example` pendiente |
+| C-013 | «Notificación persistente» presentada como garantizada | Documentado que Android y el usuario pueden afectar a su visibilidad y que la interfaz debe mostrar el estado real del servicio | Corregida |
+| C-014 | Nombres personales reales de participantes en `FAMILY_PERMISSIONS.md` | Sustituidos por identificadores funcionales, sin tabla de correspondencia | Corregida en los documentos actuales; el historial Git conserva el texto anterior |
 
 ## Historial de cambios de documentación oficial
 
@@ -91,5 +136,11 @@ Pendientes. **No se han tomado ni implementado.** Deben decidirse (CTO, con apro
 | 2026-12-05 | PHASE_1_CLOSURE.md | Registro de revisión CTO, integración y CI posterior al merge | Cierre verificable de fundación |
 | 2026-12-05 | PRODUCT.md | Reglas de permisos y consentimiento enlazadas | D-016 |
 | 2026-12-05 | FAMILY_PERMISSIONS.md | Nueva especificación funcional de permisos individuales, consentimiento y revocación | D-016 |
+
+| 2026-12-05 | DECISIONS.md | F-001…F-006 aprobadas; secciones A-xx y C-005…C-014 | C-005; decisiones del propietario A-04, A-05, A-14 y A-17 |
+| 2026-12-05 | ANDROID_TECHNICAL_TEST_PLAN.md | Alineado con A-04, A-05, A-14, A-17, F-005; estados SOS, notificación, claves y tiempos experimentales | C-006…C-013 |
+| 2026-12-05 | FAMILY_PERMISSIONS.md | Nombres personales sustituidos por identificadores funcionales | C-014 |
+| 2026-12-05 | PRODUCT.md, ARCHITECTURE.md, DATABASE.md, SECURITY.md, TESTING.md, ROADMAP.md, PHASE_1_CLOSURE.md, README.md, `apps/mobile/README.md` | Referencias cruzadas y terminología alineadas | C-007, C-008, C-011, C-012, C-013; A-04, A-05, A-14, A-17 |
+| 2026-12-05 | DECISIONS.md, ANDROID_TECHNICAL_TEST_PLAN.md, AGENTS.md y documentos relacionados | Segunda corrección: A-01, A-02, A-03, A-06, A-07, A-08 (diseño), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO; excepción A-04 en AGENTS.md; metadatos GPS permitidos y prohibidos; A-17 limitada a `PENDIENTE`; cancelación como propuesta pendiente; numeración PT-01…PT-16 | Revisión del CTO de la primera corrección |
 
 Las decisiones D-001 … D-015 no han cambiado.
