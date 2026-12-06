@@ -41,10 +41,10 @@ Responsable de:
 Evaluar e implementar, cuando proceda:
 - Fused Location Provider / APIs de ubicación Android.
 - Foreground Service para tareas permitidas de larga duración.
-- Notificación persistente requerida por Android.
+- Notificación del Foreground Service, requerida por Android para iniciarlo. Su visibilidad no está garantizada: Android y el usuario pueden afectarla (notificaciones denegadas en Android 13+, notificación descartable en Android 14+). La interfaz debe mostrar el estado real del servicio, no deducirlo de que exista una notificación (C-013).
 - Gestión de permisos y cambios de estado.
 - Almacenamiento seguro local.
-- Recepción de eventos de sistema y recuperación tras reinicio, respetando restricciones del SO.
+- Recepción de eventos de sistema y recuperación tras reinicio, respetando restricciones del SO. En la prueba técnica Android solo se usa el permiso «mientras se usa» (modo A, A-05; el modo B «Permitir todo el tiempo» no está autorizado): la captura no se reanuda sola tras ciertas muertes del proceso o un reinicio, y la app debe mostrarlo.
 
 No asumir que React Native por sí solo resuelve la ubicación en background.
 
@@ -93,8 +93,9 @@ La hora de recepción del servidor no sustituye a la hora de captura.
 8. Se registra la atención humana por separado.
 
 No confundir:
-- Evento creado localmente.
-- Evento recibido por servidor.
+- Evento creado localmente (`LOCAL`).
+- Intento de envío sin confirmar (`ENVIANDO`).
+- Evento recibido por servidor (`RECIBIDO_SERVIDOR`).
 - Push aceptada por proveedor.
 - Notificación mostrada en dispositivo.
 - Alerta leída por persona.
@@ -106,7 +107,7 @@ El sistema debe contemplar:
 - Conexión intermitente.
 - Reintentos con backoff.
 - Idempotencia para evitar duplicados.
-- Caducidad y deduplicación de eventos cuando proceda.
+- Caducidad y deduplicación de eventos cuando proceda. La política de caducidad en producción está pendiente; en la prueba técnica los SOS en `PENDIENTE` durante más de 24 h se marcan como «antiguos» y nunca se borran automáticamente (A-17).
 - Sincronización posterior.
 
 SMS no forma parte del primer flujo garantizado. Requiere evaluación legal, técnica, de coste y de plataforma. En iOS una app ordinaria no puede enviar SMS silenciosos; Android también impone permisos y restricciones. No prometer canales alternativos hasta probarlos.
@@ -114,7 +115,7 @@ SMS no forma parte del primer flujo garantizado. Requiere evaluación legal, té
 ## 9. Notificaciones
 FCM es un canal de notificación, no una fuente de verdad ni confirmación de atención. El evento debe existir en backend antes de despachar notificaciones cuando la conectividad lo permita.
 
-No depender exclusivamente de push para una promesa de emergencia. La fiabilidad extremo a extremo debe evaluarse y expresarse con honestidad.
+No depender exclusivamente de push para una promesa de emergencia. La fiabilidad extremo a extremo debe evaluarse y expresarse con honestidad, como resultados medidos y no como garantías. Una cola local persistente no garantiza que la familia reciba el aviso.
 
 ## 10. Entornos y recursos
 Mantener separados:

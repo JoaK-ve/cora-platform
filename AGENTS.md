@@ -25,6 +25,14 @@ Si hay contradicciones, no improvises: documenta la contradicción y solicita re
 ## Seguridad
 - Nunca escribas secretos, tokens, claves privadas o archivos `.env` reales en Git.
 - No uses datos personales reales ni ubicaciones reales en fixtures, capturas, logs o pruebas.
+  - *Excepción única y acotada (A-04, aprobada por el propietario el 2026-12-05; añadida en la
+    segunda corrección documental):* en la prueba técnica Android, los teléfonos de prueba pueden
+    leer temporalmente la ubicación GPS real **solo para medir el funcionamiento del sistema**.
+    Las coordenadas reales nunca se guardan, transmiten, registran en logs ni conservan, y se
+    descartan inmediatamente. Por medición solo se conservan los metadatos técnicos permitidos en
+    `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` §6. Para probar el flujo de datos y el envío de
+    coordenadas se usan ubicaciones simuladas. Esta excepción no autoriza ningún otro uso de
+    ubicaciones reales.
 - Aplica mínimo privilegio y autorización en servidor.
 - No confíes en que ocultar una pantalla equivale a controlar el acceso.
 - No afirmes que una alerta fue entregada si no existe confirmación del sistema receptor.
