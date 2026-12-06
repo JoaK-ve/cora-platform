@@ -60,11 +60,13 @@ El SOS debe:
 - Crear un evento local persistente al activarse.
 - Intentar transmitirlo cuando haya conectividad.
 - Mantener reintentos controlados.
-- Mostrar estados inequívocos: local, pendiente, enviado, confirmado por servidor o fallido.
+- Mostrar estados inequívocos: local (guardado en el teléfono), pendiente, enviando (intento sin confirmar), recibido por servidor o fallido. La terminología técnica común (`LOCAL`, `PENDIENTE`, `ENVIANDO`, `RECIBIDO_SERVIDOR`, `FALLIDO`) y su correspondencia están en `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` §4 (C-011).
 - Registrar cancelaciones y cambios de estado.
 - Notificar a los contactos autorizados conforme al protocolo configurado.
 
-Una confirmación del servidor no equivale a que una persona haya leído o atendido la alerta. La interfaz debe diferenciar esos hechos.
+Una confirmación del servidor no equivale a que una persona haya recibido, leído o atendido la alerta. La interfaz debe diferenciar esos hechos. Guardar el evento en una cola local tampoco garantiza que la familia reciba el aviso.
+
+La caducidad y retención de los SOS pendientes en producción siguen pendientes de decisión (protocolo SOS). La regla de marcar como «antiguo» un SOS en estado pendiente durante más de 24 h, sin borrarlo, rige solo en el entorno de pruebas (A-17). «Antiguo» no significa entregado, recibido ni atendido.
 
 La primera versión puede usar pulsación prolongada como mecanismo de activación, con duración configurable y alternativa accesible que se validará durante UX y pruebas.
 
@@ -91,7 +93,7 @@ La localización compartida requiere información clara, consentimiento y contro
 
 Las excepciones de emergencia deben definirse de forma explícita, transparente, legalmente revisada y técnicamente acotadas. La especificación actual no autoriza excepciones automáticas.
 
-No usar datos reales de ubicación en desarrollo, demostraciones o servicios de IA.
+No usar datos reales de ubicación en desarrollo, demostraciones o servicios de IA. Excepción acotada para la prueba técnica Android (A-04): el teléfono de pruebas puede leer temporalmente la ubicación real para medir el comportamiento técnico, pero las coordenadas reales se descartan de inmediato y no se guardan, transmiten, exportan ni aparecen en logs, capturas, informes o evidencias. Solo se conservan metadatos técnicos de medición que no permiten reconstruir la ubicación de la persona (ver `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` §6).
 
 ## 10. Criterio de éxito del MVP
 El MVP no se considera validado por tener pantallas o compilar. Debe superar pruebas reproducibles en dispositivos Android reales, incluyendo:
