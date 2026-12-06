@@ -33,6 +33,9 @@ Declarados por la app (y por los módulos que se añaden en las entregas siguien
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Servicio en primer plano de tipo `location` (Entrega 2) |
 | `POST_NOTIFICATIONS` | Notificación del servicio en Android 13+ (Entrega 2) |
 
+Dependencias nativas del módulo: `play-services-location` 21.3.0 (Fused Location Provider) y
+`androidx.room` 2.8.5 (`room-runtime` + `room-compiler` con kapt).
+
 Bloqueados explícitamente en `app.json` (`blockedPermissions`), aunque alguna dependencia los
 pidiera: `ACCESS_BACKGROUND_LOCATION` (modo B no autorizado), `RECEIVE_BOOT_COMPLETED`,
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (A-06: la exención la gestiona el tester a mano),
@@ -94,6 +97,23 @@ cd apps/mobile && npx expo export --platform android   # el bundle JS compila
 ## Estado por entregas
 
 - **Entrega 1 — Fundación ejecutable:** proyecto Expo SDK 58, development build, pantalla de
-  diagnóstico inicial (dispositivo y permisos de modo A).
-- Entrega 2 — Módulo nativo (Kotlin): pendiente.
-- Entrega 3 — Persistencia SOS (Room + Keystore): pendiente.
+  diagnóstico (dispositivo y permisos de modo A).
+- **Entrega 2 — Módulo nativo:** `modules/cora-diagnostics` (Kotlin, Expo Modules API). Foreground
+  Service `location` iniciado por el usuario, Fused Location Provider, estado real del servicio
+  (comprobado también contra Android), cadencia, huecos y motivo de parada. De cada lectura solo se
+  conserva tiempo relativo, precisión redondeada a 5 m, proveedor y origen real/simulado.
+- **Entrega 3 — Persistencia SOS:** Room (`cora_spike.db`) con cola `sos_events`, historial
+  inmutable de cambios y sesiones de captura; contenido del SOS cifrado con AES-256-GCM y clave de
+  Android Keystore. Estados `LOCAL` → `PENDIENTE`; recuperación de `LOCAL`/`ENVIANDO` al reabrir;
+  `ANTIGUO` solo para `PENDIENTE` > 24 h. **Sin transmisión** (A-08).
+- Entrega 4 — Revisión A-08 y Supabase local: ver `docs/security/A-08_SECURITY_REVIEW.md` y
+  `backend/supabase`.
+- Entrega 5 — Fichas PT-01…PT-16 e instalación en los HONOR: `docs/testing/ANDROID_TEST_CASES.md`.
+
+## Tests
+
+| Comando | Qué prueba |
+|---|---|
+| `pnpm test` (raíz) | Lógica TS, textos honestos, privacidad estática del código nativo y JS, `app.json` |
+| `cd modules/cora-diagnostics/jvm-tests && gradle test` | Lógica Kotlin pura (sin Android SDK): medición sin coordenadas, cadencia, cola SOS, cifrado |
+| `cd android && ./gradlew :cora-diagnostics:testDebugUnitTest` | Los mismos tests Kotlin dentro del proyecto Android |
