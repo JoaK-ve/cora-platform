@@ -52,7 +52,11 @@ manifiestos de depuración que genera la plantilla.
 - Android SDK con *Platform 37*, *Build-Tools* y *Platform-Tools* (`adb`). Variable
   `ANDROID_HOME` (normalmente `%LOCALAPPDATA%\Android\Sdk`).
 - Ruta de trabajo corta (por ejemplo `C:\dev\cora-platform`) para evitar el límite de 260
-  caracteres de Windows en la compilación nativa.
+  caracteres de Windows en la compilación nativa. El repositorio usa `node-linker=hoisted`
+  (`.npmrc`) por el mismo motivo: con la estructura aislada de pnpm, la `ninja` de CMake 3.22.1
+  no puede leer rutas de más de 260 caracteres y `assembleDebug` entra en un bucle
+  («build.ninja still dirty after 100 tries»). Comprobado en el portátil de pruebas el 2026-12-06.
+- En PowerShell, ejecutar Gradle como `.\gradlew.bat`.
 
 ## Compilación local (A-11)
 
