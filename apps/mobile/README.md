@@ -1,15 +1,99 @@
-# apps/mobile
+# apps/mobile — CORA Diagnóstico (prueba técnica Android)
 
-Reservado para la aplicación móvil de CORA (React Native + TypeScript, Android primero; D-004, D-005, D-006).
+App **de diagnóstico** de la prueba técnica Android (Fase 1 del `ROADMAP.md`). **No es CORA
+Familia** ni una app de emergencias: no avisa a nadie y no tiene funciones de producto.
 
-**Estado:** sin inicializar a propósito.
+Referencia funcional: `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`. Decisiones aplicadas: F-001…F-006,
+A-01 (Expo SDK 58), A-02 (sin navegación), A-03 (Expo Modules API estable), A-04 (sin coordenadas
+reales persistidas), A-05 (solo modo A), A-07 (Room + Keystore), A-11 (compilación local), A-12
+(Node ≥ 22.13).
 
-El uso de Expo con development build y Kotlin para lo crítico fue aprobado por el propietario
-el 2026-12-05 (F-001, F-002). Para la prueba técnica Android el CTO aprobó Expo SDK 58 (A-01),
-sin biblioteca de navegación (A-02) y Expo Modules API estable (A-03); ver
-`docs/decisions/DECISIONS.md`. La app no se ha creado: se inicializará solo con autorización
-específica, como parte de la prueba técnica Android (`docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`).
-Antes hay que añadir `apps/*` al workspace pnpm (C-009) y exigir Node.js 22.13 o superior (A-12, C-008).
+## Stack
 
-Los módulos nativos Kotlin (ubicación, Foreground Service, almacenamiento seguro) vivirán
-dentro del proyecto Android de esta app.
+| Pieza | Versión | Motivo |
+|---|---|---|
+| Expo SDK | 58 (`expo ~58.1.1`) | A-01 |
+| React Native / React | 0.88.1 / 19.3.0 | Las que fija Expo SDK 58 |
+| `expo-dev-client` | ~58.0.22 | Development build (F-001). No se usa Expo Go |
+| TypeScript | 6.0.3 | La misma del monorepo |
+
+Sin biblioteca de navegación (A-02): una sola pantalla.
+
+La carpeta `android/` **no se versiona**: se genera con `expo prebuild` (Continuous Native
+Generation) a partir de `app.json`, `plugins/` y los módulos locales de `modules/`.
+
+## Permisos Android
+
+Declarados por la app (y por los módulos que se añaden en las entregas siguientes):
+
+| Permiso | Motivo |
+|---|---|
+| `INTERNET` | Lo añade Expo: conexión del development build con Metro y, más adelante, Supabase local por USB (A-10) |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Modo A, «mientras se usa» (Entrega 2) |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Servicio en primer plano de tipo `location` (Entrega 2) |
+| `POST_NOTIFICATIONS` | Notificación del servicio en Android 13+ (Entrega 2) |
+
+Bloqueados explícitamente en `app.json` (`blockedPermissions`), aunque alguna dependencia los
+pidiera: `ACCESS_BACKGROUND_LOCATION` (modo B no autorizado), `RECEIVE_BOOT_COMPLETED`,
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (A-06: la exención la gestiona el tester a mano),
+`SYSTEM_ALERT_WINDOW`, `VIBRATE`, almacenamiento externo, cámara, micrófono y estado del teléfono.
+El plugin `plugins/withSpikeAndroidHardening.js` quita además `SYSTEM_ALERT_WINDOW` de los
+manifiestos de depuración que genera la plantilla.
+
+`android:allowBackup="false"`: los datos locales de la prueba no se copian a copias de seguridad.
+
+## Requisitos en el ordenador (Windows)
+
+- Node.js **22.13 o superior** dentro de la línea 22 (`>=22.13.0 <23`) y pnpm 10 (`corepack enable`).
+- JDK 17 o 21 (por ejemplo, el que incluye Android Studio). `JAVA_HOME` apuntando a él.
+- Android SDK con *Platform 37*, *Build-Tools* y *Platform-Tools* (`adb`). Variable
+  `ANDROID_HOME` (normalmente `%LOCALAPPDATA%\Android\Sdk`).
+- Ruta de trabajo corta (por ejemplo `C:\dev\cora-platform`) para evitar el límite de 260
+  caracteres de Windows en la compilación nativa.
+
+## Compilación local (A-11)
+
+Desde la raíz del repositorio:
+
+```bash
+pnpm install
+pnpm --filter @cora/mobile prebuild      # genera apps/mobile/android
+```
+
+### Opción 1 — Development build (depuración, con Metro)
+
+```bash
+cd apps/mobile/android
+./gradlew assembleDebug                  # Windows: gradlew.bat assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb reverse tcp:8081 tcp:8081            # Metro por USB, sin exponer nada a la red
+cd .. && pnpm start                      # inicia Metro para el development build
+```
+
+### Opción 2 — APK autónomo para las pruebas largas en los HONOR
+
+Para las pruebas de pantalla apagada y batería conviene una app que no dependa de Metro. La
+variante `release` incluye el bundle JS y la plantilla de Expo la firma con la clave de depuración
+local (no apta para tiendas, y no se publica):
+
+```bash
+cd apps/mobile/android
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+No se usa ningún servicio de compilación en la nube (A-11).
+
+## Comprobaciones sin dispositivo
+
+```bash
+pnpm check                                             # formato, lint, tipos y tests (raíz)
+cd apps/mobile && npx expo export --platform android   # el bundle JS compila
+```
+
+## Estado por entregas
+
+- **Entrega 1 — Fundación ejecutable:** proyecto Expo SDK 58, development build, pantalla de
+  diagnóstico inicial (dispositivo y permisos de modo A).
+- Entrega 2 — Módulo nativo (Kotlin): pendiente.
+- Entrega 3 — Persistencia SOS (Room + Keystore): pendiente.

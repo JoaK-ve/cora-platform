@@ -4,3 +4,7 @@ pnpm-lock.yaml
 node_modules/
 dist/
 coverage/
+apps/mobile/android
+apps/mobile/ios
+**/build
+.expo

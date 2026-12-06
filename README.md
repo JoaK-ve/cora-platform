@@ -46,7 +46,7 @@ Siguiente etapa propuesta, aún no iniciada: `docs/testing/ANDROID_TECHNICAL_TES
 
 ## Desarrollo local
 
-Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 ( `corepack enable` lo instala según `packageManager`). Para la futura app móvil (Expo SDK 58) hará falta **Node.js 22.13 o superior** (A-12); `package.json` todavía admite 22.12 y se ajustará en una tarea autorizada (C-008).
+Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 ( `corepack enable` lo instala según `packageManager`). La app de diagnóstico Android (Expo SDK 58) exige **Node.js 22.13 o superior** (A-12); `package.json` lo aplica (`>=22.13.0 <23`, C-008).
 
 ```bash
 git clone https://github.com/JoaK-ve/cora-platform.git
@@ -62,6 +62,6 @@ En Windows, si `corepack enable` falla por permisos, ejecútalo en una terminal 
 
 Documentos técnicos de referencia: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (plan propuesto) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
 
-Todavía no hay app móvil ni backend que ejecutar: ver los README de `apps/mobile`, `backend/supabase` e `infrastructure`.
+La prueba técnica Android está en curso en la rama `feat/android-technical-spike`: la app de diagnóstico vive en `apps/mobile` (ver su README para compilarla en local). Todavía no hay backend que ejecutar: ver `backend/supabase` e `infrastructure`.
 
 Variables de entorno: copiar `.env.example` a `.env` solo cuando exista un servicio que las use; `.env` está ignorado por Git y nunca se versiona.
