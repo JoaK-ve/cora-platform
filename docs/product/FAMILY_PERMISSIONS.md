@@ -18,6 +18,10 @@ El piloto contempla cuatro participantes Android:
 
 No se presupone ningún participante adicional.
 
+La documentación técnica identifica a los participantes solo por su función («Administrador familiar», «Familiar A», «Familiar B», «Persona protegida»). No se incluyen nombres personales reales en el repositorio (C-014).
+
+El piloto familiar es distinto de la prueba técnica Android. En esa prueba no se usa el teléfono de la persona protegida ni el de otros familiares del piloto ajenos al equipo de prueba (A-14 en `docs/decisions/DECISIONS.md`).
+
 ## 3. Roles y responsabilidades
 
 | Rol | Responsabilidad |
@@ -31,7 +35,7 @@ El administrador no puede conceder por sí solo consentimiento en nombre de la p
 ## 4. Acceso individual
 
 - El administrador puede autorizar o retirar el acceso de cada familiar de forma individual.
-- Liliana y Joaco son participantes previstos del piloto, pero ninguno obtiene acceso automáticamente por pertenecer a la familia.
+- Familiar A y Familiar B son participantes previstos del piloto, pero ninguno obtiene acceso automáticamente por pertenecer a la familia.
 - Cada familiar debe tener su propia identidad y autorización; no se comparten cuentas.
 - La autorización debe especificar qué información y capacidades permite consultar.
 - Ser miembro del espacio no equivale a tener permiso para consultar ubicaciones.

@@ -50,23 +50,25 @@ La fundación técnica queda cerrada. Esto no valida ninguna capacidad de produc
 
 ## Fase 1 — Prueba técnica Android
 
-**Estado: NO INICIADA.** Requiere definición y autorización antes de ejecutar.
+**Estado: NO INICIADA.** Requiere autorización específica antes de ejecutar.
+
+F-001…F-006 fueron aprobadas por el propietario el 2026-12-05, junto con A-04 (sin coordenadas reales persistidas), A-05 (solo permiso «mientras se usa»), A-14 (participantes) y A-17 (SOS pendientes antiguos, solo en pruebas). El CTO aprobó A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18. Siguen pendientes A-10, A-13 y A-15. Ninguna aprobación autoriza iniciar la implementación. Ver `docs/decisions/DECISIONS.md` y `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`.
 
 Objetivo: demostrar viabilidad técnica antes de construir el producto completo.
 
 Pruebas:
 - Captura de ubicación con app en primer plano.
 - Ubicación con pantalla apagada.
-- Foreground Service y notificación persistente.
-- Permisos concedidos, denegados y revocados.
+- Foreground Service y su notificación (visibilidad no garantizada; la interfaz muestra el estado real del servicio).
+- Permisos en modo A («mientras se usa»): concedidos, denegados y revocados.
 - Optimización de batería.
 - Diferentes fabricantes Android.
 - Pérdida y recuperación de red.
 - Persistencia local de evento SOS.
-- Envío idempotente y confirmación de backend de prueba.
-- Reinicio del dispositivo.
+- Envío idempotente y confirmación de backend de prueba (Supabase local en Docker).
+- Reinicio del dispositivo (qué se reanuda solo y qué requiere reabrir la app).
 
-Entregable: informe técnico con dispositivos, versiones Android, resultados, consumo observado, limitaciones y decisiones.
+Entregable: informe técnico con dispositivos, versiones Android, resultados, latencias y consumo observados, limitaciones y decisiones. Los resultados se expresan como mediciones, no como garantías.
 
 Criterio de salida: no basta con que funcione en emulador. Debe validarse en dispositivos físicos.
 

@@ -98,6 +98,19 @@ No duplicar sin necesidad el historial. Definir estrategia de consistencia antes
 
 Estados técnicos mínimos a definir: local/pending, received, failed, cancelled. La entrega de notificaciones y atención humana se modelan aparte.
 
+Correspondencia con la terminología común de estados de transmisión (C-011; detalle en `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` §4):
+
+| Nombre conceptual en este modelo | Estado común | Nota |
+|---|---|---|
+| `local` | `LOCAL` | Solo existe en el dispositivo; el servidor no lo ve |
+| `pending` | `PENDIENTE` | En el dispositivo; esperando envío o reintento |
+| — (solo dispositivo) | `ENVIANDO` | Intento en curso sin confirmación; no se persiste en servidor |
+| `received` | `RECIBIDO_SERVIDOR` | El servidor guardó el evento con ese `idempotency_key`. No implica entrega, lectura ni atención |
+| `failed` | `FALLIDO` | Error que impide continuar el envío según las reglas documentadas |
+| `cancelled` | — | No es un estado de transmisión: es el ciclo de vida del evento (`cancelled_at`), registrado también en `sos_event_updates`. Cómo se registra la cancelación en la prueba (por ejemplo, como evento nuevo) es una propuesta pendiente de decisión |
+
+`ANTIGUO` es solo una etiqueta del entorno de pruebas para eventos en `PENDIENTE` durante más de 24 h (A-17); no se aplica a `ENVIANDO`, no es un estado de este modelo, no significa entrega ni define retención. Los nombres internos definitivos se fijarán al diseñar el esquema.
+
 ### `sos_event_updates`
 Registro cronológico inmutable de cambios relevantes:
 - `id` UUID.
@@ -151,7 +164,7 @@ No registrar coordenadas completas en auditoría salvo necesidad aprobada.
 2. Políticas explícitas de lectura/escritura por membresía y rol.
 3. No confiar en `workspace_id` enviado por el cliente sin validar membresía.
 4. Las operaciones sensibles se realizan mediante funciones/servicios con autorización explícita.
-5. La service role key nunca llega al cliente.
+5. La clave secreta de Supabase (`sb_secret_…`, o la antigua service role key) nunca llega al cliente. En el cliente solo puede usarse la clave publicable (`sb_publishable_…`, antes `anon`), cuya protección depende de RLS (C-012).
 6. Pruebas negativas de aislamiento entre dos workspaces.
 7. Retención y borrado verificable de ubicaciones.
 8. Índices y restricciones para idempotencia de SOS.

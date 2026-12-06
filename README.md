@@ -46,7 +46,7 @@ Siguiente etapa propuesta, aún no iniciada: `docs/testing/ANDROID_TECHNICAL_TES
 
 ## Desarrollo local
 
-Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 ( `corepack enable` lo instala según `packageManager`).
+Requisitos: Node.js 22 LTS (ver `.nvmrc`) y pnpm 10 ( `corepack enable` lo instala según `packageManager`). Para la futura app móvil (Expo SDK 58) hará falta **Node.js 22.13 o superior** (A-12); `package.json` todavía admite 22.12 y se ajustará en una tarea autorizada (C-008).
 
 ```bash
 git clone https://github.com/JoaK-ve/cora-platform.git
