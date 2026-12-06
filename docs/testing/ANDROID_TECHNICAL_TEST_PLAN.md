@@ -323,7 +323,7 @@ Pendientes:
 1. **A-10 aprobada con límites:** conexión USB mediante ADB al ordenador que ejecuta Supabase local en Docker; sin exponer el backend a la LAN/Wi-Fi ni usar endpoints remotos. Solo datos simulados y credenciales exclusivas de prueba, de alcance mínimo y revocables. No incluir claves privilegiadas de Supabase en la app.
 2. Revisión de seguridad de la función SQL idempotente (A-08), incluida autenticación del dispositivo y autorización del endpoint, antes de implementarla. A-10 no sustituye esta revisión.
 3. A-13 confirmada: dos HONOR Magic5 Lite 5G idénticos; la falta de diversidad de fabricantes queda como limitación documentada.
-4. Umbrales de aceptación de las pruebas (A-15).
+4. A-15 resuelta: umbrales de aceptación aprobados y registrados en §3.2.
 5. Cambios de configuración del repositorio: Node en `package.json` y `apps/*` en el workspace
    (§2.3), en una tarea autorizada.
 6. Propuestas pendientes de decisión: cancelación mediante un evento nuevo (§4.2) y marca de
