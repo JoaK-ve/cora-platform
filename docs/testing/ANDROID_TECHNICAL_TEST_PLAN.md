@@ -6,7 +6,7 @@
 A-17 aprobadas por el propietario el 2026-12-05. A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con
 revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO. A-10 fue
 aprobada por el propietario el 2026-12-06 con transporte USB mediante ADB y límites estrictos.
-A-15 sigue pendiente (ver `docs/decisions/DECISIONS.md`). A-13 quedó confirmada por el propietario
+A-15 fue aprobada por el CTO el 2026-12-06; los criterios están en §3.2. A-13 quedó confirmada por el propietario
 el 2026-12-06: dos HONOR Magic5 Lite 5G idénticos; ver §5.
 
 ## 1. Objetivo
@@ -99,10 +99,10 @@ Estos cambios se harán en una tarea separada y autorizada; este documento solo 
 ## 3. Casos de prueba
 
 Numeración PT-01…PT-16 aprobada por el CTO (A-16); la columna AT indica la correspondencia con la
-numeración anterior de este plan. Los criterios son **propuestas**: los umbrales de aceptación
-siguen pendientes de aprobación (A-15). Los umbrales numéricos detallados están en la propuesta
-técnica (`Informe_Prueba_Android_Propuesta.md`, §13), salvo los temporales de PT-10, PT-13 y
-PT-14, que este plan sustituye por la §3.1. Ningún caso se ha ejecutado.
+numeración anterior de este plan. Los criterios operativos por caso se conservan como guía de
+observación. Los umbrales de aceptación acordados para esta prueba se resumen en §3.2 (A-15).
+Los tiempos de sincronización de §3.1 son objetivos experimentales, no garantías. Ningún caso se
+ha ejecutado.
 
 | ID | AT | Qué se valida | Criterio de PASS (propuesta; umbrales pendientes de A-15) |
 |---|---|---|---|
@@ -150,8 +150,22 @@ tras cierre forzado y tras reinicio) se registra:
 Superar un objetivo de tiempo **no** es un FAIL automático: el resultado se analiza con su
 contexto y se informa como «PASS con limitaciones» o como FAIL según la causa.
 
-En cambio, los criterios de integridad siguen siendo estrictos y cualquiera de estos casos es
-**FAIL**:
+### 3.2 Umbrales de aceptación aprobados (A-15)
+
+Estos criterios se aplican a esta prueba técnica Android y no constituyen garantías del producto
+ni compromisos de servicio:
+
+| Área | Criterio aprobado |
+|---|---|
+| Ubicación | Objetivo de al menos el 90 % de las muestras esperadas en primer plano y durante 60 minutos con pantalla apagada. Registrar muestras recibidas y huecos. |
+| SOS sin conexión | El 100 % de los eventos de prueba debe permanecer guardado localmente; ninguno puede desaparecer sin confirmación del servidor. |
+| Recuperación de conexión | Objetivo de referencia de 60 segundos con la app visible. En segundo plano se mide y reporta la latencia observada, sin plazo garantizado. |
+| Duplicados | Cero eventos duplicados por `idempotency_key` en el servidor. |
+| Confirmación | Cero eventos marcados `RECIBIDO_SERVIDOR` sin confirmación válida del servidor para el mismo identificador. |
+| Privacidad | Cero coordenadas reales almacenadas, transmitidas o registradas. |
+| Batería | Medición durante 2 horas con y sin servicio; se informa el consumo observado, sin un umbral máximo prefijado. |
+
+Los criterios de integridad son estrictos y cualquiera de estos casos es **FAIL**:
 
 - un evento desaparece de la cola local sin haber sido confirmado por el servidor;
 - el servidor guarda más de una fila para el mismo `idempotency_key`;
