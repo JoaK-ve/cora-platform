@@ -117,6 +117,14 @@ describe('privacidad del código nativo (A-04)', () => {
     expect(gate).toMatch(/const val ENABLED = false/);
   });
 
+  it('Room usa KSP y no kapt (kapt falla en Windows con toolchain 17; ver README)', () => {
+    const gradle = readFileSync(join(NATIVE_ROOT, '..', '..', 'build.gradle'), 'utf8');
+    expect(gradle).toMatch(/ksp\s+"androidx\.room:room-compiler:/);
+    expect(gradle).toContain("apply plugin: 'com.google.devtools.ksp'");
+    expect(gradle).not.toMatch(/\bkapt\s*[("']|kotlin-kapt/);
+    expect(gradle).not.toMatch(/room\.verifyQueries|skipVerification/i);
+  });
+
   it('el manifiesto del módulo no declara ubicación en segundo plano ni arranque al encender', () => {
     const manifest = readFileSync(join(NATIVE_ROOT, 'AndroidManifest.xml'), 'utf8');
     expect(manifest).not.toMatch(/ACCESS_BACKGROUND_LOCATION"\s*\/>/);

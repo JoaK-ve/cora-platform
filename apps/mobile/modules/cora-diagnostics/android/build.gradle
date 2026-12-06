@@ -1,12 +1,24 @@
 // Módulo nativo de la prueba técnica Android de CORA (Expo Modules API estable, A-03).
+
+// KSP para el procesador de anotaciones de Room (A-07). Se usa la versión de KSP que Expo SDK 58
+// resuelve para la versión de Kotlin del proyecto (`rootProject.ext.kspVersion`; con Kotlin
+// 2.2.0 es 2.2.0-2.0.2). Motivo de no usar kapt: ver apps/mobile/README.md («Room y KSP»).
+buildscript {
+  def kspVersion = rootProject.ext.has('kspVersion') ? rootProject.ext.get('kspVersion') : '2.2.0-2.0.2'
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:${kspVersion}")
+  }
+}
+
 plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
 }
 
-// Procesador de anotaciones de Room (A-07). Se usa kapt porque viene con el plugin de Kotlin que
-// ya carga el proyecto y no requiere añadir otro plugin de Gradle al proyecto generado.
-apply plugin: 'kotlin-kapt'
+apply plugin: 'com.google.devtools.ksp'
 
 def roomVersion = '2.8.5'
 
@@ -33,7 +45,7 @@ dependencies {
 
   // Cola local persistente (A-07).
   implementation "androidx.room:room-runtime:$roomVersion"
-  kapt "androidx.room:room-compiler:$roomVersion"
+  ksp "androidx.room:room-compiler:$roomVersion"
 
   testImplementation 'junit:junit:4.13.2'
 }

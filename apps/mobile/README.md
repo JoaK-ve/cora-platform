@@ -34,7 +34,7 @@ Declarados por la app (y por los módulos que se añaden en las entregas siguien
 | `POST_NOTIFICATIONS` | Notificación del servicio en Android 13+ (Entrega 2) |
 
 Dependencias nativas del módulo: `play-services-location` 21.3.0 (Fused Location Provider) y
-`androidx.room` 2.8.5 (`room-runtime` + `room-compiler` con kapt).
+`androidx.room` 2.8.5 (`room-runtime` + `room-compiler` con KSP).
 
 Bloqueados explícitamente en `app.json` (`blockedPermissions`), aunque alguna dependencia los
 pidiera: `ACCESS_BACKGROUND_LOCATION` (modo B no autorizado), `RECEIVE_BOOT_COMPLETED`,
@@ -48,10 +48,8 @@ manifiestos de depuración que genera la plantilla.
 ## Requisitos en el ordenador (Windows)
 
 - Node.js **22.13 o superior** dentro de la línea 22 (`>=22.13.0 <23`) y pnpm 10 (`corepack enable`).
-- **JDK 17** para ejecutar Gradle (`JAVA_HOME` apuntando a él). `expo-modules-core` fija el
-  toolchain de Kotlin en 17; con Gradle sobre JDK 21 o 25, kapt (Room) se ejecuta en un proceso
-  aparte sin `TEMP` en Windows y falla al extraer la DLL de `sqlite-jdbc` («No native library
-  found for os.name=Windows»). Comprobado en el portátil de pruebas el 2026-12-06.
+- JDK 17 o 21 para ejecutar Gradle (`JAVA_HOME`). El plugin de React Native fija el toolchain de
+  Kotlin en 17 y Gradle lo descarga si no está instalado.
 - Android SDK con *Platform 37*, *Build-Tools* y *Platform-Tools* (`adb`). Variable
   `ANDROID_HOME` (normalmente `%LOCALAPPDATA%\Android\Sdk`).
 - Ruta de trabajo corta (por ejemplo `C:\dev\cora-platform`) para evitar el límite de 260
@@ -98,6 +96,27 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 No se usa ningún servicio de compilación en la nube (A-11).
+
+## Room y KSP (no kapt)
+
+El procesador de Room se ejecuta con **KSP** (`com.google.devtools.ksp`, versión
+`rootProject.ext.kspVersion` que resuelve Expo SDK 58: 2.2.0-2.0.2 con Kotlin 2.2.0).
+
+Motivo (fallo reproducido en Windows el 2026-12-06 con kapt):
+
+1. El plugin de Gradle de React Native aplica `kotlin.jvmToolchain(17)` a todos los módulos
+   Kotlin (`JdkConfiguratorUtils.configureJavaToolChains`).
+2. Si Gradle corre sobre otro JDK (21 o 25), kapt ejecuta los procesadores de anotaciones en un
+   **proceso de trabajo aparte** con el JDK 17 del toolchain. En Windows ese proceso arranca sin
+   `TEMP`/`TMP`, así que `java.io.tmpdir` cae en `C:\WINDOWS`. Las opciones `org.gradle.jvmargs`,
+   `java.io.tmpdir` u `org.sqlite.tmpdir` solo afectan al daemon de Gradle, no a ese proceso.
+3. El verificador de consultas de Room usa `sqlite-jdbc`, que extrae su DLL en el directorio
+   temporal: `AccessDeniedException` en `C:\WINDOWS\sqlite-…-sqlitejdbc.dll.lck` y
+   «No native library found for os.name=Windows».
+
+KSP2 ejecuta los procesadores dentro del daemon de Gradle (aislamiento por cargador de clases, no
+por proceso), que sí tiene el directorio temporal del usuario. El verificador de esquemas de Room
+sigue activo.
 
 ## Comprobaciones sin dispositivo
 
