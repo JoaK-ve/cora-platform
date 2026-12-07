@@ -39,16 +39,17 @@ chat, push, panel web, iOS). Tampoco hay backend desplegado ni recursos cloud.
 | Elemento | Valor |
 |---|---|
 | Rama | `feat/android-technical-spike` (desde `main` tras el PR #3) |
-| Último commit verificado antes de esta actualización | `43de1b2` docs(android): add first physical test session report |
-| Commit de esta actualización | Ver `git log -1 -- docs/PROJECT_HANDOFF.md` |
-| PR | #4 «prueba técnica Android». Abierto, CI verde en `43de1b2`. **No fusionar** |
+| Último commit verificado antes del protocolo de continuidad | `43de1b2` docs(android): add first physical test session report (CI PASS) |
+| Implantación del protocolo de continuidad | `3ea23b8` docs: protocolo de continuidad… (CI PASS: calidad + gitleaks) |
+| Corrección tras la revisión del CTO de `3ea23b8` | Ver `git log -1 -- docs/PROJECT_HANDOFF.md`; CI en el PR |
+| PR | #4 «prueba técnica Android». Abierto, CI PASS en `43de1b2` y en `3ea23b8`. **No fusionar** |
 | `main` | Sin protección de rama (plan gratuito). No trabajar en `main` |
 
 Entregas en la rama: E1 `a35f678` (fundación de la app), E2 `d126232` (módulo nativo, servicio de
 ubicación), E3 `47538f8` (cola SOS con Room y Keystore), E4 `8633f87` (revisión A-08 y Supabase
 local sin endpoint), E5 `eb79c4c` (fichas PT-01…PT-16). Después: `76455db` (`node-linker=hoisted`
 para Windows), `b62c22e` (Room con KSP en lugar de kapt), `c6b226f` (versiones reales y
-validación en Windows), `da00387` y `43de1b2` (primera sesión física).
+validación en Windows), `da00387` y `43de1b2` (primera sesión física), `3ea23b8` (protocolo de continuidad).
 
 ## 4. Pruebas
 
@@ -196,4 +197,5 @@ Supabase local (sin endpoint): `backend/supabase/README.md`.
 
 | Fecha | Quién | Qué se hizo | Comprobaciones | Siguiente acción |
 |---|---|---|---|---|
-| 2026-12-07 | Claude | Implantación del protocolo de continuidad (solo documentación): este handoff, `CLAUDE.md`, `AGENTS.md`, `README.md`, y coherencia de ROADMAP, DECISIONS y plan de pruebas (C-015…C-019) | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO; después, la segunda sesión física (§10) |
+| 2026-12-07 | Claude | Implantación del protocolo de continuidad (solo documentación): este handoff, `CLAUDE.md`, `AGENTS.md`, `README.md`, y coherencia de ROADMAP, DECISIONS y plan de pruebas (C-015…C-019). Commit `3ea23b8` | `pnpm check` PASS (37 tests); CI PASS; sin cambios de código | Revisión del CTO; después, la segunda sesión física (§10) |
+| 2026-12-07 | Claude | Correcciones de la revisión del CTO de `3ea23b8`: frase de la sección F de `DECISIONS.md` marcada como histórica (C-020); descripción del PR #4 con los resultados físicos reales; §3 con CI PASS de `3ea23b8` | `pnpm check` PASS (37 tests); sin cambios de código | Nueva revisión del CTO |

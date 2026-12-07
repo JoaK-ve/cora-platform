@@ -68,7 +68,7 @@ No se ha rechazado ninguna propuesta. Ninguna queda pendiente.
 
 ## Decisiones para la siguiente fase (F-001 … F-006)
 
-**Aprobadas por el propietario el 2026-12-05.** Se conservan la decisión y su significado original; la columna «Dirección aprobada» resume lo aprobado. Aprobarlas **no** inicia la implementación ni aprueba por sí mismo las decisiones de detalle A-xx (ver la sección siguiente). La prueba técnica Android (Fase 1 del `ROADMAP.md`) sigue sin iniciarse y requiere autorización específica.
+**Aprobadas por el propietario el 2026-12-05.** Se conservan la decisión y su significado original; la columna «Dirección aprobada» resume lo aprobado. Aprobarlas **no** inicia la implementación ni aprueba por sí mismo las decisiones de detalle A-xx (ver la sección siguiente). *Estado histórico (2026-12-05):* la prueba técnica Android (Fase 1 del `ROADMAP.md`) seguía sin iniciarse y requería autorización específica. *Estado actual:* el propietario autorizó su ejecución el 2026-12-06 (rama `feat/android-technical-spike`). Esta actualización no cambia el significado de F-001…F-006. *(C-020.)*
 
 | ID | Decisión | Qué había que decidir | Recomendación del implementador (no vinculante) | Estado | Dirección aprobada |
 |---|---|---|---|---|---|
@@ -130,6 +130,7 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | C-017 | La introducción de la sección A de este documento y la fila F-006 no incluían A-10, A-13 ni A-15, aprobadas en sus propias filas | Introducción y F-006 alineadas con las filas | Corregida |
 | C-018 | `ANDROID_TECHNICAL_TEST_PLAN.md` decía «PROPUESTA… No ejecutada. Implementación no autorizada» | Estado «en ejecución» con referencia a fichas y acta; se conserva el texto anterior entre paréntesis | Corregida |
 | C-019 | El acta física del 2026-12-07 identifica la app como 0.1.0 «release», pero no registra el commit del APK instalado | No se puede corregir solo con documentación: registrar el commit en la próxima sesión física | Pendiente |
+| C-020 | La introducción de F-001…F-006 seguía diciendo que la prueba técnica Android «sigue sin iniciarse» (detectada en la revisión del CTO de `3ea23b8`) | Frase marcada como estado histórico del 2026-12-05 y añadido el estado actual; F-001…F-006 sin cambios | Corregida |
 
 ## Historial de cambios de documentación oficial
 
@@ -155,5 +156,6 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | 2026-12-06 | `docs/security/A-08_SECURITY_REVIEW.md`, `backend/supabase/README.md` | Revisión de seguridad A-08 entregada como propuesta; esquema `spike` preparado sin endpoint. A-08 sigue bloqueada hasta aprobación expresa del CTO | Entrega 4 de la prueba técnica Android |
 | 2026-12-07 | `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`, `ANDROID_TEST_CASES.md` | Primera sesión física en HONOR-2 registrada (PT-01, PT-04, PT-11, PT-13 parcial, PT-14 con limitaciones) | Sesión física del 2026-12-07 |
 | 2026-12-07 | `docs/PROJECT_HANDOFF.md` (nuevo), `CLAUDE.md` (nuevo), `AGENTS.md`, `README.md`, `ROADMAP.md`, `ANDROID_TECHNICAL_TEST_PLAN.md`, `apps/mobile/README.md`, este documento | Protocolo de continuidad entre sesiones; estados desactualizados corregidos (C-015…C-018); C-019 registrada | Encargo del propietario de implantar el protocolo de continuidad |
+| 2026-12-07 | Este documento (introducción F), `docs/PROJECT_HANDOFF.md` | Frase de la sección F marcada como estado histórico (C-020); CI de `3ea23b8` registrado en el handoff | Revisión del CTO de `3ea23b8` |
 
 Las decisiones D-001 … D-015 no han cambiado.
