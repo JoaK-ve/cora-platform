@@ -2,7 +2,7 @@
 
 **Nombre provisional:** CORA  
 **Empresa matriz:** JoaK Digital  
-**Estado:** Fundación técnica cerrada; definición funcional del MVP en curso  
+**Estado:** Fundación técnica cerrada; prueba técnica Android (Fase 1 del roadmap) en curso  
 **Primera plataforma:** Android  
 **Repositorio:** `cora-platform` (privado)
 
@@ -21,6 +21,8 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 - `docs/decisions/DECISIONS.md` — registro de decisiones.
 - `docs/testing/TESTING.md` — estrategia de pruebas.
 - `AGENTS.md` — reglas para agentes de programación.
+- `CLAUDE.md` — inicio y cierre de sesión para Claude Code (complementa `AGENTS.md`).
+- `docs/PROJECT_HANDOFF.md` — estado actual y próxima tarea para retomar el trabajo (no es fuente de verdad).
 - `CONTRIBUTING.md` — flujo de trabajo.
 
 ## Principios no negociables
@@ -39,10 +41,13 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 
 La fundación técnica está integrada en `main` y la Fase 0 del roadmap está cerrada tras revisión CTO y autorización del propietario. El CI posterior a la integración pasó correctamente.
 
-La especificación funcional de permisos familiares está aprobada como comportamiento de producto, pero **todavía no está implementada**. La aplicación móvil, el backend, los servicios externos y la infraestructura siguen sin crearse. La prueba técnica Android no ha comenzado.
+La especificación funcional de permisos familiares está aprobada como comportamiento de producto, pero **todavía no está implementada**.
 
-Detalle del cierre: `docs/roadmap/PHASE_1_CLOSURE.md`.  
-Siguiente etapa propuesta, aún no iniciada: `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`.
+**Fase 1 — Prueba técnica Android: en curso** desde la autorización del propietario del 2026-12-06, en la rama `feat/android-technical-spike` (PR #4, abierto y sin fusionar). Existe la app de diagnóstico «CORA Diagnóstico» en `apps/mobile`: una herramienta de prueba, no CORA Familia ni una app de emergencias. El 2026-12-07 se hizo una primera sesión física en un HONOR (PT-01, PT-04 y PT-11 PASS; PT-13 PASS en un escenario; PT-14 PASS con limitaciones). La transmisión de SOS al servidor sigue desactivada y bloqueada por A-08. No hay backend desplegado, servicios externos ni infraestructura cloud. Supabase local está preparado sin endpoint.
+
+Estado detallado y próxima tarea: `docs/PROJECT_HANDOFF.md`.  
+Plan y fichas: `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`, `docs/testing/ANDROID_TEST_CASES.md`, `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.  
+Cierre de la fundación: `docs/roadmap/PHASE_1_CLOSURE.md`.
 
 ## Desarrollo local
 
@@ -60,8 +65,8 @@ Comandos individuales: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
 En Windows, si `corepack enable` falla por permisos, ejecútalo en una terminal con privilegios de administrador o instala pnpm con `npm install -g pnpm@10.28.0`.
 
-Documentos técnicos de referencia: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (plan propuesto) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
+Documentos técnicos de referencia: `SECURITY.md` (raíz), `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` (plan de la prueba técnica) y `docs/roadmap/PHASE_1_CLOSURE.md` (acta de cierre).
 
-La prueba técnica Android está en curso en la rama `feat/android-technical-spike`: la app de diagnóstico vive en `apps/mobile` (ver su README para compilarla en local). Todavía no hay backend que ejecutar: ver `backend/supabase` e `infrastructure`.
+La prueba técnica Android está en curso en la rama `feat/android-technical-spike`: la app de diagnóstico vive en `apps/mobile` (ver su README para compilarla en local). El backend se limita a Supabase local preparado sin endpoint (A-08): ver `backend/supabase` e `infrastructure`.
 
 Variables de entorno: copiar `.env.example` a `.env` solo cuando exista un servicio que las use; `.env` está ignorado por Git y nunca se versiona.

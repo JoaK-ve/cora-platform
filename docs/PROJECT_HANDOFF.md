@@ -1,0 +1,199 @@
+# CORA — Documento de continuidad (handoff)
+
+**Última actualización:** 2026-12-07 · **Autor de la actualización:** Claude (ingeniero de
+implementación), bajo dirección del CTO.
+**Rama de referencia:** `feat/android-technical-spike` · **PR relacionado:** #4 (abierto, **no
+fusionar** sin autorización expresa del propietario).
+
+> Este documento resume el estado para retomar el trabajo sin reconstruir el contexto. **No es
+> fuente de verdad**: si contradice a Git o a los documentos oficiales, mandan Git y los documentos
+> oficiales, y la contradicción se registra en `docs/decisions/DECISIONS.md` (sección C).
+> Protocolo de uso: `AGENTS.md` («Continuidad entre sesiones») y, para Claude Code, `CLAUDE.md`.
+
+## 1. Identidad y objetivo
+
+- **CORA** (nombre provisional): plataforma de cuidado y acompañamiento familiar con SOS, de
+  JoaK Digital. Repositorio privado `JoaK-ve/cora-platform`.
+- **Roles:** propietario (Joaquín, «JoaK»): autoriza fases, integraciones y decisiones de producto.
+  CTO: dirige y revisa cada entrega. Agentes (Claude, otros): implementan lo aprobado.
+- **Objetivo de la fase activa:** demostrar en teléfonos físicos la viabilidad técnica Android
+  (ubicación, servicio en primer plano, cola SOS persistente, recuperación) antes de construir el
+  producto. La app actual es **CORA Diagnóstico**, una herramienta de prueba. No es CORA Familia ni
+  una app de emergencias.
+
+## 2. Fase activa y estado del producto
+
+| Fase (numeración de `ROADMAP.md`) | Estado |
+|---|---|
+| Fase 0 — Fundación | Cerrada (PR #1 integrado en `main`, 2026-12-05). Acta: `docs/roadmap/PHASE_1_CLOSURE.md` |
+| **Fase 1 — Prueba técnica Android** | **En curso**: autorizada por el propietario el 2026-12-06. Se trabaja en la rama `feat/android-technical-spike` |
+| Fases 2–5 | No iniciadas |
+
+El encargo de desarrollo llama «Fase 2» a esta prueba; ver la tabla de equivalencias en `ROADMAP.md`.
+
+**Producto:** no existe ninguna funcionalidad de CORA Familia (autenticación familiar, miembros,
+chat, push, panel web, iOS). Tampoco hay backend desplegado ni recursos cloud.
+
+## 3. Git
+
+| Elemento | Valor |
+|---|---|
+| Rama | `feat/android-technical-spike` (desde `main` tras el PR #3) |
+| Último commit verificado antes de esta actualización | `43de1b2` docs(android): add first physical test session report |
+| Commit de esta actualización | Ver `git log -1 -- docs/PROJECT_HANDOFF.md` |
+| PR | #4 «prueba técnica Android». Abierto, CI verde en `43de1b2`. **No fusionar** |
+| `main` | Sin protección de rama (plan gratuito). No trabajar en `main` |
+
+Entregas en la rama: E1 `a35f678` (fundación de la app), E2 `d126232` (módulo nativo, servicio de
+ubicación), E3 `47538f8` (cola SOS con Room y Keystore), E4 `8633f87` (revisión A-08 y Supabase
+local sin endpoint), E5 `eb79c4c` (fichas PT-01…PT-16). Después: `76455db` (`node-linker=hoisted`
+para Windows), `b62c22e` (Room con KSP en lugar de kapt), `c6b226f` (versiones reales y
+validación en Windows), `da00387` y `43de1b2` (primera sesión física).
+
+## 4. Pruebas
+
+### 4.1 Automáticas (sin dispositivo)
+
+| Prueba | Resultado | Fecha / entorno |
+|---|---|---|
+| `pnpm check` (formato, lint, tipos, Vitest) | PASS, 37 tests | 2026-12-06/07, entorno de Claude y portátil |
+| Tests Kotlin (`jvm-tests` y `:cora-diagnostics:testDebugUnitTest`) | PASS, 40/40 | 2026-12-06, portátil Windows con JDK 21 |
+| `backend/supabase/scripts/verify-spike-schema.sh` | PASS (7 rechazos esperados, 1 fila válida) | 2026-12-06, PostgreSQL desechable |
+| CI de GitHub (calidad + gitleaks) | PASS | En cada push del PR #4 |
+| Compilación Android en Windows (`kspDebugKotlin`, `assembleDebug`, `assembleRelease`) | PASS | 2026-12-06, portátil, JDK 21, commit `b62c22e` |
+
+Detalle: `docs/testing/ANDROID_TEST_CASES.md` §2 y `apps/mobile/README.md`.
+
+### 4.2 Físicas (HONOR-2, 2026-12-07)
+
+Fuente: `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
+
+| Caso | Estado |
+|---|---|
+| PT-01 Permisos modo A | **PASS** |
+| PT-04 Captura en primer plano | **PASS**: 69/72 muestras (96 %), 12 min 05 s, 0 huecos, máximo 19 s |
+| PT-11 SOS sin conexión | **PASS**: 10 SOS locales PENDIENTE, 0 intentos de envío |
+| PT-13 Cierre forzado | **PASS solo en el escenario «Forzar detención»**. Variantes Recientes y `adb shell am kill`: NOT RUN |
+| PT-14 Reinicio | **PASS con limitaciones**: eventos conservados y servicio no reanudado. Sin contador de arranques; no se partió de captura activa |
+| PT-02, PT-03, PT-05, PT-06, PT-07, PT-08, PT-16 | NOT RUN |
+| PT-09, PT-10, PT-12, PT-15 | BLOCKED por A-08 (transmisión) |
+
+Laguna de evidencia: el acta registra la app 0.1.0 «release», pero no el commit del APK instalado.
+Registrarlo en la próxima sesión física (ver §10).
+
+## 5. Dispositivos y configuración Android
+
+- **HONOR-2** (teléfono dedicado a pruebas): HONOR Magic5 Lite 5G RMO-NX1, Android 13 (API 33),
+  MagicOS 7.1, compilación 7.1.0.340 (C430E15R2P1). Usado el 2026-12-07.
+- **HONOR-1** (teléfono personal del propietario): mismo modelo. No usado. Requiere confirmar antes
+  cada prueba concreta (A-13, A-14).
+- Mismo fabricante y modelo: **no** es una validación multifabricante.
+- App: `digital.joak.cora.spike`, «CORA Diagnóstico» 0.1.0. APK release firmado con la clave de
+  depuración local: vale para instalarlo en los HONOR, no para distribuirlo.
+- Permisos: ubicación precisa «mientras se usa», notificaciones y servicio en primer plano de tipo
+  `location`. **Nunca** `ACCESS_BACKGROUND_LOCATION` (A-05). Exención de batería gestionada a mano
+  por el tester (A-06; en la sesión física: «Sí»).
+- Transmisión: `TransmissionGate.ENABLED = false`. Sin cliente de red. Los SOS quedan en
+  `PENDIENTE`.
+
+## 6. Seguridad: A-08 y riesgos
+
+- **A-08 (endpoint de prueba): BLOQUEADA.** El CTO aprobó el diseño (función SQL idempotente), pero
+  la revisión de seguridad `docs/security/A-08_SECURITY_REVIEW.md` (entregada el 2026-12-06) espera
+  decisión del CTO sobre sus 5 puntos (§6 del documento). Mientras tanto no hay función de
+  recepción, ni Auth anónima, ni cliente HTTP en la app, ni transmisión.
+- **R1 (alta):** claves JWT de demostración públicas de Supabase local. Requisito previo: claves de
+  firma locales propias, no versionadas. Estado: pendiente.
+- **R2 (alta):** puertos de Supabase local publicados en todas las interfaces. Requisito previo:
+  verificación y regla de firewall. Estado: pendiente.
+- **A-04:** se puede leer el GPS real solo para medir. Las coordenadas reales nunca se guardan, se
+  transmiten, aparecen en logs ni salen en capturas o informes. El flujo funcional usa ubicaciones
+  simuladas (SIM-01…04).
+- **A-10:** transporte solo por USB/ADB hacia Supabase local en Docker. Nada en LAN/Wi-Fi ni
+  endpoints remotos.
+
+## 7. Decisiones
+
+Fuente: `docs/decisions/DECISIONS.md`.
+
+- **Aprobadas:** D-001…D-016; F-001…F-006 (propietario); A-04, A-05, A-10, A-13, A-14 y A-17
+  (propietario); A-01, A-02, A-03, A-06, A-07, A-08 (solo diseño), A-09, A-11, A-12, A-15, A-16 y
+  A-18 (CTO).
+- **Pendientes:**
+  - Las 5 decisiones de la revisión A-08 (CTO).
+  - R1 y R2 como requisitos previos.
+  - Cancelación de SOS mediante evento nuevo (propuesta).
+  - Renombrado de variables de `.env.example` (C-012).
+  - Plan B de Expo SDK 57 (no aprobado).
+- **Requiere autorización nueva expresa:** modo B (ubicación en segundo plano), cualquier
+  transmisión, el uso de HONOR-1, fusionar el PR #4.
+
+## 8. Bloqueos actuales
+
+1. A-08, R1 y R2 bloquean PT-09, PT-10, PT-12 y PT-15 y cualquier trabajo de backend o transmisión.
+2. El entorno cloud de Claude no puede compilar Android (`dl.google.com` bloqueado). Se compila en
+   el portátil Windows del propietario (A-11).
+3. Las pruebas físicas requieren que el tester esté presente con el HONOR-2.
+
+## 9. Trabajo completado (no repetir)
+
+- Fundación técnica (Fase 0) y correcciones documentales C-001…C-014.
+- Entregas E1–E5 de la prueba técnica: app Expo SDK 58 con módulo Kotlin, servicio de ubicación,
+  cola SOS cifrada, esquema `spike`, revisión A-08 y fichas PT.
+- Compilación en Windows desbloqueada: `node-linker=hoisted` (rutas largas) y Room con KSP. Ya no
+  hace falta JDK 17. Causa en `apps/mobile/README.md` («Room y KSP»).
+- Primera sesión física (§4.2).
+- Protocolo de continuidad: este documento, `CLAUDE.md` y la sección de `AGENTS.md` (2026-12-07).
+
+## 10. Próxima tarea recomendada
+
+**Primero:** el CTO revisa esta implantación del protocolo de continuidad. No se avanza sin esa
+revisión.
+
+**Después, siguiente tarea técnica propuesta** (no necesita A-08): segunda sesión física en
+HONOR-2.
+- PT-02 y PT-03: permisos denegados, aproximados y revocación.
+- Las variantes pendientes de PT-13.
+- PT-14 partiendo de captura activa y con el contador de arranques visible.
+- Antes de empezar, anotar el commit del APK instalado.
+
+PT-05, PT-06 y PT-07 (minimizada, pantalla apagada, MagicOS) y PT-08 (batería, 2 h) requieren
+sesiones más largas.
+
+## 11. Cómo retomar el trabajo
+
+```bash
+git fetch origin
+git switch feat/android-technical-spike && git pull
+git log --oneline -10            # contrastar con §3
+pnpm install
+pnpm check                       # debe pasar: formato, lint, tipos, 37 tests
+```
+
+Compilar en el portátil Windows (PowerShell, Node 22 delante en el PATH, JDK 21 vale):
+
+```
+cd C:\dev\cora-platform
+git pull; pnpm install; pnpm --filter @cora/mobile prebuild
+cd apps\mobile\android
+.\gradlew.bat assembleRelease --console=plain
+adb devices
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+Procedimiento de prueba física y evidencias permitidas: `docs/testing/ANDROID_TEST_CASES.md` §1.
+Supabase local (sin endpoint): `backend/supabase/README.md`.
+
+## 12. Documentos fuente
+
+`README.md` · `AGENTS.md` · `CLAUDE.md` · `docs/roadmap/ROADMAP.md` ·
+`docs/decisions/DECISIONS.md` · `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md` ·
+`docs/testing/ANDROID_TEST_CASES.md` · `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md` ·
+`docs/security/A-08_SECURITY_REVIEW.md` · `apps/mobile/README.md` · `backend/supabase/README.md` ·
+`docs/roadmap/PHASE_1_CLOSURE.md`.
+
+## 13. Registro de sesiones
+
+| Fecha | Quién | Qué se hizo | Comprobaciones | Siguiente acción |
+|---|---|---|---|---|
+| 2026-12-07 | Claude | Implantación del protocolo de continuidad (solo documentación): este handoff, `CLAUDE.md`, `AGENTS.md`, `README.md`, y coherencia de ROADMAP, DECISIONS y plan de pruebas (C-015…C-019) | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO; después, la segunda sesión física (§10) |

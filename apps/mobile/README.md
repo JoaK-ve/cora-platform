@@ -146,6 +146,9 @@ cd apps/mobile && npx expo export --platform android   # el bundle JS compila
 - Entrega 4 — Revisión A-08 y Supabase local: ver `docs/security/A-08_SECURITY_REVIEW.md` y
   `backend/supabase`.
 - Entrega 5 — Fichas PT-01…PT-16 e instalación en los HONOR: `docs/testing/ANDROID_TEST_CASES.md`.
+- Primera sesión física (2026-12-07, HONOR-2): PT-01, PT-04 y PT-11 PASS; PT-13 PASS en un
+  escenario; PT-14 PASS con limitaciones. Ver `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
+  Estado global y próxima tarea: `docs/PROJECT_HANDOFF.md`.
 
 ## Tests
 

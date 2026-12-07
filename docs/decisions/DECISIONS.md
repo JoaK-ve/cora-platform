@@ -77,11 +77,11 @@ No se ha rechazado ninguna propuesta. Ninguna queda pendiente.
 | F-003 | Ubicación en segundo plano | API, tipo de Foreground Service, intervalo/precisión, permisos y política de Google Play | Decidir intervalos a probar y revisar política de Play antes de escribir código. | **Aprobada por el propietario (2026-12-05)** | Fused Location Provider en un Foreground Service de tipo `location`. Permisos: solo modo A (A-05) |
 | F-004 | Cola local persistente de SOS | Almacenamiento, cifrado, supervivencia a muerte del proceso/reinicio, reintentos e idempotencia | Cola nativa para sobrevivir aunque el sistema mate el proceso JS. | **Aprobada por el propietario (2026-12-05)** | Cola nativa persistente con idempotencia. Room y Android Keystore (A-07, CTO) |
 | F-005 | Backend de pruebas | Supabase local o proyecto gratuito; endpoint idempotente; borrado al terminar | Supabase local evita enviar datos fuera del entorno de pruebas. Un proyecto cloud requiere aprobación (D-015). | **Aprobada por el propietario (2026-12-05)** | Supabase **exclusivamente local mediante Docker**. Sin backend gratuito remoto ni infraestructura cloud |
-| F-006 | Criterios medibles de aceptación Android | Umbrales numéricos para AT-01…AT-12 | Fijar números antes de ejecutar las pruebas. | **Aprobada por el propietario (2026-12-05)** | Criterios medibles fijados antes de ejecutar. Los casos se numeran ahora PT-01…PT-16 (A-16). Los umbrales concretos siguen pendientes (A-15) |
+| F-006 | Criterios medibles de aceptación Android | Umbrales numéricos para AT-01…AT-12 | Fijar números antes de ejecutar las pruebas. | **Aprobada por el propietario (2026-12-05)** | Criterios medibles fijados antes de ejecutar. Los casos se numeran ahora PT-01…PT-16 (A-16). Los umbrales concretos los fijó A-15 (aprobada por el CTO el 2026-12-06) |
 
 ## Decisiones de la prueba técnica Android (A-01 … A-18)
 
-Propuestas en el informe técnico de la prueba Android (5 de diciembre de 2026). Solo figuran como aprobadas las que constan aprobadas expresamente: A-04, A-05, A-14 y A-17 por el propietario, y A-01, A-02, A-03, A-06, A-07, A-08, A-09, A-11, A-12, A-16 y A-18 por el CTO. Las demás siguen pendientes y no deben tratarse como aceptadas. Ninguna aprobación autoriza por sí misma iniciar la implementación.
+Propuestas en el informe técnico de la prueba Android (5 de diciembre de 2026). Solo figuran como aprobadas las que constan aprobadas expresamente: A-04, A-05, A-14 y A-17 por el propietario, y A-01, A-02, A-03, A-06, A-07, A-08, A-09, A-11, A-12, A-16 y A-18 por el CTO. El 2026-12-06 se añadieron A-10 y A-13 (propietario) y A-15 (CTO); ver sus filas. A-08 está aprobada solo como diseño: su revisión de seguridad sigue pendiente. Ninguna aprobación autoriza por sí misma iniciar la implementación. La ejecución de la prueba técnica la autorizó el propietario el 2026-12-06. *(Actualizado el 2026-12-07, C-017.)*
 
 | ID | Decisión | Estado | Contenido |
 |---|---|---|---|
@@ -121,6 +121,16 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | C-013 | «Notificación persistente» presentada como garantizada | Documentado que Android y el usuario pueden afectar a su visibilidad y que la interfaz debe mostrar el estado real del servicio | Corregida |
 | C-014 | Nombres personales reales de participantes en `FAMILY_PERMISSIONS.md` | Sustituidos por identificadores funcionales, sin tabla de correspondencia | Corregida en los documentos actuales; el historial Git conserva el texto anterior |
 
+### Contradicciones detectadas al implantar el protocolo de continuidad (2026-12-07)
+
+| ID | Contradicción | Resolución | Estado |
+|---|---|---|---|
+| C-015 | `README.md` decía que la app móvil no existía y que la prueba técnica Android no había comenzado | Estado actualizado: Fase 1 en curso, app de diagnóstico, primera sesión física, A-08 bloqueando la transmisión | Corregida |
+| C-016 | `ROADMAP.md` marcaba la Fase 1 como «NO INICIADA» y A-10, A-13 y A-15 como pendientes | Estado «EN CURSO» con la fecha de autorización; A-10, A-13 y A-15 registradas como aprobadas; se conserva el estado anterior entre paréntesis | Corregida |
+| C-017 | La introducción de la sección A de este documento y la fila F-006 no incluían A-10, A-13 ni A-15, aprobadas en sus propias filas | Introducción y F-006 alineadas con las filas | Corregida |
+| C-018 | `ANDROID_TECHNICAL_TEST_PLAN.md` decía «PROPUESTA… No ejecutada. Implementación no autorizada» | Estado «en ejecución» con referencia a fichas y acta; se conserva el texto anterior entre paréntesis | Corregida |
+| C-019 | El acta física del 2026-12-07 identifica la app como 0.1.0 «release», pero no registra el commit del APK instalado | No se puede corregir solo con documentación: registrar el commit en la próxima sesión física | Pendiente |
+
 ## Historial de cambios de documentación oficial
 
 | Fecha | Documento | Cambio | Motivo |
@@ -136,13 +146,14 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | 2026-12-05 | PHASE_1_CLOSURE.md | Registro de revisión CTO, integración y CI posterior al merge | Cierre verificable de fundación |
 | 2026-12-05 | PRODUCT.md | Reglas de permisos y consentimiento enlazadas | D-016 |
 | 2026-12-05 | FAMILY_PERMISSIONS.md | Nueva especificación funcional de permisos individuales, consentimiento y revocación | D-016 |
-
 | 2026-12-05 | DECISIONS.md | F-001…F-006 aprobadas; secciones A-xx y C-005…C-014 | C-005; decisiones del propietario A-04, A-05, A-14 y A-17 |
 | 2026-12-05 | ANDROID_TECHNICAL_TEST_PLAN.md | Alineado con A-04, A-05, A-14, A-17, F-005; estados SOS, notificación, claves y tiempos experimentales | C-006…C-013 |
 | 2026-12-05 | FAMILY_PERMISSIONS.md | Nombres personales sustituidos por identificadores funcionales | C-014 |
 | 2026-12-05 | PRODUCT.md, ARCHITECTURE.md, DATABASE.md, SECURITY.md, TESTING.md, ROADMAP.md, PHASE_1_CLOSURE.md, README.md, `apps/mobile/README.md` | Referencias cruzadas y terminología alineadas | C-007, C-008, C-011, C-012, C-013; A-04, A-05, A-14, A-17 |
 | 2026-12-05 | DECISIONS.md, ANDROID_TECHNICAL_TEST_PLAN.md, AGENTS.md y documentos relacionados | Segunda corrección: A-01, A-02, A-03, A-06, A-07, A-08 (diseño), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO; excepción A-04 en AGENTS.md; metadatos GPS permitidos y prohibidos; A-17 limitada a `PENDIENTE`; cancelación como propuesta pendiente; numeración PT-01…PT-16 | Revisión del CTO de la primera corrección |
-| 2026-12-06 | DECISIONS.md, README.md, `apps/mobile/README.md` | C-008 y C-009 aplicadas; app de diagnóstico inicializada en `apps/mobile` | Inicio autorizado de la prueba técnica Android (Entrega 1)
-| 2026-12-06 | `docs/security/A-08_SECURITY_REVIEW.md`, `backend/supabase/README.md` | Revisión de seguridad A-08 entregada como propuesta; esquema `spike` preparado sin endpoint. A-08 sigue bloqueada hasta aprobación expresa del CTO | Entrega 4 de la prueba técnica Android
+| 2026-12-06 | DECISIONS.md, README.md, `apps/mobile/README.md` | C-008 y C-009 aplicadas; app de diagnóstico inicializada en `apps/mobile` | Inicio autorizado de la prueba técnica Android (Entrega 1) |
+| 2026-12-06 | `docs/security/A-08_SECURITY_REVIEW.md`, `backend/supabase/README.md` | Revisión de seguridad A-08 entregada como propuesta; esquema `spike` preparado sin endpoint. A-08 sigue bloqueada hasta aprobación expresa del CTO | Entrega 4 de la prueba técnica Android |
+| 2026-12-07 | `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`, `ANDROID_TEST_CASES.md` | Primera sesión física en HONOR-2 registrada (PT-01, PT-04, PT-11, PT-13 parcial, PT-14 con limitaciones) | Sesión física del 2026-12-07 |
+| 2026-12-07 | `docs/PROJECT_HANDOFF.md` (nuevo), `CLAUDE.md` (nuevo), `AGENTS.md`, `README.md`, `ROADMAP.md`, `ANDROID_TECHNICAL_TEST_PLAN.md`, `apps/mobile/README.md`, este documento | Protocolo de continuidad entre sesiones; estados desactualizados corregidos (C-015…C-018); C-019 registrada | Encargo del propietario de implantar el protocolo de continuidad |
 
 Las decisiones D-001 … D-015 no han cambiado.
