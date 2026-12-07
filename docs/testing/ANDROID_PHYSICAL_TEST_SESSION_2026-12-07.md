@@ -2,8 +2,9 @@
 
 > Este documento recoge **dos sesiones** del mismo día en HONOR-2. La primera ocupa las secciones
 > originales, que se conservan sin cambios de contenido. La segunda está en «Segunda sesión
-> (2026-12-07)». PT-05 se registra en «PT-05 — App minimizada con servicio activo». La matriz
-> vigente es la «Matriz consolidada vigente».
+> (2026-12-07)». PT-05 se registra en «PT-05 — App minimizada con servicio activo» y la
+> repetición de PT-03b en «PT-03b — Repetición con evidencia estructurada». La matriz vigente es
+> la «Matriz consolidada vigente».
 
 **Fecha:** 2026-12-07  
 **App:** CORA Diagnóstico 0.1.0, APK release instalada localmente.  
@@ -254,25 +255,25 @@ está autorizado hasta que el CTO las revise.
 |---|---|---|---|---|
 | HF-01 | PT-02b | El caso «notificaciones denegadas con ubicación concedida» no se aisló | El diseño exige ambos permisos (`summarizePermissions`, plan §2.2) | Repetir b) con la ubicación concedida y solo las notificaciones denegadas |
 | HF-02 | PT-03a, PT-03c | La sesión termina «sin parada registrada» tras revocar o reducir el permiso | Si el proceso termina antes de que el servicio registre `PERMISO_RETIRADO`, la sesión queda sin cierre y se muestra «Interrumpida». La causa del cierre no está demostrada | Comprobar que no hay muestras posteriores a la revocación (PT-16 o variante debug) y registrar si el proceso siguió vivo |
-| HF-03 | PT-03b | Denominadores distintos (1/33, 1/3, 1/5, 1/6) | El panel de captura y la lista de sesiones podrían calcular las muestras esperadas con referencias distintas: tiempo transcurrido hasta ahora frente a hasta la última muestra, en sesiones sin cierre | Capturas con hora de cada pantalla (panel y lista) y el intervalo configurado |
-| HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | Repetir PT-03b anotando el estado del servicio, la notificación y la lista de sesiones antes y después de reactivar la ubicación |
+| HF-03 | PT-03b | Denominadores distintos (1/33, 1/3, 1/5, 1/6). *Actualizado tras la repetición:* la sesión de PT-05, detenida en 4/68, aparecía después como 4/122 | El panel de captura y la lista de sesiones podrían calcular las muestras esperadas con referencias distintas: tiempo transcurrido hasta ahora frente a hasta la última muestra, en sesiones sin cierre | Capturas con hora de cada pantalla (panel y lista) y el intervalo configurado. *Repetición:* la evidencia de campo es coherente con el defecto identificado en el código (el panel sigue contando las esperadas de una sesión detenida). Corrección P-1 autorizada el 2026-12-07; pendiente de verificar en el teléfono |
+| HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación. *Repetición:* tras detener a mano y **pulsar «Actualizar»**, la lista siguió mostrando «En Curso» | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | *Repetición:* la explicación «lista sin refrescar» de la investigación **no basta**: con «Actualizar» pulsado sigue sin explicarse leyendo el código. Causa abierta. P-4 y P-5 autorizadas; verificar en el teléfono si persiste |
 | HF-05 | PT-14 | Contador de arranques no verificable | — | Anotar el contador antes y después del reinicio |
-| HF-06 | Todas | Commit de origen del APK instalado no verificado (C-019) | — | Anotar el commit (`git rev-parse HEAD`) al compilar e instalar |
-| HF-07 | PT-05 | Tras detener a mano, el estado real era «Detenida» y el motivo «Detenida por el usuario», pero la sesión seguía apareciendo «En Curso» | Relacionado con HF-03 y HF-04 (lista de sesiones sin refrescar; ver la investigación de solo lectura del 2026-12-07). **No resuelto** | Captura de la lista tras pulsar «Actualizar», con hora visible |
-| HF-08 | PT-05 | En la misma lectura constan «Servicio activo, SIN capturas recientes» y «Última captura: hace 10 segundos» | Según las reglas de la interfaz, «sin capturas recientes» solo aparece si la última muestra tiene más de 65 s (intervalo de 30 s). Las dos lecturas podrían ser de momentos distintos. **No resuelto** | Captura única del panel completo, con hora visible |
+| HF-06 | Todas | Commit de origen del APK instalado no verificado (C-019). *Repetición:* APK instalado idéntico byte a byte al APK local; SHA-256 registrado (ver la sección de PT-03b). El commit sigue sin demostrarse | — | Anotar el commit (`git rev-parse HEAD`) al compilar e instalar |
+| HF-07 | PT-05, PT-03b | Tras detener a mano, el estado real era «Detenida» y el motivo «Detenida por el usuario», pero la sesión seguía apareciendo «En Curso». *Repetición:* se reproduce en PT-03b también tras pulsar «Actualizar» | Relacionado con HF-03 y HF-04 (lista de sesiones sin refrescar; ver la investigación de solo lectura del 2026-12-07). **No resuelto** | Captura de la lista tras pulsar «Actualizar», con hora visible |
+| HF-08 | PT-05 | En la misma lectura constan «Servicio activo, SIN capturas recientes» y «Última captura: hace 10 segundos». *Repetición:* la captura única de PT-03b (10:45) muestra «SIN capturas recientes» con la última captura hace 4 min 08 s, combinación coherente. No explica retrospectivamente la lectura de PT-05 | Según las reglas de la interfaz, «sin capturas recientes» solo aparece si la última muestra tiene más de 65 s (intervalo de 30 s). Las dos lecturas podrían ser de momentos distintos. **No resuelto** | Captura única del panel completo, con hora visible |
 
 HF-03 y HF-04 afectan a la fiabilidad del estado de captura que muestra la app, de la que dependen
 PT-05, PT-06 y PT-07. Se recomienda que el CTO los revise antes de ejecutar esas pruebas.
 
 ## Matriz consolidada vigente
 
-*(Actualizada tras PT-05, 2026-12-07.)*
+*(Actualizada tras PT-05 y la repetición de PT-03b, 2026-12-07.)*
 
 | Caso | Estado |
 |---|---|
 | PT-01 | PASS (sesión 1) |
 | PT-02 | PASS provisional: a) PASS, b) PASS provisional con observación (HF-01), c) PASS |
-| PT-03 | OBSERVADO (pendiente de revisión técnica): a) y c) observados (HF-02); b) inconsistencia, no PASS (HF-03, HF-04) |
+| PT-03 | OBSERVADO (pendiente de revisión técnica): a) y c) observados (HF-02); b) OBSERVADA / INCIDENCIA tras la repetición, no superada ni resuelta (HF-03, HF-04, HF-07) |
 | PT-04 | PASS — 96 % (sesión 1) |
 | PT-05 | NO SUPERADA / INCIDENCIA — 4/68 (5,9 %); causa no demostrada (HF-07, HF-08) |
 | PT-06 | NOT RUN |
@@ -341,3 +342,48 @@ sesiones sin refrescar, pero **no está confirmada ni corregida**.
 2. Exención de batería (A-06) y nivel de batería al inicio, si se registraron.
 3. Capturas con hora del panel completo (HF-08) y de la lista tras «Actualizar» (HF-07).
 4. Commit del APK (HF-06).
+
+---
+
+# PT-03b — Repetición con evidencia estructurada (2026-12-07)
+
+**Dispositivo:** HONOR-2. **App:** CORA Diagnóstico 0.1.0. **Fuente:** observaciones del
+propietario revisadas por el CTO. Las capturas no se adjuntan al repositorio. Transmisión
+desactivada (A-08). Se conservan los 13 SOS.
+
+**Resultado: OBSERVADA / INCIDENCIA.** No superada ni resuelta.
+
+## Identidad del APK instalado
+
+- El APK local y el instalado son idénticos byte a byte.
+- Tamaño: 38.099.613 bytes. SHA-256:
+  `9DAFD5683A8481C3C675C20711CBB2D5ED3E86C15FD261842FEDC18390DD6FDB`.
+- APK local: `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. El repositorio
+  local estaba limpio en `b62c22e` durante la comprobación.
+- **El commit exacto de origen del APK no queda demostrado.** C-019 sigue «no verificado».
+
+## Secuencia observada
+
+| # | Momento | Observado |
+|---|---|---|
+| 1 | Estado inicial | Servicio no registrado en Android. CORA «Detenida», motivo «Detenida por el usuario», contador 4/122 (sesión anterior de PT-05, que se detuvo en 4/68). 13 SOS conservados |
+| 2 | Inicio (intervalo 30 s) | «Activa», 1/2, sesión «En curso» |
+| 3 | Ubicación del sistema apagada | «Servicio activo, ubicación no disponible»; sesión «En curso»; contador 1/12 y después 1/17 |
+| 4 | Ubicación reactivada | «Activa», 2/20. Aproximadamente un minuto después: «Servicio Activo, SIN capturas recientes», 2/22 |
+| 5 | Captura única, 10:45 | Servicio activo sin capturas recientes; servicio registrado en Android: Sí; ubicación del sistema: Encendida; notificaciones: Permitidas; intervalo 30 s; duración 13 min 43 s; permiso al iniciar: Aproximada; capturas 2/27 (7 %); huecos 2; hueco máximo 9 min 35 s; última captura hace 4 min 08 s; proveedor Fused (combinado) |
+| 6 | ADB | Primera consulta: `(nothing)`. Consulta posterior: `LocationCaptureService` registrado, `isForeground=true`, `startRequested=true`, PID 7172, nuevo ServiceRecord `2f0b2dc`. Demuestra el registro del servicio en esa consulta, **no** la recepción de ubicaciones |
+| 7 | Tras detener a mano | «Detenida», contador 2/32, motivo «Detenida por el usuario». **Tras pulsar «Actualizar», la lista sigue mostrando la sesión «En Curso»** |
+
+## Valoración
+
+- Con la ubicación del sistema apagada, el panel mostró lo esperado por la ficha: «Servicio
+  activo, ubicación no disponible».
+- Tras reactivar la ubicación casi no llegaron capturas (2/27; última captura hace 4 min 08 s;
+  hueco máximo 9 min 35 s) aunque el servicio seguía registrado. **Causa no demostrada**; no se
+  atribuye a Android, MagicOS, el GPS ni la implementación.
+- **HF-03:** el contador 4/122 de una sesión detenida en 4/68 es evidencia de campo coherente con
+  el defecto del código (el panel sigue contando tras la parada).
+- **HF-04 y HF-07:** la lista mostró «En Curso» con el servicio detenido incluso tras «Actualizar».
+  La explicación de la investigación (lista sin refrescar) **no basta para este caso**. Leyendo el
+  código, una lectura nueva con el servicio detenido no debería devolver «En curso». Causa abierta.
+- **HF-08:** sigue como observación pendiente (ver la tabla de hallazgos).

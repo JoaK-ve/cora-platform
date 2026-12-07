@@ -68,7 +68,7 @@ cierre documental de la segunda sesión física.
 
 Detalle: `docs/testing/ANDROID_TEST_CASES.md` §2 y `apps/mobile/README.md`.
 
-### 4.2 Físicas (HONOR-2, 2026-12-07: dos sesiones y PT-05)
+### 4.2 Físicas (HONOR-2, 2026-12-07: dos sesiones, PT-05 y repetición de PT-03b)
 
 Fuente: `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md` (matriz consolidada y
 hallazgos HF-01…HF-08) y `docs/testing/ANDROID_TEST_CASES.md`.
@@ -77,7 +77,7 @@ hallazgos HF-01…HF-08) y `docs/testing/ANDROID_TEST_CASES.md`.
 |---|---|
 | PT-01 Permisos modo A | **PASS** (sesión 1) |
 | PT-02 Permisos denegados o aproximada | **PASS provisional**: a) PASS; b) PASS provisional con observación, la interfaz exige ubicación y notificaciones y falta el caso aislado (HF-01); c) PASS |
-| PT-03 Revocación con captura activa | **OBSERVADO, pendiente de revisión técnica**: a) y c) sesión «Interrumpida — el proceso terminó sin parada registrada», sin atribuir la causa (HF-02); b) inconsistencia, **no PASS** (HF-03, HF-04) |
+| PT-03 Revocación con captura activa | **OBSERVADO, pendiente de revisión técnica**: a) y c) sesión «Interrumpida — el proceso terminó sin parada registrada», sin atribuir la causa (HF-02); b) repetida con evidencia estructurada: **OBSERVADA / INCIDENCIA**, no superada ni resuelta. Tras reactivar la ubicación, 2/27 con el servicio registrado; la lista sigue «En Curso» tras detener y pulsar «Actualizar» (HF-03, HF-04, HF-07) |
 | PT-04 Captura en primer plano | **PASS**: 69/72 muestras (96 %), 12 min 05 s, 0 huecos, máximo 19 s (sesión 1) |
 | PT-05 App minimizada con servicio activo | **NO SUPERADA / INCIDENCIA**: intervalo 30 s, 4/68 (5,9 %); causa no demostrada. Tras detener, la sesión seguía «En Curso» (HF-07, relacionado con HF-03/HF-04, no resuelto) |
 | PT-11 SOS sin conexión | **PASS**: 10 SOS locales PENDIENTE, 0 intentos de envío (sesión 1) |
@@ -86,8 +86,10 @@ hallazgos HF-01…HF-08) y `docs/testing/ANDROID_TEST_CASES.md`.
 | PT-06, PT-07, PT-08, PT-16 | NOT RUN |
 | PT-09, PT-10, PT-12, PT-15 | BLOCKED por A-08 (transmisión) |
 
-Laguna de evidencia (C-019, HF-06): ninguna de las dos sesiones registra el commit de origen del
-APK instalado. Queda **no verificado**.
+Laguna de evidencia (C-019, HF-06): el commit de origen del APK instalado sigue **no verificado**.
+En la repetición de PT-03b se comprobó que el APK instalado es idéntico byte a byte al APK local
+(38.099.613 bytes, SHA-256 en el acta), con el repositorio local limpio en `b62c22e`. Eso no
+demuestra el commit de compilación.
 
 ## 5. Dispositivos y configuración Android
 

@@ -10,12 +10,12 @@
 > - PASS provisional: PT-02 (b con observación).
 > - PASS con limitaciones: PT-14.
 > - NO SUPERADA / INCIDENCIA: PT-05 (4/68, 5,9 %; causa no demostrada).
-> - OBSERVADO, pendiente de revisión técnica: PT-03 (b con inconsistencia, no PASS).
+> - OBSERVADO, pendiente de revisión técnica: PT-03 (b repetida: OBSERVADA / INCIDENCIA, no superada ni resuelta).
 > - NOT RUN: PT-06…PT-08 y PT-16.
 > - BLOCKED por A-08: PT-09, PT-10, PT-12 y PT-15.
 >
 > Detalle y hallazgos HF-01…HF-08: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. Commit de origen
-> del APK instalado: no verificado (C-019).
+> del APK instalado: no verificado (C-019); SHA-256 del APK instalado registrado en el acta.
 
 ## 1. Reglas comunes a todas las fichas
 
@@ -72,6 +72,7 @@ Detalle, evidencias visuales recibidas y limitaciones: `ANDROID_PHYSICAL_TEST_SE
 | PT-02 | PASS provisional — sesión 2 | a) PASS; b) PASS provisional con observación: la interfaz exige ubicación y notificaciones; caso aislado pendiente (HF-01); c) PASS, sesión «Aproximada». |
 | PT-03 | OBSERVADO (pendiente de revisión técnica) — sesión 2 | a) y c): captura detenida, sesión «Interrumpida», «El proceso terminó sin parada registrada»; no se atribuye a Android (HF-02). b) Inconsistencia: denominadores 1/33, 1/3, 1/5 y 1/6; «Iniciar captura» con sesión «En curso» (HF-03, HF-04). **No PASS.** |
 | PT-13 | PASS (parte local) — sesión 2 | a) Recientes, b) Forzar detención, c) `am kill`: SOS n.º 11, 12 y 13 conservados tras reabrir. Total 13 SOS; ninguno borrado. |
+| PT-03b (repetición) | OBSERVADA / INCIDENCIA | Ubicación apagada: «Servicio activo, ubicación no disponible». Tras reactivarla: 2/27, última captura hace 4 min 08 s, servicio registrado (ADB). Tras detener y pulsar «Actualizar», la lista sigue «En Curso» (HF-04, HF-07). Sesión anterior detenida en 4/68 mostrada como 4/122 (HF-03). |
 | PT-05 | NO SUPERADA / INCIDENCIA | Intervalo 30 s. Hacia los 30 min: «Servicio Activo, SIN capturas recientes», 3/60 (5 %), última captura hace 10 s, servicio registrado en primer plano. Al detener: «Detenida», 4/68 (5,9 %), motivo «Detenida por el usuario», sesión todavía «En Curso» (HF-07, HF-08). Causa no demostrada. |
 | PT-14 | PASS con limitaciones — sesión 2 | Precondición cumplida (captura activa, 13 SOS). Persistencia PASS; no reanudación PASS; sesión anterior «Interrumpida» OBSERVADO; contador 116 tras el reinicio, incremento NO VERIFICABLE (HF-05). |
 
@@ -88,7 +89,7 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 - **Pasos:** repetir PT-01 con: a) ubicación denegada; b) notificaciones denegadas; c) solo *Aproximada*.
 - **Esperado:** a) y b) botón «Iniciar captura» desactivado y aviso visible; c) la captura puede iniciarse y la sesión figura «Permiso al iniciar: Aproximada»; nunca se muestra una posición como actual sin permiso.
 
-### PT-03 — Revocación con captura activa · OBSERVADO, pendiente de revisión técnica (2026-12-07, sesión 2; b no PASS)
+### PT-03 — Revocación con captura activa · OBSERVADO, pendiente de revisión técnica (2026-12-07; b repetida: OBSERVADA / INCIDENCIA)
 - **Pasos:** con captura activa: a) revocar ubicación en Ajustes; b) apagar la ubicación del sistema; c) pasar de precisa a aproximada. Volver a la app tras cada caso.
 - **Esperado:** a) Android cierra la app; al reabrir, captura «Detenida» y la sesión «Interrumpida» o «Permiso retirado», sin muestras posteriores; b) «Servicio activo, ubicación NO disponible»; c) se registra lo que hace Android (cierre del proceso o cambio de nivel).
 
