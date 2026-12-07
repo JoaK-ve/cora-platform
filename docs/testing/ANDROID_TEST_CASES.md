@@ -5,10 +5,16 @@
 **Dispositivos (A-13):** dos HONOR Magic5 Lite 5G (RMO-NX1), Android 13, MagicOS 7.1, compilación
 7.1.0.340 (C430E15R2P1). Mismo modelo y fabricante: **no** es una validación multifabricante.
 
-> **Estado global actualizado 2026-12-07:** se ha ejecutado una primera sesión física en HONOR-2.
-> PT-01, PT-04 y PT-11 superadas; PT-13 superada en el escenario de forzar detención; PT-14 superada
-> para persistencia tras reinicio y no reanudación del servicio. PT-02/03/05…08 y PT-16 siguen sin
-> ejecutar; PT-09/10/12/15 continúan bloqueadas para transmisión por A-08. Ver `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
+> **Estado global actualizado 2026-12-07 (dos sesiones físicas en HONOR-2):**
+> - PASS: PT-01, PT-04, PT-11 y PT-13 (parte local, las tres variantes).
+> - PASS provisional: PT-02 (b con observación).
+> - PASS con limitaciones: PT-14.
+> - OBSERVADO, pendiente de revisión técnica: PT-03 (b con inconsistencia, no PASS).
+> - NOT RUN: PT-05…PT-08 y PT-16.
+> - BLOCKED por A-08: PT-09, PT-10, PT-12 y PT-15.
+>
+> Detalle y hallazgos HF-01…HF-06: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. Commit de origen
+> del APK instalado: no verificado (C-019).
 
 ## 1. Reglas comunes a todas las fichas
 
@@ -25,6 +31,12 @@
   la app no escribe en el log, pero otras capas del sistema podrían hacerlo.
 - Resultado: PASS / PASS con limitaciones / FAIL / BLOCKED / NOT RUN. Los criterios de integridad
   de §3.2 del plan son FAIL automático.
+- *(Añadido el 2026-12-07 por encargo del CTO.)* «PASS provisional»: el resultado observado es
+  correcto, pero falta aislar un caso. «OBSERVADO (pendiente de revisión técnica)»: la prueba se
+  ejecutó, pero la evidencia no basta para declarar PASS ni FAIL. Ninguno de los dos equivale a PASS.
+  «NO VERIFICABLE»: falta un dato de referencia (por ejemplo, un valor anterior).
+- Antes de cada sesión, registrar el commit de origen del APK (`git rev-parse HEAD` en el equipo que
+  compila) y, para PT-14, el contador de arranques antes del reinicio.
 
 ## 2. Pruebas automáticas ejecutadas (sin dispositivo)
 
@@ -44,7 +56,7 @@
 Comandos: `pnpm check` (raíz), `gradle test` en `apps/mobile/modules/cora-diagnostics/jvm-tests`,
 `backend/supabase/scripts/verify-spike-schema.sh`.
 
-## 3. Ejecución física registrada (2026-12-07)
+## 3. Ejecución física registrada (2026-12-07, sesiones 1 y 2)
 
 Detalle, evidencias visuales recibidas y limitaciones: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
 
@@ -53,8 +65,12 @@ Detalle, evidencias visuales recibidas y limitaciones: `ANDROID_PHYSICAL_TEST_SE
 | PT-01 | PASS | Ubicación precisa mientras se usa; notificaciones concedidas; segundo plano no solicitado. |
 | PT-04 | PASS | 69/72 (96 %), intervalo 10 s, duración 12 min 05 s, huecos 0, máximo 19 s. |
 | PT-11 | PASS | 5 SOS normales + 5 simulados; 10 PENDIENTE, cero intentos de envío, modo avión. |
-| PT-13 | PASS (un escenario) | Tras Forzar detención y reabrir, los 10 eventos seguían pendientes. No se probaron las variantes Recientes/ADB. |
-| PT-14 | PASS con limitaciones | Tras reinicio, 10 eventos persistieron; el tester confirmó servicio detenido y sin auto-reanudación. No se documentó contador de arranques. |
+| PT-13 | PASS (un escenario) — sesión 1 | Tras Forzar detención y reabrir, los 10 eventos seguían pendientes. No se probaron las variantes Recientes/ADB en la sesión 1. |
+| PT-14 | PASS con limitaciones — sesión 1 | Tras reinicio, 10 eventos persistieron; el tester confirmó servicio detenido y sin auto-reanudación. No se documentó contador de arranques. |
+| PT-02 | PASS provisional — sesión 2 | a) PASS; b) PASS provisional con observación: la interfaz exige ubicación y notificaciones; caso aislado pendiente (HF-01); c) PASS, sesión «Aproximada». |
+| PT-03 | OBSERVADO (pendiente de revisión técnica) — sesión 2 | a) y c): captura detenida, sesión «Interrumpida», «El proceso terminó sin parada registrada»; no se atribuye a Android (HF-02). b) Inconsistencia: denominadores 1/33, 1/3, 1/5 y 1/6; «Iniciar captura» con sesión «En curso» (HF-03, HF-04). **No PASS.** |
+| PT-13 | PASS (parte local) — sesión 2 | a) Recientes, b) Forzar detención, c) `am kill`: SOS n.º 11, 12 y 13 conservados tras reabrir. Total 13 SOS; ninguno borrado. |
+| PT-14 | PASS con limitaciones — sesión 2 | Precondición cumplida (captura activa, 13 SOS). Persistencia PASS; no reanudación PASS; sesión anterior «Interrumpida» OBSERVADO; contador 116 tras el reinicio, incremento NO VERIFICABLE (HF-05). |
 
 ## 4. Fichas
 
@@ -65,11 +81,11 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 - **Pasos:** 1) Abrir la app. 2) «Pedir ubicación mientras se usa» → elegir *Precisa* y *Mientras se usa la app*. 3) «Pedir notificaciones» → Permitir. 4) Comparar con Ajustes › Apps › CORA Diagnóstico › Permisos.
 - **Esperado:** la pantalla coincide con Ajustes; en ningún momento aparece «Permitir todo el tiempo»; la fila «Ubicación en segundo plano» indica «No se solicita (A-05)».
 
-### PT-02 — Permisos denegados o solo aproximada · NOT RUN
+### PT-02 — Permisos denegados o solo aproximada · PASS PROVISIONAL (2026-12-07, sesión 2; b con observación)
 - **Pasos:** repetir PT-01 con: a) ubicación denegada; b) notificaciones denegadas; c) solo *Aproximada*.
 - **Esperado:** a) y b) botón «Iniciar captura» desactivado y aviso visible; c) la captura puede iniciarse y la sesión figura «Permiso al iniciar: Aproximada»; nunca se muestra una posición como actual sin permiso.
 
-### PT-03 — Revocación con captura activa · NOT RUN
+### PT-03 — Revocación con captura activa · OBSERVADO, pendiente de revisión técnica (2026-12-07, sesión 2; b no PASS)
 - **Pasos:** con captura activa: a) revocar ubicación en Ajustes; b) apagar la ubicación del sistema; c) pasar de precisa a aproximada. Volver a la app tras cada caso.
 - **Esperado:** a) Android cierra la app; al reabrir, captura «Detenida» y la sesión «Interrumpida» o «Permiso retirado», sin muestras posteriores; b) «Servicio activo, ubicación NO disponible»; c) se registra lo que hace Android (cierre del proceso o cambio de nivel).
 
@@ -107,11 +123,11 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 ### PT-12 — Sin duplicados con reintentos · BLOCKED (A-08)
 - Unicidad por `idempotency_key` verificada en el esquema (automático). Falta la prueba extremo a extremo.
 
-### PT-13 — Cierre forzado con SOS pendientes · PASS (2026-12-07, escenario Forzar detención)
+### PT-13 — Cierre forzado con SOS pendientes · PASS parte local (2026-12-07, sesiones 1 y 2: a, b y c)
 - **Pasos:** crear 3 SOS; a) cerrar desde Recientes; b) Ajustes › Apps › Forzar detención; c) `adb shell am kill digital.joak.cora.spike` con la app en segundo plano. Reabrir tras cada caso.
 - **Esperado:** los eventos siguen en la cola con su estado; ninguno desaparece. La captura aparece «Detenida» y la sesión anterior «Interrumpida» si no hubo parada registrada. La parte de transmisión al volver la red queda bloqueada (A-08).
 
-### PT-14 — Reinicio del dispositivo · PASS CON LIMITACIONES (2026-12-07, HONOR-2)
+### PT-14 — Reinicio del dispositivo · PASS CON LIMITACIONES (2026-12-07, HONOR-2, sesiones 1 y 2; contador NO VERIFICABLE)
 - **Pasos:** con captura activa y 3 SOS pendientes, reiniciar el teléfono; abrir la app.
 - **Esperado:** eventos conservados; contador de arranques incrementado; captura **no** reanudada sola y mostrada «Detenida» (modo A); sesión anterior «Interrumpida».
 

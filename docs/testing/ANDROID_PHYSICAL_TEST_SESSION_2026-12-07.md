@@ -1,4 +1,8 @@
-# CORA — Acta de primera sesión de pruebas físicas Android
+# CORA — Actas de las sesiones de pruebas físicas Android del 2026-12-07
+
+> Este documento recoge **dos sesiones** del mismo día en HONOR-2. La primera ocupa las secciones
+> originales, que se conservan sin cambios de contenido. La segunda está en «Segunda sesión
+> (2026-12-07)». La matriz vigente es la «Matriz consolidada tras la segunda sesión».
 
 **Fecha:** 2026-12-07  
 **App:** CORA Diagnóstico 0.1.0, APK release instalada localmente.  
@@ -92,7 +96,7 @@ Durante toda la sesión:
 
 A-08 sigue bloqueando la implementación o habilitación de transmisión. No se debe inferir que el flujo extremo a extremo está probado.
 
-## Matriz de estado
+## Matriz de estado (tras la primera sesión; histórica)
 
 | Caso | Estado |
 |---|---|
@@ -113,7 +117,7 @@ A-08 sigue bloqueando la implementación o habilitación de transmisión. No se 
 | PT-15 | BLOCKED (A-08) |
 | PT-16 | NOT RUN — inspección de almacenamiento pendiente |
 
-## Próximos pasos
+## Próximos pasos (propuestos tras la primera sesión)
 
 1. PT-02 y PT-03: permisos denegados, aproximados y revocación.
 2. PT-05, PT-06 y PT-07: app minimizada, pantalla apagada y restricciones MagicOS.
@@ -122,8 +126,163 @@ A-08 sigue bloqueando la implementación o habilitación de transmisión. No se 
 5. PT-16: inspección controlada del almacenamiento local en variante debug, sin compartir coordenadas.
 6. Mantener PT-09/10/12/15 bloqueadas hasta resolver A-08, cerrar requisitos R1/R2 y obtener aprobación expresa para transmisión.
 
-## Conclusión
+## Conclusión de la primera sesión
 
 La sesión confirma que el APK de diagnóstico instala y arranca en HONOR-2, obtiene los permisos previstos para modo A, realiza una captura en primer plano por encima del umbral experimental A-15 y conserva diez eventos SOS locales a través de pérdida de conexión, cierre forzado y reinicio.
 
 Son resultados prometedores para la prueba técnica Android, pero aún no validan el servicio en segundo plano, el consumo de batería, la privacidad mediante inspección del almacenamiento ni el envío/recepción de SOS. La app sigue siendo una herramienta de diagnóstico y no debe utilizarse para emergencias reales.
+
+---
+
+# Segunda sesión (2026-12-07)
+
+**Fecha:** 2026-12-07 · **Dispositivo:** HONOR-2 — HONOR Magic5 Lite 5G (RMO-NX1), Android 13
+(API 33), MagicOS 7.1.
+**App:** CORA Diagnóstico 0.1.0. **Commit de origen del APK instalado: no verificado.** No hay
+constancia documental de qué commit se compiló e instaló (C-019, pendiente).
+**Fuente de los resultados:** observaciones comunicadas por el propietario al CTO. No se adjuntan
+capturas al repositorio. Los textos entre comillas son los que el tester leyó en pantalla.
+**Alcance:** PT-02, PT-03, PT-13 (variantes a, b y c) y PT-14 partiendo de captura activa.
+Transmisión desactivada durante toda la sesión (A-08). No se borró ningún evento SOS.
+
+## Clasificación de resultados
+
+Estados: PASS, PASS provisional, PASS con limitaciones, FAIL, BLOCKED, NOT RUN y **OBSERVADO
+(pendiente de revisión técnica)**. Este último significa que la prueba se ejecutó, pero la evidencia
+no basta para declararla PASS ni FAIL hasta que la revise el CTO. **No equivale a PASS.**
+
+| Caso | Resultado |
+|---|---|
+| PT-02a Ubicación denegada | PASS |
+| PT-02b Notificaciones denegadas | PASS provisional, con observación |
+| PT-02c Solo aproximada | PASS |
+| PT-03a Revocación de ubicación con captura activa | OBSERVADO (pendiente de revisión técnica) |
+| PT-03b Ubicación del sistema apagada | OBSERVADO con inconsistencia (pendiente de revisión). **No PASS** |
+| PT-03c Paso de precisa a aproximada con captura activa | OBSERVADO (pendiente de revisión técnica) |
+| PT-13a Cierre desde Recientes | PASS |
+| PT-13b Forzar detención | PASS |
+| PT-13c `adb shell am kill` | PASS |
+| PT-14 Persistencia SOS tras reinicio | PASS |
+| PT-14 Captura no reanudada sola | PASS |
+| PT-14 Recuperación de la sesión anterior | OBSERVADO |
+| PT-14 Incremento del contador de arranques | NO VERIFICABLE (no se anotó el valor anterior) |
+
+## PT-02 — Permisos denegados o solo aproximada
+
+**PT-02a — Ubicación denegada · PASS.** El usuario denegó la ubicación. CORA mostró el aviso
+pidiendo ubicación y el botón «Iniciar captura» quedó desactivado.
+
+**PT-02b — Notificaciones denegadas · PASS provisional, con observación.**
+- Con la ubicación denegada y las notificaciones desactivadas, CORA mantuvo bloqueado el inicio.
+- Al conceder las notificaciones, con la ubicación aproximada concedida, el botón se habilitó.
+- **Observación:** la interfaz exige ubicación y notificaciones para continuar. Coincide con el plan
+  (§2.2: «se exige tener las notificaciones concedidas»).
+- **Evidencia adicional necesaria:** no se probó por separado el caso de ficha «notificaciones
+  denegadas con ubicación concedida». El bloqueo observado también lo explica la ubicación
+  denegada. Por eso el resultado es provisional.
+
+**PT-02c — Solo aproximada · PASS.** Ubicación aproximada concedida, precisa desactivada y
+notificaciones concedidas. La captura pudo iniciarse y la sesión mostró exactamente «Aproximada».
+
+## PT-03 — Revocación y cambios de permisos con captura activa
+
+**PT-03a — Revocación de la ubicación · OBSERVADO (pendiente de revisión técnica).**
+- La captura se detuvo y la sesión quedó «Interrumpida».
+- Mensaje: «El proceso terminó sin parada registrada».
+- La evidencia demuestra que la sesión terminó sin parada registrada por la app. **No demuestra
+  quién terminó el proceso.** No se atribuye a Android.
+- Sin verificar: que no se registraran muestras después de la revocación (esperado de la ficha).
+
+**PT-03b — Ubicación del sistema apagada · OBSERVADO con inconsistencia (pendiente de revisión). No
+PASS.**
+- Con la ubicación del sistema apagada, CORA mostró «Ubicación del sistema: Apagada» y «Sesión en
+  curso».
+- El contador de muestras se vio con denominadores distintos: 1/33, 1/3, 1/5 y 1/6.
+- Con esta evidencia no se puede determinar si se generaron muestras GPS válidas con la ubicación
+  apagada.
+- Al reactivar la ubicación del sistema, la pantalla principal mostró «Iniciar captura» (es decir,
+  captura no activa) mientras la sesión seguía figurando «En curso».
+- **Inconsistencias registradas:**
+  1. Denominadores distintos para la misma sesión.
+  2. Botón «Iniciar captura» visible con una sesión «En curso».
+  3. No consta el texto esperado por la ficha («Servicio activo, ubicación NO disponible»).
+
+**PT-03c — Paso de precisa a aproximada · OBSERVADO (pendiente de revisión técnica).**
+- Captura iniciada con ubicación precisa. Se desactivó «Usar ubicación precisa», manteniendo la
+  aproximada.
+- La captura se detuvo y la sesión quedó «Interrumpida», con el mensaje «El proceso terminó sin
+  parada registrada».
+- Mismo criterio que en PT-03a: no se atribuye a Android el cierre del proceso.
+
+## PT-13 — Cierre del proceso con SOS pendientes · PASS (parte local)
+
+Referencia inicial: los 10 SOS de la primera sesión, identificables por fecha, hora e
+identificador. Se crearon tres eventos nuevos, uno por variante. Total final: **13 SOS**.
+
+| Variante | Pasos | Resultado |
+|---|---|---|
+| PT-13a | Crear el SOS n.º 11 → cerrar CORA desde Recientes → reabrir | El SOS seguía presente con su identificador, fecha y hora. **PASS** |
+| PT-13b | Crear el SOS n.º 12 → Ajustes › Forzar detención → reabrir | El SOS seguía presente. **PASS** |
+| PT-13c | Crear el SOS n.º 13 → `adb shell am kill digital.joak.cora.spike` → reabrir | El SOS seguía presente con su identificador, fecha y hora. **PASS** |
+
+Los 13 SOS siguen conservados y no se borró ningún evento. Los identificadores, fechas y horas no
+se reproducen en este documento. La parte de transmisión al recuperar la red sigue BLOCKED por
+A-08.
+
+## PT-14 — Reinicio del dispositivo · PASS con limitaciones
+
+Precondición, esta vez cumplida: captura activa y 13 SOS registrados. Tras reiniciar el HONOR-2 y
+abrir CORA:
+
+| Comprobación | Observado | Resultado |
+|---|---|---|
+| Persistencia SOS | Los 13 SOS seguían presentes | PASS |
+| Captura no reanudada sola | La captura aparecía detenida | PASS |
+| Sesión anterior | «Interrumpida», motivo «Proceso terminado sin parada registrada» | OBSERVADO |
+| Contador de arranques | Valor observado tras el reinicio: 116. No se anotó el valor anterior | NO VERIFICABLE |
+
+**No se afirma que el contador se incrementara.**
+
+## Hallazgos para revisión del CTO (sin cambios de código)
+
+Se registran como hallazgos, no como defectos confirmados. Las hipótesis técnicas salen de una
+lectura del código, sin ejecutarlo ni modificarlo, y no están verificadas. Ningún cambio de código
+está autorizado hasta que el CTO las revise.
+
+| ID | Prueba | Hallazgo | Hipótesis técnica (no verificada) | Evidencia que falta |
+|---|---|---|---|---|
+| HF-01 | PT-02b | El caso «notificaciones denegadas con ubicación concedida» no se aisló | El diseño exige ambos permisos (`summarizePermissions`, plan §2.2) | Repetir b) con la ubicación concedida y solo las notificaciones denegadas |
+| HF-02 | PT-03a, PT-03c | La sesión termina «sin parada registrada» tras revocar o reducir el permiso | Si el proceso termina antes de que el servicio registre `PERMISO_RETIRADO`, la sesión queda sin cierre y se muestra «Interrumpida». La causa del cierre no está demostrada | Comprobar que no hay muestras posteriores a la revocación (PT-16 o variante debug) y registrar si el proceso siguió vivo |
+| HF-03 | PT-03b | Denominadores distintos (1/33, 1/3, 1/5, 1/6) | El panel de captura y la lista de sesiones podrían calcular las muestras esperadas con referencias distintas: tiempo transcurrido hasta ahora frente a hasta la última muestra, en sesiones sin cierre | Capturas con hora de cada pantalla (panel y lista) y el intervalo configurado |
+| HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | Repetir PT-03b anotando el estado del servicio, la notificación y la lista de sesiones antes y después de reactivar la ubicación |
+| HF-05 | PT-14 | Contador de arranques no verificable | — | Anotar el contador antes y después del reinicio |
+| HF-06 | Todas | Commit de origen del APK instalado no verificado (C-019) | — | Anotar el commit (`git rev-parse HEAD`) al compilar e instalar |
+
+HF-03 y HF-04 afectan a la fiabilidad del estado de captura que muestra la app, de la que dependen
+PT-05, PT-06 y PT-07. Se recomienda que el CTO los revise antes de ejecutar esas pruebas.
+
+## Matriz consolidada tras la segunda sesión
+
+| Caso | Estado |
+|---|---|
+| PT-01 | PASS (sesión 1) |
+| PT-02 | PASS provisional: a) PASS, b) PASS provisional con observación (HF-01), c) PASS |
+| PT-03 | OBSERVADO (pendiente de revisión técnica): a) y c) observados (HF-02); b) inconsistencia, no PASS (HF-03, HF-04) |
+| PT-04 | PASS — 96 % (sesión 1) |
+| PT-05 | NOT RUN |
+| PT-06 | NOT RUN |
+| PT-07 | NOT RUN |
+| PT-08 | NOT RUN |
+| PT-09 | BLOCKED (A-08) |
+| PT-10 | BLOCKED (A-08) |
+| PT-11 | PASS — 10/10 (sesión 1) |
+| PT-12 | BLOCKED (A-08) |
+| PT-13 | PASS (parte local): Recientes, Forzar detención (sesiones 1 y 2) y `am kill`; 13 SOS conservados. Transmisión BLOCKED (A-08) |
+| PT-14 | PASS con limitaciones: persistencia y no reanudación PASS; sesión anterior OBSERVADO; contador NO VERIFICABLE (HF-05) |
+| PT-15 | BLOCKED (A-08) |
+| PT-16 | NOT RUN |
+
+## Transmisión y seguridad (segunda sesión)
+
+`TransmissionGate` permaneció desactivado. No hubo endpoint, cliente de red, Auth anónima ni
+conexión con Supabase. Los SOS siguen locales y pendientes. A-08 sigue bloqueada.
