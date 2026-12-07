@@ -42,8 +42,9 @@ chat, push, panel web, iOS). Tampoco hay backend desplegado ni recursos cloud.
 | Último commit verificado antes del protocolo de continuidad | `43de1b2` docs(android): add first physical test session report (CI PASS) |
 | Implantación del protocolo de continuidad | `3ea23b8` docs: protocolo de continuidad… (CI PASS: calidad + gitleaks) |
 | Corrección tras la revisión del CTO de `3ea23b8` | `c18fa29` (CI PASS) |
-| Cierre documental de la segunda sesión física | Ver `git log -1 -- docs/PROJECT_HANDOFF.md`; CI en el PR |
-| PR | #4 «prueba técnica Android». Abierto, CI PASS en `43de1b2`, `3ea23b8` y `c18fa29`. **No fusionar** |
+| Cierre documental de la segunda sesión física | `2f2443d` (CI PASS) |
+| Registro de PT-05 | Ver `git log -1 -- docs/PROJECT_HANDOFF.md`; CI en el PR |
+| PR | #4 «prueba técnica Android». Abierto, CI PASS en `43de1b2`, `3ea23b8`, `c18fa29` y `2f2443d`. **No fusionar** |
 | `main` | Sin protección de rama (plan gratuito). No trabajar en `main` |
 
 Entregas en la rama: E1 `a35f678` (fundación de la app), E2 `d126232` (módulo nativo, servicio de
@@ -67,10 +68,10 @@ cierre documental de la segunda sesión física.
 
 Detalle: `docs/testing/ANDROID_TEST_CASES.md` §2 y `apps/mobile/README.md`.
 
-### 4.2 Físicas (HONOR-2, 2026-12-07, dos sesiones)
+### 4.2 Físicas (HONOR-2, 2026-12-07: dos sesiones y PT-05)
 
 Fuente: `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md` (matriz consolidada y
-hallazgos HF-01…HF-06) y `docs/testing/ANDROID_TEST_CASES.md`.
+hallazgos HF-01…HF-08) y `docs/testing/ANDROID_TEST_CASES.md`.
 
 | Caso | Estado |
 |---|---|
@@ -78,10 +79,11 @@ hallazgos HF-01…HF-06) y `docs/testing/ANDROID_TEST_CASES.md`.
 | PT-02 Permisos denegados o aproximada | **PASS provisional**: a) PASS; b) PASS provisional con observación, la interfaz exige ubicación y notificaciones y falta el caso aislado (HF-01); c) PASS |
 | PT-03 Revocación con captura activa | **OBSERVADO, pendiente de revisión técnica**: a) y c) sesión «Interrumpida — el proceso terminó sin parada registrada», sin atribuir la causa (HF-02); b) inconsistencia, **no PASS** (HF-03, HF-04) |
 | PT-04 Captura en primer plano | **PASS**: 69/72 muestras (96 %), 12 min 05 s, 0 huecos, máximo 19 s (sesión 1) |
+| PT-05 App minimizada con servicio activo | **NO SUPERADA / INCIDENCIA**: intervalo 30 s, 4/68 (5,9 %); causa no demostrada. Tras detener, la sesión seguía «En Curso» (HF-07, relacionado con HF-03/HF-04, no resuelto) |
 | PT-11 SOS sin conexión | **PASS**: 10 SOS locales PENDIENTE, 0 intentos de envío (sesión 1) |
 | PT-13 Cierre del proceso | **PASS (parte local)**: Recientes, Forzar detención y `am kill`; 13 SOS conservados. Transmisión BLOCKED (A-08) |
 | PT-14 Reinicio | **PASS con limitaciones**: desde captura activa con 13 SOS, persistencia PASS y no reanudación PASS; sesión anterior OBSERVADO; contador 116 tras el reinicio, incremento NO VERIFICABLE (HF-05) |
-| PT-05, PT-06, PT-07, PT-08, PT-16 | NOT RUN |
+| PT-06, PT-07, PT-08, PT-16 | NOT RUN |
 | PT-09, PT-10, PT-12, PT-15 | BLOCKED por A-08 (transmisión) |
 
 Laguna de evidencia (C-019, HF-06): ninguna de las dos sesiones registra el commit de origen del
@@ -140,9 +142,9 @@ Fuente: `docs/decisions/DECISIONS.md`.
 2. El entorno cloud de Claude no puede compilar Android (`dl.google.com` bloqueado). Se compila en
    el portátil Windows del propietario (A-11).
 3. Las pruebas físicas requieren que el tester esté presente con el HONOR-2.
-4. Hallazgos HF-03 y HF-04 (PT-03b) sobre el estado de captura mostrado, pendientes de revisión del
-   CTO. Conviene resolverlos antes de PT-05, PT-06 y PT-07. Cualquier cambio de código necesita
-   autorización.
+4. Hallazgos HF-03, HF-04, HF-07 y HF-08 sobre el estado de captura mostrado, y PT-05 NO
+   SUPERADA, pendientes de revisión del CTO. Conviene aclararlos antes de PT-06 y PT-07. Cualquier
+   cambio de código necesita autorización.
 
 ## 9. Trabajo completado (no repetir)
 
@@ -156,23 +158,21 @@ Fuente: `docs/decisions/DECISIONS.md`.
 
 ## 10. Próxima tarea recomendada
 
-1. **Revisión del CTO** del cierre documental de la segunda sesión y de los hallazgos HF-01…HF-06.
-   No se avanza sin esa revisión.
-2. **Siguiente paso técnico recomendado:** que el CTO decida sobre HF-03 y HF-04 (PT-03b: estado de
-   captura y sesión incoherentes, y denominadores distintos). Opciones:
-   - Repetir PT-03b con evidencia estructurada: capturas con hora del panel y de la lista de
-     sesiones, el estado de la notificación y el intervalo configurado.
-   - Autorizar una investigación de código acotada.
-
-   Hasta que se decida, no se toca el código.
-3. Pruebas que no dependen de HF-03/HF-04 y no necesitan A-08:
-   - PT-02b aislado (HF-01).
-   - PT-16: inspección del almacenamiento en variante debug, sin compartir coordenadas, que además
-     aporta evidencia a HF-02.
-4. Después: PT-05, PT-06 y PT-07 (minimizada, pantalla apagada, MagicOS) y PT-08 (batería, 2 h).
-5. En toda sesión física:
-   - Anotar el commit del APK (HF-06).
-   - Anotar el contador de arranques antes de reiniciar (HF-05).
+1. **Revisión del CTO** del registro de PT-05. No se avanza sin esa revisión.
+2. **Siguiente paso técnico: repetir PT-03b** en HONOR-2 sin cambios de código, con la evidencia
+   estructurada propuesta en la investigación de HF-03/HF-04 (informe entregado al CTO fuera del
+   repositorio, `Investigacion_HF-03_HF-04.md` §8):
+   - Capturas del panel y de la lista (tras «Actualizar») con hora visible: captura activa,
+     ubicación apagada +1 min y +3 min, al encenderla y +1 min.
+   - En cada una: «Estado real», «Servicio registrado en Android» y el **motivo de parada** si
+     está detenida.
+   - Antes de empezar: el commit del APK (HF-06).
+3. Las correcciones P-1…P-5 de HF-03 y HF-04 **no están autorizadas**. Se decidirán tras la
+   repetición de PT-03b.
+4. PT-06 y PT-07 dependen de lo anterior y de entender PT-05. PT-02b aislado y PT-16 no dependen
+   de ello ni de A-08.
+5. En toda sesión física: anotar el commit del APK (HF-06) y el contador de arranques antes de
+   reiniciar (HF-05).
 
 ## 11. Cómo retomar el trabajo
 
@@ -213,3 +213,4 @@ Supabase local (sin endpoint): `backend/supabase/README.md`.
 | 2026-12-07 | Claude | Implantación del protocolo de continuidad (solo documentación): este handoff, `CLAUDE.md`, `AGENTS.md`, `README.md`, y coherencia de ROADMAP, DECISIONS y plan de pruebas (C-015…C-019). Commit `3ea23b8` | `pnpm check` PASS (37 tests); CI PASS; sin cambios de código | Revisión del CTO; después, la segunda sesión física (§10) |
 | 2026-12-07 | Claude | Correcciones de la revisión del CTO de `3ea23b8`: frase de la sección F de `DECISIONS.md` marcada como histórica (C-020); descripción del PR #4 con los resultados físicos reales; §3 con CI PASS de `3ea23b8` | `pnpm check` PASS (37 tests); CI PASS (`c18fa29`); sin cambios de código | Nueva revisión del CTO |
 | 2026-12-07 | Claude | Cierre documental de la segunda sesión física en HONOR-2 (PT-02, PT-03, PT-13, PT-14): acta, matriz y handoff; hallazgos HF-01…HF-06 para el CTO; APK sin commit verificado | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO de los hallazgos (§10) |
+| 2026-12-07 | Claude | Investigación de solo lectura de HF-03/HF-04 (informe fuera del repo, sin commits) y registro de PT-05: NO SUPERADA / INCIDENCIA, HF-07 y HF-08 | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO; repetir PT-03b (§10) |

@@ -2,7 +2,8 @@
 
 > Este documento recoge **dos sesiones** del mismo día en HONOR-2. La primera ocupa las secciones
 > originales, que se conservan sin cambios de contenido. La segunda está en «Segunda sesión
-> (2026-12-07)». La matriz vigente es la «Matriz consolidada tras la segunda sesión».
+> (2026-12-07)». PT-05 se registra en «PT-05 — App minimizada con servicio activo». La matriz
+> vigente es la «Matriz consolidada vigente».
 
 **Fecha:** 2026-12-07  
 **App:** CORA Diagnóstico 0.1.0, APK release instalada localmente.  
@@ -257,11 +258,15 @@ está autorizado hasta que el CTO las revise.
 | HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | Repetir PT-03b anotando el estado del servicio, la notificación y la lista de sesiones antes y después de reactivar la ubicación |
 | HF-05 | PT-14 | Contador de arranques no verificable | — | Anotar el contador antes y después del reinicio |
 | HF-06 | Todas | Commit de origen del APK instalado no verificado (C-019) | — | Anotar el commit (`git rev-parse HEAD`) al compilar e instalar |
+| HF-07 | PT-05 | Tras detener a mano, el estado real era «Detenida» y el motivo «Detenida por el usuario», pero la sesión seguía apareciendo «En Curso» | Relacionado con HF-03 y HF-04 (lista de sesiones sin refrescar; ver la investigación de solo lectura del 2026-12-07). **No resuelto** | Captura de la lista tras pulsar «Actualizar», con hora visible |
+| HF-08 | PT-05 | En la misma lectura constan «Servicio activo, SIN capturas recientes» y «Última captura: hace 10 segundos» | Según las reglas de la interfaz, «sin capturas recientes» solo aparece si la última muestra tiene más de 65 s (intervalo de 30 s). Las dos lecturas podrían ser de momentos distintos. **No resuelto** | Captura única del panel completo, con hora visible |
 
 HF-03 y HF-04 afectan a la fiabilidad del estado de captura que muestra la app, de la que dependen
 PT-05, PT-06 y PT-07. Se recomienda que el CTO los revise antes de ejecutar esas pruebas.
 
-## Matriz consolidada tras la segunda sesión
+## Matriz consolidada vigente
+
+*(Actualizada tras PT-05, 2026-12-07.)*
 
 | Caso | Estado |
 |---|---|
@@ -269,7 +274,7 @@ PT-05, PT-06 y PT-07. Se recomienda que el CTO los revise antes de ejecutar esas
 | PT-02 | PASS provisional: a) PASS, b) PASS provisional con observación (HF-01), c) PASS |
 | PT-03 | OBSERVADO (pendiente de revisión técnica): a) y c) observados (HF-02); b) inconsistencia, no PASS (HF-03, HF-04) |
 | PT-04 | PASS — 96 % (sesión 1) |
-| PT-05 | NOT RUN |
+| PT-05 | NO SUPERADA / INCIDENCIA — 4/68 (5,9 %); causa no demostrada (HF-07, HF-08) |
 | PT-06 | NOT RUN |
 | PT-07 | NOT RUN |
 | PT-08 | NOT RUN |
@@ -286,3 +291,53 @@ PT-05, PT-06 y PT-07. Se recomienda que el CTO los revise antes de ejecutar esas
 
 `TransmissionGate` permaneció desactivado. No hubo endpoint, cliente de red, Auth anónima ni
 conexión con Supabase. Los SOS siguen locales y pendientes. A-08 sigue bloqueada.
+
+---
+
+# PT-05 — App minimizada con servicio activo (2026-12-07)
+
+**Dispositivo:** HONOR-2. **App:** CORA Diagnóstico 0.1.0. **Commit de origen del APK: no
+verificado** (C-019, HF-06). **Fuente:** datos confirmados por el propietario al CTO. No se adjuntan
+capturas al repositorio. **Transmisión:** desactivada (A-08). Los 13 SOS existentes no se tocaron.
+
+**Resultado: NO SUPERADA / INCIDENCIA.**
+
+## Datos registrados
+
+| Momento | Dato | Valor observado |
+|---|---|---|
+| Configuración | Intervalo | 30 s |
+| Durante la prueba, hacia los 30 min | Estado | «Servicio Activo, SIN capturas recientes» |
+| | Contador | 3/60 (5 %) |
+| | Última captura | hace 10 s |
+| | Servicio Android | Registrado y en primer plano |
+| Tras la parada manual | Estado real | «Detenida» |
+| | Contador final | 4/68 (5,9 %) |
+| | Sesión | «En Curso» |
+| | Motivo | «Detenida por el usuario» |
+
+## Valoración
+
+- La ficha espera que se registren las capturas recibidas frente a las esperadas, y que el estado
+  nunca sea «Activa» si no llegan capturas.
+- Se recibieron 4 de 68 capturas esperadas (5,9 %), muy por debajo del objetivo experimental
+  A-15 (≥ 90 %, fijado para primer plano y pantalla apagada). Se clasifica como **NO SUPERADA /
+  INCIDENCIA**.
+- **Causa no demostrada.** No se atribuye a Android, a MagicOS, al GPS ni a la implementación: la
+  evidencia registrada no permite distinguirlas.
+- El estado mostrado durante la prueba («SIN capturas recientes») no presentó la captura como
+  «Activa» con normalidad. Coexiste con «Última captura: hace 10 s» (HF-08, no resuelto).
+
+## Discrepancia registrada (sin resolver)
+
+Tras detener a mano, el estado real era «Detenida» con motivo «Detenida por el usuario», mientras
+la sesión seguía apareciendo **«En Curso»** (HF-07). Se relaciona como observación con HF-03 y
+HF-04. La investigación de solo lectura del 2026-12-07 identificó como causa probable una lista de
+sesiones sin refrescar, pero **no está confirmada ni corregida**.
+
+## Evidencia que falta
+
+1. Saber si las cuatro capturas llegaron con la app visible o minimizada.
+2. Exención de batería (A-06) y nivel de batería al inicio, si se registraron.
+3. Capturas con hora del panel completo (HF-08) y de la lista tras «Actualizar» (HF-07).
+4. Commit del APK (HF-06).

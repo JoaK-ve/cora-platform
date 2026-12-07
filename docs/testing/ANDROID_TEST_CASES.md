@@ -9,11 +9,12 @@
 > - PASS: PT-01, PT-04, PT-11 y PT-13 (parte local, las tres variantes).
 > - PASS provisional: PT-02 (b con observación).
 > - PASS con limitaciones: PT-14.
+> - NO SUPERADA / INCIDENCIA: PT-05 (4/68, 5,9 %; causa no demostrada).
 > - OBSERVADO, pendiente de revisión técnica: PT-03 (b con inconsistencia, no PASS).
-> - NOT RUN: PT-05…PT-08 y PT-16.
+> - NOT RUN: PT-06…PT-08 y PT-16.
 > - BLOCKED por A-08: PT-09, PT-10, PT-12 y PT-15.
 >
-> Detalle y hallazgos HF-01…HF-06: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. Commit de origen
+> Detalle y hallazgos HF-01…HF-08: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. Commit de origen
 > del APK instalado: no verificado (C-019).
 
 ## 1. Reglas comunes a todas las fichas
@@ -34,7 +35,8 @@
 - *(Añadido el 2026-12-07 por encargo del CTO.)* «PASS provisional»: el resultado observado es
   correcto, pero falta aislar un caso. «OBSERVADO (pendiente de revisión técnica)»: la prueba se
   ejecutó, pero la evidencia no basta para declarar PASS ni FAIL. Ninguno de los dos equivale a PASS.
-  «NO VERIFICABLE»: falta un dato de referencia (por ejemplo, un valor anterior).
+  «NO VERIFICABLE»: falta un dato de referencia (por ejemplo, un valor anterior). «NO SUPERADA /
+  INCIDENCIA»: no se cumple lo esperado y la causa no está demostrada.
 - Antes de cada sesión, registrar el commit de origen del APK (`git rev-parse HEAD` en el equipo que
   compila) y, para PT-14, el contador de arranques antes del reinicio.
 
@@ -70,6 +72,7 @@ Detalle, evidencias visuales recibidas y limitaciones: `ANDROID_PHYSICAL_TEST_SE
 | PT-02 | PASS provisional — sesión 2 | a) PASS; b) PASS provisional con observación: la interfaz exige ubicación y notificaciones; caso aislado pendiente (HF-01); c) PASS, sesión «Aproximada». |
 | PT-03 | OBSERVADO (pendiente de revisión técnica) — sesión 2 | a) y c): captura detenida, sesión «Interrumpida», «El proceso terminó sin parada registrada»; no se atribuye a Android (HF-02). b) Inconsistencia: denominadores 1/33, 1/3, 1/5 y 1/6; «Iniciar captura» con sesión «En curso» (HF-03, HF-04). **No PASS.** |
 | PT-13 | PASS (parte local) — sesión 2 | a) Recientes, b) Forzar detención, c) `am kill`: SOS n.º 11, 12 y 13 conservados tras reabrir. Total 13 SOS; ninguno borrado. |
+| PT-05 | NO SUPERADA / INCIDENCIA | Intervalo 30 s. Hacia los 30 min: «Servicio Activo, SIN capturas recientes», 3/60 (5 %), última captura hace 10 s, servicio registrado en primer plano. Al detener: «Detenida», 4/68 (5,9 %), motivo «Detenida por el usuario», sesión todavía «En Curso» (HF-07, HF-08). Causa no demostrada. |
 | PT-14 | PASS con limitaciones — sesión 2 | Precondición cumplida (captura activa, 13 SOS). Persistencia PASS; no reanudación PASS; sesión anterior «Interrumpida» OBSERVADO; contador 116 tras el reinicio, incremento NO VERIFICABLE (HF-05). |
 
 ## 4. Fichas
@@ -93,7 +96,7 @@ Columnas «Observado» y «Evidencia» se rellenan al ejecutar. Estado inicial i
 - **Pasos:** intervalo 10 s, app visible 10 min.
 - **Esperado:** capturas con «hace N s», precisión redondeada, proveedor y origen «GPS real (sin coordenadas)». Objetivo A-15: ≥ 90 % de las esperadas. Registrar recibidas/esperadas y huecos.
 
-### PT-05 — App minimizada con servicio activo · NOT RUN
+### PT-05 — App minimizada con servicio activo · NO SUPERADA / INCIDENCIA (2026-12-07, HONOR-2; 4/68)
 - **Pasos:** iniciar captura (30 s), pulsar Inicio, esperar 30 min, volver.
 - **Esperado:** recibidas frente a esperadas y huecos registrados; el estado nunca «Activa» si no llegan capturas.
 
