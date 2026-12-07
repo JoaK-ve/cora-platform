@@ -80,7 +80,7 @@ class CoraDiagnosticsModule : Module() {
     AsyncFunction("getRecentSessions") { limit: Int ->
       val ctx = context
       CaptureStore.init(ctx)
-      CaptureStore.recentSessions(limit.coerceIn(1, 20), CaptureRegistry.runningSessionId())
+      CaptureStore.recentSessions(limit.coerceIn(1, 20), CaptureRegistry.liveTiming())
     }
 
     // --- Cola SOS de prueba (Entrega 3). Sin transmisión: bloqueada por A-08. ---

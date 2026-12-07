@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import CoraDiagnostics, { type NativeEnvironment } from '../../modules/cora-diagnostics';
 import { summarizePermissions, type PermissionSnapshot } from '../domain/permissions';
+import { sessionsRefreshKey } from '../domain/sessions';
 import { readPermissions } from '../platform/androidPermissions';
 import { CaptureSection } from './CaptureSection';
 import { Note, Row, Section } from './components';
@@ -65,7 +66,7 @@ export function DiagnosticScreen() {
 
         <CaptureSection status={status} canStart={canStart} onChanged={refreshAll} />
 
-        <SessionsSection />
+        <SessionsSection refreshKey={sessionsRefreshKey(status)} />
 
         <SosSection />
 

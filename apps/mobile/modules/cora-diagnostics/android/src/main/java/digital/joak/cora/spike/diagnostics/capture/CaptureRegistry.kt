@@ -5,6 +5,7 @@ import digital.joak.cora.spike.diagnostics.core.CaptureStatsCalculator
 import digital.joak.cora.spike.diagnostics.core.LocationSample
 import digital.joak.cora.spike.diagnostics.core.PermissionLevel
 import digital.joak.cora.spike.diagnostics.core.ServiceState
+import digital.joak.cora.spike.diagnostics.core.SessionTimeReferences
 import digital.joak.cora.spike.diagnostics.core.StopReason
 import java.util.UUID
 
@@ -29,6 +30,8 @@ object CaptureRegistry {
   private val lock = Any()
   private var state: ServiceState = ServiceState.DETENIDO
   private var session: Session? = null
+  /** Instante de la parada registrada (`elapsedRealtimeNanos`), o null si la sesión sigue (P-1). */
+  private var endElapsedNanos: Long? = null
   private val samples = ArrayList<LocationSample>()
   private var permissionLevel: PermissionLevel = PermissionLevel.NINGUNO
   private var locationAvailable: Boolean? = null
@@ -54,6 +57,7 @@ object CaptureRegistry {
   fun beginSession(intervalMs: Long, level: PermissionLevel): Session = synchronized(lock) {
     val s = Session(UUID.randomUUID().toString(), intervalMs, SystemClock.elapsedRealtimeNanos(), level)
     session = s
+    endElapsedNanos = null
     samples.clear()
     permissionLevel = level
     locationAvailable = null
@@ -110,7 +114,10 @@ object CaptureRegistry {
       locationAvailable = null
       val s = session
       if (wasRunning && s != null) {
-        Triple(s.id, lastStopReason!!.name, (SystemClock.elapsedRealtimeNanos() - s.startElapsedNanos) / 1_000_000)
+        // P-1: se guarda el instante de fin para que la sesión detenida no siga «contando».
+        val endNanos = SystemClock.elapsedRealtimeNanos()
+        endElapsedNanos = endNanos
+        Triple(s.id, lastStopReason!!.name, (endNanos - s.startElapsedNanos) / 1_000_000)
       } else {
         null
       }
@@ -121,8 +128,43 @@ object CaptureRegistry {
 
   fun currentSession(): Session? = synchronized(lock) { session }
 
-  /** Id de la sesión solo si sigue en marcha. */
-  fun runningSessionId(): String? = synchronized(lock) { if (state == ServiceState.DETENIDO) null else session?.id }
+  /**
+   * Tiempos de la sesión en memoria para la lista de sesiones guardadas (P-2, P-5).
+   * - [runningSessionId]/[runningElapsedMs]: solo si la captura sigue en marcha.
+   * - [lastEndedSessionId]/[lastEndedAgoMs]: la última sesión que se detuvo con parada registrada
+   *   en este proceso, y hace cuánto. De sesiones de arranques anteriores no se sabe.
+   * - [lastEndedReason]/[lastEndedOffsetMs]: motivo e instante de esa parada. Sirven mientras la
+   *   escritura en la base de datos (asíncrona) aún no se ha completado.
+   */
+  data class LiveTiming(
+    val runningSessionId: String?,
+    val runningElapsedMs: Long?,
+    val lastEndedSessionId: String?,
+    val lastEndedAgoMs: Long?,
+    val lastEndedReason: String? = null,
+    val lastEndedOffsetMs: Long? = null,
+  )
+
+  fun liveTiming(): LiveTiming = synchronized(lock) {
+    val s = session
+    val nowNanos = SystemClock.elapsedRealtimeNanos()
+    val end = endElapsedNanos
+    if (s == null) return@synchronized LiveTiming(null, null, null, null)
+    if (state != ServiceState.DETENIDO) {
+      LiveTiming(s.id, (nowNanos - s.startElapsedNanos) / 1_000_000, null, null)
+    } else if (end != null) {
+      LiveTiming(
+        runningSessionId = null,
+        runningElapsedMs = null,
+        lastEndedSessionId = s.id,
+        lastEndedAgoMs = ((nowNanos - end) / 1_000_000).coerceAtLeast(0),
+        lastEndedReason = lastStopReason?.name,
+        lastEndedOffsetMs = (end - s.startElapsedNanos) / 1_000_000,
+      )
+    } else {
+      LiveTiming(null, null, null, null)
+    }
+  }
 
   /** Precisión redondeada y antigüedad de la última muestra (para el SOS de prueba), sin coordenadas. */
   fun lastSampleInfo(): Pair<Int?, Long>? = synchronized(lock) {
@@ -151,13 +193,20 @@ object CaptureRegistry {
       base["session"] = null
       return@synchronized base
     }
-    val elapsedMs = (nowNanos - s.startElapsedNanos) / 1_000_000
+    val nowElapsedMs = (nowNanos - s.startElapsedNanos) / 1_000_000
+    // P-1: detenida, la sesión se mide hasta su parada; en marcha, hasta ahora.
+    val reference = SessionTimeReferences.live(
+      nowElapsedMs = nowElapsedMs,
+      endElapsedMs = endElapsedNanos?.let { (it - s.startElapsedNanos) / 1_000_000 },
+    )
+    val elapsedMs = reference.elapsedMs
     val stats = CaptureStatsCalculator.compute(s.intervalMs, elapsedMs, samples.map { it.offsetMs })
     val last = samples.lastOrNull()
     base["session"] = mapOf(
       "id" to s.id,
       "intervalMs" to s.intervalMs.toDouble(),
       "elapsedMs" to elapsedMs.toDouble(),
+      "timeBasis" to reference.basis.name,
       "permissionLevelAtStart" to s.permissionLevelAtStart.name,
       "expectedSamples" to stats.expectedSamples.toDouble(),
       "receivedSamples" to stats.receivedSamples.toDouble(),
@@ -168,7 +217,8 @@ object CaptureRegistry {
       "simulatedSamples" to samples.count { it.source.name == "SIMULADA" },
       "lastSample" to last?.let {
         mapOf(
-          "agoMs" to (elapsedMs - it.offsetMs).coerceAtLeast(0).toDouble(),
+          // Antigüedad real de la última captura: siempre respecto a ahora.
+          "agoMs" to (nowElapsedMs - it.offsetMs).coerceAtLeast(0).toDouble(),
           "accuracyBucketM" to it.accuracyBucketM,
           "provider" to it.provider.name,
           "source" to it.source.name,

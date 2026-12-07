@@ -3,6 +3,7 @@ package digital.joak.cora.spike.diagnostics.capture
 import android.content.Context
 import digital.joak.cora.spike.diagnostics.core.CaptureStatsCalculator
 import digital.joak.cora.spike.diagnostics.core.LocationSample
+import digital.joak.cora.spike.diagnostics.core.SessionTimeReferences
 import digital.joak.cora.spike.diagnostics.data.CaptureSampleEntity
 import digital.joak.cora.spike.diagnostics.data.CaptureSessionEntity
 import digital.joak.cora.spike.diagnostics.data.SpikeDatabase
@@ -61,26 +62,43 @@ object CaptureStore {
   /**
    * Sesiones recientes (bloqueante; llamar fuera del hilo principal). Una sesión sin cierre
    * registrado que no es la actual se marca `INTERRUMPIDA`: el proceso terminó sin parada.
+   *
+   * P-2: las esperadas se cuentan hasta ahora (sesión en marcha), hasta la parada registrada o, si
+   * el fin real es desconocido, hasta la última muestra; `timeBasis` indica cuál.
+   * P-5: `stoppedAgoMs` dice hace cuánto se detuvo la sesión, solo si se detuvo en este proceso.
    */
-  fun recentSessions(limit: Int, currentSessionId: String?): List<Map<String, Any?>> {
+  fun recentSessions(limit: Int, live: CaptureRegistry.LiveTiming): List<Map<String, Any?>> {
     val database = db ?: return emptyList()
     val dao = database.captureDao()
     return dao.recentSessions(limit).map { s ->
       val offsets = dao.sampleOffsets(s.id)
-      val endOffset = s.endOffsetMs ?: offsets.lastOrNull() ?: 0L
-      val stats = CaptureStatsCalculator.compute(s.intervalMs, endOffset, offsets)
+      val isRunning = s.id == live.runningSessionId && !s.ended
+      // Parada ya registrada en memoria cuya escritura en la base de datos aún está en cola.
+      val endedInMemoryOnly = !s.ended && s.id == live.lastEndedSessionId
+      val ended = s.ended || endedInMemoryOnly
+      val reference = SessionTimeReferences.stored(
+        ended = ended,
+        endOffsetMs = s.endOffsetMs ?: if (endedInMemoryOnly) live.lastEndedOffsetMs else null,
+        runningElapsedMs = if (isRunning) live.runningElapsedMs else null,
+        lastSampleOffsetMs = offsets.lastOrNull(),
+      )
+      val stats = CaptureStatsCalculator.compute(s.intervalMs, reference.elapsedMs, offsets)
       val outcome = when {
-        s.id == currentSessionId && !s.ended -> "EN_CURSO"
+        isRunning -> "EN_CURSO"
         s.ended -> s.endReason ?: "DESCONOCIDO"
+        endedInMemoryOnly -> live.lastEndedReason ?: "DESCONOCIDO"
         else -> "INTERRUMPIDA"
       }
+      val stoppedAgoMs = if (ended && s.id == live.lastEndedSessionId) live.lastEndedAgoMs else null
       mapOf(
         "id" to s.id,
         "intervalMs" to s.intervalMs.toDouble(),
         "permissionLevel" to s.permissionLevel,
         "outcome" to outcome,
         // Para sesiones interrumpidas, la duración conocida llega hasta la última muestra.
-        "knownDurationMs" to endOffset.toDouble(),
+        "knownDurationMs" to reference.elapsedMs.toDouble(),
+        "timeBasis" to reference.basis.name,
+        "stoppedAgoMs" to stoppedAgoMs?.toDouble(),
         "receivedSamples" to stats.receivedSamples.toDouble(),
         "expectedSamples" to stats.expectedSamples.toDouble(),
         "receivedPercent" to stats.receivedPercent,

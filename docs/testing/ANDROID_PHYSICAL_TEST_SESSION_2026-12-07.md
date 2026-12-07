@@ -255,8 +255,8 @@ está autorizado hasta que el CTO las revise.
 |---|---|---|---|---|
 | HF-01 | PT-02b | El caso «notificaciones denegadas con ubicación concedida» no se aisló | El diseño exige ambos permisos (`summarizePermissions`, plan §2.2) | Repetir b) con la ubicación concedida y solo las notificaciones denegadas |
 | HF-02 | PT-03a, PT-03c | La sesión termina «sin parada registrada» tras revocar o reducir el permiso | Si el proceso termina antes de que el servicio registre `PERMISO_RETIRADO`, la sesión queda sin cierre y se muestra «Interrumpida». La causa del cierre no está demostrada | Comprobar que no hay muestras posteriores a la revocación (PT-16 o variante debug) y registrar si el proceso siguió vivo |
-| HF-03 | PT-03b | Denominadores distintos (1/33, 1/3, 1/5, 1/6). *Actualizado tras la repetición:* la sesión de PT-05, detenida en 4/68, aparecía después como 4/122 | El panel de captura y la lista de sesiones podrían calcular las muestras esperadas con referencias distintas: tiempo transcurrido hasta ahora frente a hasta la última muestra, en sesiones sin cierre | Capturas con hora de cada pantalla (panel y lista) y el intervalo configurado. *Repetición:* la evidencia de campo es coherente con el defecto identificado en el código (el panel sigue contando las esperadas de una sesión detenida). Corrección P-1 autorizada el 2026-12-07; pendiente de verificar en el teléfono |
-| HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación. *Repetición:* tras detener a mano y **pulsar «Actualizar»**, la lista siguió mostrando «En Curso» | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | *Repetición:* la explicación «lista sin refrescar» de la investigación **no basta**: con «Actualizar» pulsado sigue sin explicarse leyendo el código. Causa abierta. P-4 y P-5 autorizadas; verificar en el teléfono si persiste |
+| HF-03 | PT-03b | Denominadores distintos (1/33, 1/3, 1/5, 1/6). *Actualizado tras la repetición:* la sesión de PT-05, detenida en 4/68, aparecía después como 4/122 | El panel de captura y la lista de sesiones podrían calcular las muestras esperadas con referencias distintas: tiempo transcurrido hasta ahora frente a hasta la última muestra, en sesiones sin cierre | Capturas con hora de cada pantalla (panel y lista) y el intervalo configurado. *Repetición:* la evidencia de campo es coherente con el defecto identificado en el código (el panel sigue contando las esperadas de una sesión detenida). Corrección P-1 autorizada el 2026-12-07 e **implementada** (ver «Correcciones P-1…P-5»); pendiente de verificar en el teléfono |
+| HF-04 | PT-03b | «Iniciar captura» visible con la sesión «En curso» tras reactivar la ubicación. *Repetición:* tras detener a mano y **pulsar «Actualizar»**, la lista siguió mostrando «En Curso» | El estado del servicio y el de la sesión guardada podrían desincronizarse si el servicio se detiene sin cerrar la sesión | *Repetición:* la explicación «lista sin refrescar» de la investigación **no basta**: con «Actualizar» pulsado sigue sin explicarse leyendo el código. Causa abierta. P-4 y P-5 autorizadas e **implementadas**; verificar en el teléfono si persiste |
 | HF-05 | PT-14 | Contador de arranques no verificable | — | Anotar el contador antes y después del reinicio |
 | HF-06 | Todas | Commit de origen del APK instalado no verificado (C-019). *Repetición:* APK instalado idéntico byte a byte al APK local; SHA-256 registrado (ver la sección de PT-03b). El commit sigue sin demostrarse | — | Anotar el commit (`git rev-parse HEAD`) al compilar e instalar |
 | HF-07 | PT-05, PT-03b | Tras detener a mano, el estado real era «Detenida» y el motivo «Detenida por el usuario», pero la sesión seguía apareciendo «En Curso». *Repetición:* se reproduce en PT-03b también tras pulsar «Actualizar» | Relacionado con HF-03 y HF-04 (lista de sesiones sin refrescar; ver la investigación de solo lectura del 2026-12-07). **No resuelto** | Captura de la lista tras pulsar «Actualizar», con hora visible |
@@ -387,3 +387,36 @@ desactivada (A-08). Se conservan los 13 SOS.
   La explicación de la investigación (lista sin refrescar) **no basta para este caso**. Leyendo el
   código, una lectura nueva con el servicio detenido no debería devolver «En curso». Causa abierta.
 - **HF-08:** sigue como observación pendiente (ver la tabla de hallazgos).
+
+---
+
+# Correcciones P-1…P-5 (2026-12-07)
+
+Autorizadas expresamente por el CTO el 2026-12-07 tras la repetición de PT-03b. Implementadas en
+la rama `feat/android-technical-spike` (commit posterior a este registro; ver Git). **No se han
+verificado en el teléfono**: falta compilar el APK en el portátil e instalarlo, con la
+autorización correspondiente.
+
+| ID | Cambio | Hallazgo |
+|---|---|---|
+| P-1 | `CaptureRegistry` guarda el instante de la parada. Con la captura detenida, el panel mide la sesión hasta esa parada: duración y esperadas quedan congeladas. «Última captura: hace N» sigue contando respecto a ahora | HF-03 |
+| P-2 | La lista calcula las esperadas hasta ahora para la sesión en marcha, hasta la parada para las detenidas y «hasta la última muestra; fin real desconocido» para las interrumpidas, y lo indica en pantalla | HF-03 |
+| P-3 | Función pura `SessionTimeReferences` en `core`, con 9 tests JVM | HF-03 |
+| P-4 | La lista se vuelve a leer al cambiar el estado, la sesión o el motivo de parada, o al llegar una muestra (eventos `onCaptureChange`) | HF-04, HF-07 |
+| P-5 | La lista muestra el motivo y «parada hace N» de la última parada de este arranque de la app. Para paradas de arranques anteriores indica que el momento es desconocido. Mientras la escritura en la base de datos está en cola, usa la parada registrada en memoria, para no mostrar «Interrumpida» ni «En curso» por error | HF-04, HF-07 |
+
+**Comprobaciones en el entorno de desarrollo (sin teléfono):**
+- Se compiló el código real de `CaptureRegistry` y `CaptureStore` con sustitutos mínimos de
+  Android y Room y se simuló una sesión:
+  - Con el código **anterior**, el panel pasaba de 1/2 a 1/120 una hora después de parar, que es
+    el defecto de HF-03.
+  - Con el código anterior, la lista mostraba «Interrumpida» justo tras parar y «Detenida por el
+    usuario» tras escribir en la base de datos. **Nunca «En curso».**
+  - Con el código nuevo, el panel queda congelado y la lista muestra «Detenida por el usuario»
+    desde el primer momento.
+- **HF-07 sigue sin explicar.** La simulación no reproduce «En curso» tras parar y pulsar
+  «Actualizar» en el teléfono. Hipótesis sin verificar:
+  - el APK instalado no corresponde al código leído (C-019);
+  - una condición de Android o del puente de Expo que la simulación no modela;
+  - una lectura distinta de la pantalla.
+- Se verificará en el teléfono con el APK corregido.

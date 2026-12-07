@@ -149,6 +149,9 @@ cd apps/mobile && npx expo export --platform android   # el bundle JS compila
 - Primera sesión física (2026-12-07, HONOR-2): PT-01, PT-04 y PT-11 PASS; PT-13 PASS en un
   escenario; PT-14 PASS con limitaciones. Ver `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`.
   Estado global y próxima tarea: `docs/PROJECT_HANDOFF.md`.
+- Correcciones P-1…P-5 (2026-12-07, HF-03/HF-04): sesión detenida congelada en el panel, esperadas
+  con referencia temporal explícita (`core/SessionTimeReference.kt`), lista de sesiones refrescada con
+  los cambios de captura y con el momento de la última parada. Sin verificar aún en el teléfono.
 
 ## Tests
 

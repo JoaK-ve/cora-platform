@@ -5,6 +5,11 @@ export type StopReason = 'USUARIO' | 'PERMISO_RETIRADO' | 'FALLO_AL_INICIAR' | '
 export type PermissionLevel = 'PRECISA' | 'APROXIMADA' | 'NINGUNO';
 export type ProviderCategory = 'FUSED' | 'GPS' | 'NETWORK' | 'OTHER';
 export type SampleSource = 'REAL' | 'SIMULADA';
+/**
+ * Hasta qué instante se cuentan las muestras esperadas de una sesión (P-2/P-3):
+ * ahora (en marcha), la parada registrada, o la última muestra (fin real desconocido).
+ */
+export type SessionTimeBasis = 'HASTA_AHORA' | 'HASTA_FIN_REGISTRADO' | 'HASTA_ULTIMA_MUESTRA';
 
 export interface LastSample {
   readonly agoMs: number;
@@ -17,6 +22,7 @@ export interface CaptureSession {
   readonly id: string;
   readonly intervalMs: number;
   readonly elapsedMs: number;
+  readonly timeBasis: SessionTimeBasis;
   readonly permissionLevelAtStart: PermissionLevel;
   readonly expectedSamples: number;
   readonly receivedSamples: number;
@@ -74,6 +80,9 @@ export interface StoredSession {
   readonly permissionLevel: PermissionLevel;
   readonly outcome: SessionOutcome;
   readonly knownDurationMs: number;
+  readonly timeBasis: SessionTimeBasis;
+  /** Hace cuánto se detuvo (P-5); null si no se detuvo en este arranque de la app. */
+  readonly stoppedAgoMs: number | null;
   readonly receivedSamples: number;
   readonly expectedSamples: number;
   readonly receivedPercent: number | null;

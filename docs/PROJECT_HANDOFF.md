@@ -43,8 +43,10 @@ chat, push, panel web, iOS). Tampoco hay backend desplegado ni recursos cloud.
 | Implantación del protocolo de continuidad | `3ea23b8` docs: protocolo de continuidad… (CI PASS: calidad + gitleaks) |
 | Corrección tras la revisión del CTO de `3ea23b8` | `c18fa29` (CI PASS) |
 | Cierre documental de la segunda sesión física | `2f2443d` (CI PASS) |
-| Registro de PT-05 | Ver `git log -1 -- docs/PROJECT_HANDOFF.md`; CI en el PR |
-| PR | #4 «prueba técnica Android». Abierto, CI PASS en `43de1b2`, `3ea23b8`, `c18fa29` y `2f2443d`. **No fusionar** |
+| Registro de PT-05 | `587ec21` (CI PASS) |
+| Repetición de PT-03b (documentación) | `7e55d98` |
+| Correcciones P-1…P-5 (código y documentación) | Ver `git log -1 -- docs/PROJECT_HANDOFF.md`; CI en el PR |
+| PR | #4 «prueba técnica Android». Abierto, CI PASS en `43de1b2`, `3ea23b8`, `c18fa29`, `2f2443d` y `587ec21`. **No fusionar** |
 | `main` | Sin protección de rama (plan gratuito). No trabajar en `main` |
 
 Entregas en la rama: E1 `a35f678` (fundación de la app), E2 `d126232` (módulo nativo, servicio de
@@ -60,11 +62,12 @@ cierre documental de la segunda sesión física.
 
 | Prueba | Resultado | Fecha / entorno |
 |---|---|---|
-| `pnpm check` (formato, lint, tipos, Vitest) | PASS, 37 tests | 2026-12-06/07, entorno de Claude y portátil |
-| Tests Kotlin (`jvm-tests` y `:cora-diagnostics:testDebugUnitTest`) | PASS, 40/40 | 2026-12-06, portátil Windows con JDK 21 |
+| `pnpm check` (formato, lint, tipos, Vitest) | PASS, 46 tests (37 anteriores + 9 de P-2/P-4/P-5) | 2026-12-07, entorno de Claude |
+| Tests Kotlin `jvm-tests` | PASS, 49/49 (40 anteriores + 9 de P-3) | 2026-12-07, entorno de Claude |
+| Tests Kotlin `:cora-diagnostics:testDebugUnitTest` | PASS, 40/40 (antes de P-1…P-5) | 2026-12-06, portátil Windows con JDK 21 |
 | `backend/supabase/scripts/verify-spike-schema.sh` | PASS (7 rechazos esperados, 1 fila válida) | 2026-12-06, PostgreSQL desechable |
 | CI de GitHub (calidad + gitleaks) | PASS | En cada push del PR #4 |
-| Compilación Android en Windows (`kspDebugKotlin`, `assembleDebug`, `assembleRelease`) | PASS | 2026-12-06, portátil, JDK 21, commit `b62c22e` |
+| Compilación Android en Windows (`kspDebugKotlin`, `assembleDebug`, `assembleRelease`) | PASS | 2026-12-06, portátil, JDK 21, commit `b62c22e`. **Con P-1…P-5: NOT RUN** (el entorno cloud no compila Android) |
 
 Detalle: `docs/testing/ANDROID_TEST_CASES.md` §2 y `apps/mobile/README.md`.
 
@@ -144,9 +147,9 @@ Fuente: `docs/decisions/DECISIONS.md`.
 2. El entorno cloud de Claude no puede compilar Android (`dl.google.com` bloqueado). Se compila en
    el portátil Windows del propietario (A-11).
 3. Las pruebas físicas requieren que el tester esté presente con el HONOR-2.
-4. Hallazgos HF-03, HF-04, HF-07 y HF-08 sobre el estado de captura mostrado, y PT-05 NO
-   SUPERADA, pendientes de revisión del CTO. Conviene aclararlos antes de PT-06 y PT-07. Cualquier
-   cambio de código necesita autorización.
+4. P-1…P-5 implementadas pero **sin compilar en Android ni verificar en el teléfono**. HF-07 sigue
+   sin explicar y HF-08 es una observación pendiente. PT-05 NO SUPERADA, causa no demostrada.
+   Conviene verificar antes de PT-06 y PT-07.
 
 ## 9. Trabajo completado (no repetir)
 
@@ -157,24 +160,25 @@ Fuente: `docs/decisions/DECISIONS.md`.
   hace falta JDK 17. Causa en `apps/mobile/README.md` («Room y KSP»).
 - Primera y segunda sesión física (§4.2). PT-13 completo en la parte local; no repetir salvo que se pida.
 - Protocolo de continuidad: este documento, `CLAUDE.md` y la sección de `AGENTS.md` (2026-12-07).
+- PT-05 registrada, PT-03b repetida y documentada, e investigación de HF-03/HF-04.
+- Correcciones P-1…P-5 implementadas (2026-12-07), autorizadas por el CTO. Detalle en el acta,
+  sección «Correcciones P-1…P-5».
 
 ## 10. Próxima tarea recomendada
 
-1. **Revisión del CTO** del registro de PT-05. No se avanza sin esa revisión.
-2. **Siguiente paso técnico: repetir PT-03b** en HONOR-2 sin cambios de código, con la evidencia
-   estructurada propuesta en la investigación de HF-03/HF-04 (informe entregado al CTO fuera del
-   repositorio, `Investigacion_HF-03_HF-04.md` §8):
-   - Capturas del panel y de la lista (tras «Actualizar») con hora visible: captura activa,
-     ubicación apagada +1 min y +3 min, al encenderla y +1 min.
-   - En cada una: «Estado real», «Servicio registrado en Android» y el **motivo de parada** si
-     está detenida.
-   - Antes de empezar: el commit del APK (HF-06).
-3. Las correcciones P-1…P-5 de HF-03 y HF-04 **no están autorizadas**. Se decidirán tras la
-   repetición de PT-03b.
-4. PT-06 y PT-07 dependen de lo anterior y de entender PT-05. PT-02b aislado y PT-16 no dependen
-   de ello ni de A-08.
-5. En toda sesión física: anotar el commit del APK (HF-06) y el contador de arranques antes de
-   reiniciar (HF-05).
+1. **Revisión del CTO** de P-1…P-5. No se avanza sin esa revisión. El PR #4 no se fusiona.
+2. **Siguiente paso técnico (requiere autorización):**
+   - Compilar en el portátil (`:cora-diagnostics:testDebugUnitTest`, `assembleRelease`) y anotar el
+     commit y el SHA-256 del APK.
+   - Instalarlo en HONOR-2 (se conservan los 13 SOS: `adb install -r` no borra datos).
+   - Verificar P-1…P-5: la sesión detenida no cambia de denominador; la lista muestra «Detenida
+     por el usuario · parada hace N» tras detener, sin pulsar «Actualizar»; etiquetas «esperadas
+     hasta…».
+   - Comprobar si HF-07 persiste.
+3. Después: decidir si se repite PT-05 con el APK corregido y planificar PT-06 y PT-07. PT-02b
+   aislado y PT-16 no dependen de ello ni de A-08.
+4. En toda sesión física: anotar el commit y el SHA-256 del APK (HF-06) y el contador de arranques
+   antes de reiniciar (HF-05).
 
 ## 11. Cómo retomar el trabajo
 
@@ -216,3 +220,4 @@ Supabase local (sin endpoint): `backend/supabase/README.md`.
 | 2026-12-07 | Claude | Correcciones de la revisión del CTO de `3ea23b8`: frase de la sección F de `DECISIONS.md` marcada como histórica (C-020); descripción del PR #4 con los resultados físicos reales; §3 con CI PASS de `3ea23b8` | `pnpm check` PASS (37 tests); CI PASS (`c18fa29`); sin cambios de código | Nueva revisión del CTO |
 | 2026-12-07 | Claude | Cierre documental de la segunda sesión física en HONOR-2 (PT-02, PT-03, PT-13, PT-14): acta, matriz y handoff; hallazgos HF-01…HF-06 para el CTO; APK sin commit verificado | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO de los hallazgos (§10) |
 | 2026-12-07 | Claude | Investigación de solo lectura de HF-03/HF-04 (informe fuera del repo, sin commits) y registro de PT-05: NO SUPERADA / INCIDENCIA, HF-07 y HF-08 | `pnpm check` PASS (37 tests); sin cambios de código | Revisión del CTO; repetir PT-03b (§10) |
+| 2026-12-07 | Claude | PT-03b repetida y documentada (`7e55d98`). Implementación de P-1…P-5 (`SessionTimeReferences`, registro, lista e interfaz) | `pnpm check` PASS (46 tests); `jvm-tests` 49/49; simulación JVM del registro y la lista con sustitutos de Android: PASS; compilación Android NOT RUN | Revisión del CTO; compilar, instalar y verificar en HONOR-2 con autorización (§10) |

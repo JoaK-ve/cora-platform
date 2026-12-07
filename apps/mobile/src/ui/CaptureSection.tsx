@@ -8,6 +8,7 @@ import {
   formatAgo,
   formatDuration,
 } from '../domain/captureHealth';
+import { describeTimeBasis } from '../domain/sessions';
 import { Button, Note, Row, Section } from './components';
 import { colors } from './theme';
 
@@ -97,7 +98,7 @@ export function CaptureSection({
             label="Capturas recibidas / esperadas"
             value={`${session.receivedSamples} / ${session.expectedSamples}${
               session.receivedPercent === null ? '' : ` (${session.receivedPercent.toFixed(0)} %)`
-            }`}
+            } · ${describeTimeBasis(session.timeBasis)}`}
             tone={
               session.receivedPercent === null
                 ? 'muted'

@@ -9,6 +9,7 @@ const session = (over: Partial<CaptureSession> = {}): CaptureSession => ({
   id: 's1',
   intervalMs: 10_000,
   elapsedMs: 120_000,
+  timeBasis: 'HASTA_AHORA',
   permissionLevelAtStart: 'PRECISA',
   expectedSamples: 12,
   receivedSamples: 12,
