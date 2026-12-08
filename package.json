@@ -17,7 +17,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "test:backend": "vitest run --config backend/supabase/vitest.config.ts"
+    "test:backend": "vitest run --config backend/supabase/vitest.config.ts",
+    "demo": "node scripts/demo.mjs",
+    "demo:reloj": "node scripts/demo-reloj.mjs",
+    "demo:parar": "npx --yes supabase@3.5.0 stop --workdir backend/supabase"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,4 +1,7 @@
-# CORA Familia y CORA Protegido — base visual (vista previa)
+# CORA Familia y CORA Protegido
+
+**Demo conectada a Supabase local:** ver [`DEMO.md`](../../DEMO.md) (`pnpm demo`). Sin las
+variables `EXPO_PUBLIC_SUPABASE_*` la app muestra la vista previa con datos simulados.
 
 App Expo independiente de la prueba técnica Android (`apps/mobile`, PR #4). Solo interfaz con
 **datos simulados**: sin backend, sin servicios externos, sin permisos de ubicación y sin envío

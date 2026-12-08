@@ -11,11 +11,20 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+// La demo web (CORA Protegido en el navegador del portátil) llama desde otro origen local.
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 
 type PairRequest = { code: string; platform: 'android' | 'web'; label?: string };
 
 function reply(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...JSON_HEADERS, ...CORS_HEADERS },
+  });
 }
 
 function parseRequest(raw: unknown): PairRequest | null {
@@ -59,6 +68,7 @@ async function deleteUser(userId: string): Promise<void> {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return reply(500, { error: 'server_misconfigured' });
 

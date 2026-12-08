@@ -2,7 +2,7 @@
 -- Datos ficticios. La concurrencia real entre sesiones se prueba en tests-integration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(39);
 
 -- Familia: A admin (receive_sos), B cuidador (receive_sos), C cuidador sin permiso.
 -- Dos personas protegidas (P1, P2) con un teléfono cada una (D1, D2).
@@ -46,10 +46,10 @@ $$;
 
 -- ------------------------------------------------------------------ Acceso
 select ok(
-  not has_table_privilege('authenticated', 'public.notification_outbox', 'select')
-  and not has_table_privilege('authenticated', 'public.notification_attempts', 'select')
+  not has_table_privilege('authenticated', 'public.notification_outbox', 'insert, update, delete')
+  and not has_table_privilege('authenticated', 'public.notification_attempts', 'insert, update, delete')
   and not has_table_privilege('anon', 'public.notification_outbox', 'select'),
-  'Los clientes no leen el outbox ni los intentos');
+  'Los clientes no escriben en el outbox ni en los intentos; anon no los lee');
 select ok(
   not has_function_privilege('authenticated', 'private.process_escalations(integer)', 'execute')
   and not has_function_privilege('authenticated', 'private.process_outbox(integer)', 'execute')
@@ -212,6 +212,17 @@ select pg_temp.clock(1119);
 select is(private.process_escalations(), 0, 'Con el reloj adelantado, a los 119 s de crearla no escala');
 select pg_temp.clock(1120);
 select is(private.process_escalations(), 1, 'Con el reloj adelantado, a los 120 s de crearla escala');
+
+-- ------------------------------------------------------------------ Bandeja propia (demo web)
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
+select ok((select count(*) > 0 and bool_and(recipient_user_id = '00000000-0000-0000-0000-0000000000a1')
+           from public.notification_outbox), 'Un familiar solo lee sus propios avisos');
+select pg_temp.login('00000000-0000-0000-0000-0000000000c1');
+select is((select count(*)::int from public.notification_outbox), 0, 'Sin receive_sos no ve avisos');
+select pg_temp.login('00000000-0000-0000-0000-0000000000d1');
+select is((select count(*)::int from public.notification_outbox), 0, 'El teléfono de la persona protegida no ve avisos de la familia');
+reset role;
 
 select throws_ok($$ update public.notification_attempts set result = 'simulated_accepted' $$,
   '42501', 'append_only', 'El historial de intentos no se puede modificar');
