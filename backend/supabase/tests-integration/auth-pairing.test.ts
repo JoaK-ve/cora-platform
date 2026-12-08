@@ -48,8 +48,10 @@ async function call(
 
 const rpc = (name: string, args: Json, token?: string) => call(`/rest/v1/rpc/${name}`, args, token);
 
+// El primer correo tras arrancar Supabase en la CI puede tardar más de 5 s en llegar a Mailpit.
+// Se espera hasta 25 s (por debajo del testTimeout de 30 s de backend/supabase/vitest.config.ts).
 async function latestOtp(email: string): Promise<string> {
-  for (let attempt = 0; attempt < 20; attempt++) {
+  for (let attempt = 0; attempt < 50; attempt++) {
     const search = await fetch(
       `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
     );
@@ -62,7 +64,7 @@ async function latestOtp(email: string): Promise<string> {
       const match = /\b(\d{6})\b/.exec(msg.Text);
       if (match?.[1]) return match[1];
     }
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error('No llegó el correo con el código');
 }
