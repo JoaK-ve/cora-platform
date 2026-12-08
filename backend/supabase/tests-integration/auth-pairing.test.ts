@@ -17,13 +17,20 @@ if (process.env.REQUIRE_BACKEND === '1' && !enabled) {
 type Json = Record<string, unknown>;
 type Res = { status: number; body: Json };
 
-async function call(path: string, body: unknown, token?: string, apikey = ANON): Promise<Res> {
+async function call(
+  path: string,
+  body: unknown,
+  token?: string,
+  apikey = ANON,
+  extra: Record<string, string> = {},
+): Promise<Res> {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey,
       Authorization: `Bearer ${token ?? apikey}`,
+      ...extra,
     },
     body: JSON.stringify(body),
   });
@@ -113,6 +120,30 @@ describe.skipIf(!enabled)('I2 · OTP de familiares y emparejamiento de CORA Prot
     await call('/auth/v1/signup', { email, password });
     const login = await call('/auth/v1/token?grant_type=password', { email, password });
     expect(login.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('pair-device solo acepta los orígenes locales de la demo', async () => {
+    // Nota: en Supabase local la pasarela (Kong) responde ella misma al preflight y reescribe
+    // Access-Control-Allow-Origin. Por eso se comprueba lo que decide la función: rechazar
+    // cualquier origen de navegador no autorizado antes de tocar códigos o cuentas.
+    const post = (origin: string) =>
+      call('/functions/v1/pair-device', { code: 'ZZZZ-ZZZZ', platform: 'web' }, undefined, ANON, {
+        Origin: origin,
+      });
+
+    for (const origin of ['http://localhost:8081', 'http://127.0.0.1:8081']) {
+      const allowed = await post(origin);
+      expect(allowed.status).toBe(400);
+      expect(allowed.body.error).toBe('invalid_code');
+    }
+
+    const before = await userCount();
+    for (const origin of ['https://example.com', 'http://localhost:3000', 'null']) {
+      const blocked = await post(origin);
+      expect(blocked.status).toBe(403);
+      expect(blocked.body.error).toBe('origin_not_allowed');
+    }
+    expect(await userCount()).toBe(before);
   });
 
   it('Emparejamiento, alerta de prueba, reutilización, refresh y revocación', async () => {
