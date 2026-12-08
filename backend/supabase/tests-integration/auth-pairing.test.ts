@@ -75,6 +75,13 @@ async function userCount(): Promise<number> {
   return body.users.length;
 }
 
+function jwtSubject(token: string): string {
+  const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
+    sub: string;
+  };
+  return payload.sub;
+}
+
 function jwtLifetime(token: string): number {
   const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
     exp: number;
@@ -237,5 +244,18 @@ describe.skipIf(!enabled)('I2 · OTP de familiares y emparejamiento de CORA Prot
       String(refreshed.body.access_token),
     );
     expect(afterRevoke.status).toBeGreaterThanOrEqual(400);
+
+    // Regresión: tras revocar, la administración de usuarios sigue funcionando y la cuenta del
+    // teléfono aparece bloqueada (antes banned_until = 'infinity' hacía fallar GoTrue con 500).
+    const list = await fetch(`${API}/auth/v1/admin/users?per_page=1000`, {
+      headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` },
+    });
+    expect(list.status).toBe(200);
+    const { users } = (await list.json()) as {
+      users: { id: string; banned_until?: string }[];
+    };
+    const deviceUser = users.find((u) => u.id === jwtSubject(session.access_token));
+    expect(deviceUser).toBeDefined();
+    expect(new Date(String(deviceUser?.banned_until)).getTime()).toBeGreaterThan(Date.now());
   });
 });
