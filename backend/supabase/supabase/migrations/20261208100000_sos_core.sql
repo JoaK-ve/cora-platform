@@ -387,8 +387,10 @@ begin
   where protected_person_id = v_device.protected_person_id and status in ('received', 'accepted');
 
   -- Límite de pulsaciones por dispositivo: se registra, pero no crea ni agrupa nada.
+  -- Solo cuentan las pulsaciones válidas: los intentos limitados no prolongan el bloqueo.
   select count(*) into v_recent from public.sos_presses
   where device_id = p_device_id
+    and not rate_limited
     and received_at > now() - make_interval(secs => private.setting('press_rate_limit_window_seconds'));
   if v_recent >= private.setting('press_rate_limit_count') then
     insert into public.sos_presses (workspace_id, device_id, sos_event_id, idempotency_key,
