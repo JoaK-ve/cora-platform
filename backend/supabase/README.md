@@ -23,6 +23,21 @@ Backend Supabase independiente y exclusivo de CORA (D-007, D-008). **Solo local*
   vigente no sirve porque cada política y operación comprueba `revoked_at`.
 - `tests-integration/`: OTP real (Mailpit), emparejamiento, refresh y revocación por HTTP.
 
+## I3: escalado SOS y notificaciones simuladas
+
+- `supabase/migrations/20261208120000_escalation_outbox.sql`:
+  - `notification_outbox`: un aviso por alerta, destinatario y motivo (`sos_created`,
+    `escalation_first`, `escalation_admin`), creado en la misma transacción que la alerta o el
+    escalado. Estados `pending` → `processed`.
+  - `notification_attempts`: historial de intentos (solo INSERT) con resultado SIMULADO
+    (`simulated_accepted`, `skipped_alert_closed`, `skipped_recipient_revoked`). Nada significa
+    «entregado».
+  - `private.process_escalations()` y `private.process_outbox()`: `FOR UPDATE SKIP LOCKED`,
+    idempotentes. pg_cron los ejecuta cada 10 s en local.
+  - `private.now()`: reloj controlable con `set local cora.clock_offset_seconds = N` (tests).
+- `tests/04_escalation_test.sql` y `tests-integration/escalation-concurrency.test.ts` (dos
+  sesiones reales con `psql`).
+
 Fuera de I2: invitaciones de familiares, escalado y outbox (I3), conexión de apps (I4/I5,
 bloqueados por A-08), push (I6). Sin teléfonos, sin GPS, sin Firebase.
 
