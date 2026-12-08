@@ -51,6 +51,7 @@ const rpc = (name: string, args: Json, token?: string) => call(`/rest/v1/rpc/${n
 // El primer correo tras arrancar Supabase en la CI puede tardar más de 5 s en llegar a Mailpit.
 // Se espera hasta 25 s (por debajo del testTimeout de 30 s de backend/supabase/vitest.config.ts).
 async function latestOtp(email: string): Promise<string> {
+  let arrivedWithoutCode = false;
   for (let attempt = 0; attempt < 50; attempt++) {
     const search = await fetch(
       `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
@@ -63,10 +64,17 @@ async function latestOtp(email: string): Promise<string> {
       };
       const match = /\b(\d{6})\b/.exec(msg.Text);
       if (match?.[1]) return match[1];
+      arrivedWithoutCode = true;
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error('No llegó el correo con el código');
+  // Regresión: si Auth usa sus plantillas por defecto (no cargó las propias), el correo llega
+  // sin código. Se informa por separado de «no llegó».
+  throw new Error(
+    arrivedWithoutCode
+      ? `Llegó el correo a ${email}, pero sin código de 6 cifras (plantilla por defecto de Auth)`
+      : 'No llegó el correo con el código',
+  );
 }
 
 async function userCount(): Promise<number> {

@@ -33,6 +33,14 @@ if (start.status !== 0) {
   process.exit(1);
 }
 
+// Auth puede arrancar antes que Kong y quedarse sin las plantillas del código OTP.
+if (
+  run('node', [join(root, 'scripts', 'supabase-auth-plantillas.mjs')], { stdio: 'inherit' })
+    .status !== 0
+) {
+  process.exit(1);
+}
+
 const status = run('npx', [...SUPABASE, 'status', '-o', 'env', ...workdir]);
 const env = Object.fromEntries(
   (status.stdout ?? '')
