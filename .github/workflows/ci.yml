@@ -62,8 +62,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - uses: android-actions/setup-android@v3
+          java-version: '21'
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME). setup-android@v3 fallaba
+      # al pedir el paquete obsoleto «tools» al sdkmanager.
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
       - name: Generar proyecto Android
