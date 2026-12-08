@@ -31,7 +31,8 @@ press_sos() {
     sleep 2
   done
   [[ -n "$b" ]] || { echo "No encuentro el botón SOS"; shot fallo-sos; exit 1; }
-  read -r x1 y1 x2 y2 < <(echo "$b" | grep -o '[0-9]\+' | tr '\n' ' ')
+  # «[x1,y1][x2,y2]» → cuatro números (el here-string añade el salto de línea que espera read).
+  read -r x1 y1 x2 y2 <<<"$(echo "$b" | grep -o '[0-9]\+' | tr '\n' ' ')"
   local x=$(((x1 + x2) / 2)) y=$(((y1 + y2) / 2))
   echo "SOS en ($x, $y), pulsación de 4,5 s"
   adb shell input swipe "$x" "$y" "$x" "$y" 4500
