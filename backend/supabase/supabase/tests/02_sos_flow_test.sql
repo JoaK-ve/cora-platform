@@ -2,7 +2,7 @@
 -- límite de pulsaciones, transiciones de estado y auditoría. Datos ficticios.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(62);
 
 -- ------------------------------------------------------------------ Datos ficticios
 -- Familia 1: A admin (receive_sos), B cuidador (receive_sos), C cuidador sin permiso,
@@ -230,6 +230,54 @@ set local role authenticated;
 select is(
   public.create_sos('40000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000007', 'SIM-01', now()) ->> 'result',
   'grouped', 'El límite es configurable');
+
+-- Desbloqueo y no prolongación (familia 2, dispositivo D2). Como propietario se simulan pulsaciones
+-- antiguas: 5 válidas fuera de la ventana (hace 11 min) y 5 limitadas dentro (hace 2 min).
+reset role;
+update private.settings set value = 5 where key = 'press_rate_limit_count';
+insert into public.sos_presses (workspace_id, device_id, idempotency_key, created_at_device, received_at, rate_limited)
+select '10000000-0000-0000-0000-000000000002'::uuid, '40000000-0000-0000-0000-000000000002'::uuid, gen_random_uuid(),
+       now() - interval '11 minutes', now() - interval '11 minutes', false from generate_series(1, 5)
+union all
+select '10000000-0000-0000-0000-000000000002'::uuid, '40000000-0000-0000-0000-000000000002'::uuid, gen_random_uuid(),
+       now() - interval '2 minutes', now() - interval '2 minutes', true from generate_series(1, 5);
+
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000e2');
+insert into ids
+select 'alert4', (public.create_sos('40000000-0000-0000-0000-000000000002',
+  '60000000-0000-0000-0000-000000000001', 'SIM-04', now()) ->> 'alert_id')::uuid;
+select ok((select id from ids where name = 'alert4') is not null,
+  'Expirada la ventana se desbloquea, y los intentos limitados recientes no prolongan el bloqueo');
+select is(public.cancel_sos((select id from ids where name = 'alert4')) ->> 'status', 'cancelled',
+  'P2 cancela la alerta (queda sin alerta activa)');
+
+-- 4 pulsaciones válidas más dentro de la ventana: 5 válidas en total, límite alcanzado.
+reset role;
+insert into public.sos_presses (workspace_id, device_id, idempotency_key, created_at_device, received_at)
+select '10000000-0000-0000-0000-000000000002'::uuid, '40000000-0000-0000-0000-000000000002'::uuid, gen_random_uuid(),
+       now() - interval '1 minute', now() - interval '1 minute' from generate_series(1, 4);
+set local role authenticated;
+
+select is(
+  public.create_sos('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', 'SIM-04', now()),
+  jsonb_build_object('result', 'rate_limited', 'alert_id', null, 'status', null, 'press_count', null),
+  'Limitada sin alerta activa: no se crea alerta ni se presenta como SOS recibido');
+select is((select count(*)::int from public.sos_events where protected_person_id = '30000000-0000-0000-0000-000000000002'),
+  1, 'Solo existe la alerta cancelada de P2');
+select is(
+  public.create_sos('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', 'SIM-04', now()) ->> 'result',
+  'duplicate', 'Reenviar una pulsación limitada es idempotente');
+select is(
+  public.create_sos('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', 'SIM-04', now()) ->> 'result',
+  'rate_limited', 'Sigue limitado mientras haya 5 pulsaciones válidas en la ventana');
+
+reset role;
+select is(
+  (select count(*)::int from public.sos_presses
+   where device_id = '40000000-0000-0000-0000-000000000002' and rate_limited and sos_event_id is null
+     and received_at = now()),
+  2, 'Los intentos limitados quedan registrados para auditoría');
 
 -- ------------------------------------------------------------------ Integridad (como propietario)
 reset role;
