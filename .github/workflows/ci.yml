@@ -68,6 +68,8 @@ jobs:
       - name: Arrancar Supabase local (DB, API, Auth, correo de pruebas, Edge Functions)
         working-directory: backend/supabase
         run: supabase start
+      - name: Plantillas OTP cargadas en Auth (Auth arranca antes que Kong)
+        run: node scripts/supabase-auth-plantillas.mjs
       - name: Lint del esquema
         working-directory: backend/supabase
         run: supabase db lint --fail-on error
@@ -80,6 +82,9 @@ jobs:
           REQUIRE_BACKEND=1 SUPABASE_DB_URL="$DB_URL" SUPABASE_API_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" MAILPIT_URL="$MAILPIT_URL" \
           pnpm test:backend
+      - name: Registro de Auth si fallan los tests
+        if: failure()
+        run: docker logs supabase_auth_cora-mvp 2>&1 | grep -iE 'templatemailer|mail|smtp' | tail -50
 
   # El job se ejecuta siempre (y termina en verde) para no bloquear checks obligatorios, pero solo
   # compila cuando cambian archivos que afectan al APK o cuando se lanza a mano (workflow_dispatch).
