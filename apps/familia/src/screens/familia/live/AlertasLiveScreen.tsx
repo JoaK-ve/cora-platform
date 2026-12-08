@@ -1,0 +1,233 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { Client } from '../../../backend/api';
+import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
+import { simPlaces, type InboxItem, type SosEvent, type SosUpdate } from '../../../backend/types';
+import { usePolling } from '../../../backend/usePolling';
+import { colors, radius, shadow, space } from '../../../theme/tokens';
+import { Button, ErrorText } from '../../../ui/forms';
+import { AppText, DemoBadge, StatusPill } from '../../../ui/primitives';
+import type { FamilyData } from './useFamily';
+
+type Feed = { events: SosEvent[]; updates: SosUpdate[]; inbox: InboxItem[] };
+
+const reasonLabel: Record<InboxItem['reason'], string> = {
+  sos_created: 'Nueva alerta SOS de prueba',
+  escalation_first: 'Reaviso: nadie ha confirmado la alerta (2 min)',
+  escalation_admin: 'Aviso al administrador: sin confirmar (5 min)',
+};
+
+export function AlertasLiveScreen({ client, family }: { client: Client; family: FamilyData }) {
+  const ws = family.workspace?.id ?? '';
+  const load = useCallback(async (): Promise<Feed> => {
+    const events = await client.select<SosEvent>(
+      'sos_events',
+      `workspace_id=eq.${ws}&order=received_at.desc&limit=10`,
+    );
+    const ids = events.map((e) => e.id).join(',');
+    const [updates, inbox] = await Promise.all([
+      ids
+        ? client.select<SosUpdate>(
+            'sos_event_updates',
+            `sos_event_id=in.(${ids})&order=created_at.asc`,
+          )
+        : Promise.resolve([]),
+      client.select<InboxItem>(
+        'notification_outbox',
+        'select=id,sos_event_id,reason,status,created_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=20',
+      ),
+    ]);
+    return { events, updates, inbox };
+  }, [client, ws]);
+  const { data, error, refresh } = usePolling(load, 2000);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<InboxItem | null>(null);
+  const seen = useRef<Set<string> | null>(null);
+
+  // Aviso dentro de la app abierta cuando el proveedor simulado procesa un aviso nuevo para mí.
+  useEffect(() => {
+    if (!data) return;
+    const processed = data.inbox.filter((i) => i.status === 'processed');
+    if (seen.current === null) {
+      seen.current = new Set(processed.map((i) => i.id));
+      return;
+    }
+    const fresh = processed.find((i) => !seen.current?.has(i.id));
+    processed.forEach((i) => seen.current?.add(i.id));
+    if (fresh) {
+      setToast(fresh);
+      const t = setTimeout(() => setToast(null), 8000);
+      return () => clearTimeout(t);
+    }
+  }, [data]);
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    }
+    await refresh();
+  };
+
+  const me = family.me;
+  const personName = (id: string) =>
+    family.protectedPeople.find((p) => p.id === id)?.display_name ?? 'Persona protegida';
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <View style={styles.header}>
+        <AppText variant="display">Alertas</AppText>
+        <DemoBadge label="SOS DE PRUEBA" />
+      </View>
+      {toast && (
+        <View
+          style={[styles.toast, shadow.floating]}
+          accessibilityLiveRegion="assertive"
+          testID="toast"
+        >
+          <AppText variant="heading" color={colors.surface}>
+            {reasonLabel[toast.reason]}
+          </AppText>
+          <AppText variant="caption" color={colors.surface}>
+            Aviso simulado dentro de la app · proveedor simulado:{' '}
+            {toast.notification_attempts[0]?.result ?? 'pendiente'} (no implica entrega)
+          </AppText>
+        </View>
+      )}
+      <ScrollView contentContainerStyle={styles.list}>
+        {error ? <ErrorText>{errorMessage(error)}</ErrorText> : null}
+        <ErrorText>{actionError}</ErrorText>
+        {data && data.events.length === 0 && (
+          <View style={styles.card}>
+            <AppText variant="bodyRegular" color={colors.textMuted}>
+              No hay alertas. Cuando la persona protegida pulse SOS en su teléfono aparecerá aquí.
+            </AppText>
+          </View>
+        )}
+        {data?.events.map((e) => {
+          const st = statusLabel(e, family.members);
+          const updates = data.updates.filter((u) => u.sos_event_id === e.id);
+          const canResolve =
+            e.status === 'accepted' && (e.accepted_by === me?.user_id || me?.role === 'admin');
+          return (
+            <View
+              key={e.id}
+              style={[styles.card, e.status === 'received' && styles.cardUrgent]}
+              testID={`alert-${e.status}`}
+            >
+              <View style={styles.row}>
+                <AppText variant="title" style={{ flex: 1 }}>
+                  SOS · {personName(e.protected_person_id)}
+                </AppText>
+                <StatusPill tone={st.tone} label={st.text} />
+              </View>
+              <AppText variant="body" color={colors.textMuted}>
+                Ubicación simulada: {simPlaces[e.sim_location_code]} ({e.sim_location_code}) ·
+                Pulsaciones: {e.press_count} · Recibida a las {timeOf(e.received_at)}
+              </AppText>
+              <View style={styles.timeline}>
+                {updates.map((u) => (
+                  <View key={u.id} style={styles.row}>
+                    <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
+                      {timeOf(u.created_at)}
+                    </AppText>
+                    <AppText
+                      variant="caption"
+                      color={u.event_type.startsWith('escalated') ? colors.sosText : colors.text}
+                      style={{ flex: 1 }}
+                    >
+                      {updateLabel(u, family.members)}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+              {e.status === 'received' && (
+                <Button
+                  label="Aceptar: yo me encargo"
+                  kind="urgent"
+                  testID="accept"
+                  onPress={() => void act(() => client.rpc('accept_sos', { p_alert_id: e.id }))}
+                />
+              )}
+              {canResolve && (
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label="Atendida"
+                      kind="ok"
+                      testID="resolve"
+                      onPress={() =>
+                        void act(() =>
+                          client.rpc('resolve_sos', { p_alert_id: e.id, p_outcome: 'attended' }),
+                        )
+                      }
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label="Falsa alarma"
+                      kind="secondary"
+                      onPress={() =>
+                        void act(() =>
+                          client.rpc('resolve_sos', { p_alert_id: e.id, p_outcome: 'false_alarm' }),
+                        )
+                      }
+                    />
+                  </View>
+                </View>
+              )}
+              {e.status === 'accepted' && !canResolve && (
+                <AppText variant="caption" color={colors.textMuted}>
+                  {nameOf(family.members, e.accepted_by)} se está encargando.
+                </AppText>
+              )}
+            </View>
+          );
+        })}
+        <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
+          Demo local: alertas de prueba (is_drill), ubicación simulada, sin push ni emergencias.
+        </AppText>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.ivory },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.xl,
+    paddingTop: space.lg,
+  },
+  list: { padding: space.lg, gap: space.md },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.sm,
+  },
+  cardUrgent: { borderWidth: 2, borderColor: colors.sos },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  timeline: {
+    gap: 4,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.divider,
+    paddingLeft: space.md,
+    marginVertical: space.xs,
+  },
+  time: { width: 64 },
+  toast: {
+    marginHorizontal: space.lg,
+    marginTop: space.md,
+    backgroundColor: colors.deepBlue,
+    borderRadius: radius.md,
+    padding: space.md,
+    gap: 2,
+  },
+});

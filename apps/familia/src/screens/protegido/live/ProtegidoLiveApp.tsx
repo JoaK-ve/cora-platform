@@ -1,0 +1,409 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
+import { errorMessage, nameOf } from '../../../backend/labels';
+import { readJson, removeKey, writeJson } from '../../../backend/storage';
+import {
+  simPlaces,
+  type Member,
+  type ProtectedPerson,
+  type SimLocation,
+  type SosEvent,
+  type SosUpdate,
+} from '../../../backend/types';
+import { usePolling } from '../../../backend/usePolling';
+import { colors, radius, shadow, space, type } from '../../../theme/tokens';
+import { DemoDialog, type DemoDialogContent } from '../../../ui/DemoDialog';
+import { Button, ErrorText, Field } from '../../../ui/forms';
+import { Icon } from '../../../ui/Icon';
+import { AppText, DemoBadge, Wordmark } from '../../../ui/primitives';
+import { SosButton } from '../../../ui/SosButton';
+
+const PAIRING_KEY = 'cora.demo.pairing';
+const PENDING_KEY = 'cora.demo.pendingSos';
+/** Ubicación SIMULADA fija de la demo (A-04): un código de un plano ficticio, nunca GPS. */
+const SIM_LOCATION: SimLocation = 'SIM-01';
+
+type Pending = { key: string; createdAt: string };
+
+/** CORA Protegido conectado a Supabase local. */
+export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+  const client = useMemo(() => new Client('protegido'), []);
+  const [pairing, setPairing] = useState<Pairing | null>(() =>
+    client.session ? readJson<Pairing>(PAIRING_KEY) : null,
+  );
+
+  const unpair = useCallback(() => {
+    client.setSession(null);
+    removeKey(PAIRING_KEY);
+    removeKey(PENDING_KEY);
+    setPairing(null);
+  }, [client]);
+
+  if (!pairing || !client.session) {
+    return (
+      <PairingScreen
+        onPaired={(p, s) => {
+          client.setSession(s);
+          writeJson(PAIRING_KEY, p);
+          setPairing(p);
+        }}
+        onSwitchProfile={onSwitchProfile}
+      />
+    );
+  }
+  return (
+    <Home client={client} pairing={pairing} onUnpaired={unpair} onSwitchProfile={onSwitchProfile} />
+  );
+}
+
+function PairingScreen({
+  onPaired,
+  onSwitchProfile,
+}: {
+  onPaired: (p: Pairing, s: NonNullable<Client['session']>) => void;
+  onSwitchProfile: () => void;
+}) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <SafeAreaView style={styles.root}>
+      <Header onSwitchProfile={onSwitchProfile} />
+      <View style={[styles.card, shadow.card, { marginTop: space.xxl }]}>
+        <AppText style={type.large.title}>Vincular este teléfono</AppText>
+        <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
+          Escribe el código que te ha dado tu familia. Solo sirve una vez.
+        </AppText>
+        <Field
+          label="Código"
+          value={code}
+          onChangeText={(v) => setCode(v.toUpperCase())}
+          placeholder="XXXX-XXXX"
+          autoCapitalize="characters"
+          large
+          testID="pairing-input"
+        />
+        <Button
+          label="Vincular"
+          disabled={busy || code.replace(/[^0-9A-Z]/g, '').length !== 8}
+          testID="pair"
+          onPress={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              const r = await pairDevice(code.trim(), 'Navegador de demo');
+              onPaired(r.pairing, r.session);
+            } catch (e) {
+              setError(errorMessage(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <ErrorText>{error}</ErrorText>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+type View_ = {
+  event: SosEvent | null;
+  updates: SosUpdate[];
+  members: Member[];
+  me: ProtectedPerson | null;
+};
+
+function Home({
+  client,
+  pairing,
+  onUnpaired,
+  onSwitchProfile,
+}: {
+  client: Client;
+  pairing: Pairing;
+  onUnpaired: () => void;
+  onSwitchProfile: () => void;
+}) {
+  const load = useCallback(async (): Promise<View_> => {
+    const [events, members, people] = await Promise.all([
+      client.select<SosEvent>(
+        'sos_events',
+        `protected_person_id=eq.${pairing.protected_person_id}&order=received_at.desc&limit=1`,
+      ),
+      client.select<Member>('workspace_members', `workspace_id=eq.${pairing.workspace_id}`),
+      client.select<ProtectedPerson>('protected_people', `id=eq.${pairing.protected_person_id}`),
+    ]);
+    const event = events[0] ?? null;
+    const updates = event
+      ? await client.select<SosUpdate>(
+          'sos_event_updates',
+          `sos_event_id=eq.${event.id}&order=created_at.asc`,
+        )
+      : [];
+    return { event, updates, members, me: people[0] ?? null };
+  }, [client, pairing]);
+  const { data, error, refresh } = usePolling(load, 2000);
+  const [pending, setPending] = useState<Pending | null>(() => readJson<Pending>(PENDING_KEY));
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
+  const sending = useRef(false);
+
+  // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
+  useEffect(() => {
+    if (
+      error instanceof ApiError &&
+      (error.status === 401 || error.status === 403 || error.code === 'no_session')
+    )
+      onUnpaired();
+    if (data && !data.me) onUnpaired();
+  }, [error, data, onUnpaired]);
+
+  // Cola de envío: la pulsación se guarda con su clave de idempotencia y se reintenta hasta que el
+  // servidor responde. Reintentar nunca duplica la alerta.
+  const flush = useCallback(async () => {
+    const p = readJson<Pending>(PENDING_KEY);
+    if (!p || sending.current) return;
+    sending.current = true;
+    try {
+      await client.rpc('create_sos', {
+        p_device_id: pairing.device_id,
+        p_idempotency_key: p.key,
+        p_sim_location_code: SIM_LOCATION,
+        p_created_at_device: p.createdAt,
+      });
+      removeKey(PENDING_KEY);
+      setPending(null);
+      setSendError(null);
+      await refresh();
+    } catch (e) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
+        removeKey(PENDING_KEY);
+        setPending(null);
+        setSendError('No se ha podido avisar. Llama directamente a tu familia.');
+      } else {
+        setSendError('Sin conexión. Se reintentará automáticamente.');
+      }
+    } finally {
+      sending.current = false;
+    }
+  }, [client, pairing, refresh]);
+
+  useEffect(() => {
+    void flush();
+    const id = setInterval(() => void flush(), 3000);
+    return () => clearInterval(id);
+  }, [flush]);
+
+  const sendSos = () => {
+    const p: Pending = { key: globalThis.crypto.randomUUID(), createdAt: new Date().toISOString() };
+    writeJson(PENDING_KEY, p);
+    setPending(p);
+    setDialog(null);
+    void flush();
+  };
+
+  const askConfirmation = () =>
+    setDialog({
+      title: '¿Avisar a tu familia?',
+      body: 'Es un SOS de PRUEBA: avisa a tu familia en la demo, nunca a emergencias.',
+      confirmLabel: 'Enviar SOS',
+      tone: 'urgent',
+      onConfirm: sendSos,
+    });
+
+  const event = data?.event ?? null;
+  const active = event && (event.status === 'received' || event.status === 'accepted');
+  const escalated = data?.updates.some((u) => u.event_type === 'escalated_first');
+  const connected = !error;
+
+  let state: { title: string; detail: string; tone: 'urgent' | 'attention' | 'ok' } | null = null;
+  if (pending)
+    state = {
+      title: 'Enviando aviso…',
+      detail: sendError ?? 'Conectando con tu familia',
+      tone: 'attention',
+    };
+  else if (event?.status === 'received')
+    state = escalated
+      ? {
+          title: 'Nadie ha confirmado todavía',
+          detail: 'Hemos vuelto a avisar a tu familia. Si puedes, llámales.',
+          tone: 'urgent',
+        }
+      : {
+          title: 'Aviso enviado a tu familia',
+          detail: 'Esperando a que alguien confirme',
+          tone: 'urgent',
+        };
+  else if (event?.status === 'accepted')
+    state = {
+      title: `${nameOf(data?.members ?? [], event.accepted_by)} está en ello`,
+      detail: 'Tu familia ya sabe que necesitas ayuda',
+      tone: 'attention',
+    };
+  else if (
+    event?.status === 'resolved' &&
+    Date.now() - new Date(event.resolved_at ?? 0).getTime() < 10 * 60_000
+  )
+    state = {
+      title: 'Alerta resuelta',
+      detail: 'Tu familia la ha marcado como atendida',
+      tone: 'ok',
+    };
+  else if (
+    event?.status === 'cancelled' &&
+    Date.now() - new Date(event.cancelled_at ?? 0).getTime() < 10 * 60_000
+  )
+    state = { title: 'Aviso cancelado', detail: 'Has indicado que estás bien', tone: 'ok' };
+
+  const toneBg = { urgent: colors.sosSoft, attention: colors.amberSoft, ok: colors.turquoiseSoft };
+  const toneFg = { urgent: colors.sosText, attention: colors.amberText, ok: colors.turquoiseText };
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <Header onSwitchProfile={onSwitchProfile} />
+      <View style={styles.greeting}>
+        <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
+          Hola,
+        </AppText>
+        <AppText style={type.large.title}>{data?.me?.display_name ?? '…'}</AppText>
+      </View>
+
+      <View style={[styles.card, shadow.card]}>
+        <Line
+          icon="signal"
+          title={connected ? 'Conectado' : 'Sin conexión'}
+          detail={connected ? 'Con el servidor local de la demo' : 'Se reintentará automáticamente'}
+          ok={connected}
+        />
+        <View style={styles.divider} />
+        <Line
+          icon="pin"
+          title="Ubicación simulada"
+          detail={`${simPlaces[SIM_LOCATION]} (${SIM_LOCATION}) · nunca se usa el GPS`}
+          ok
+        />
+      </View>
+
+      {state && (
+        <View
+          style={[styles.state, { backgroundColor: toneBg[state.tone] }]}
+          accessibilityLiveRegion="polite"
+          testID="sos-state"
+        >
+          <AppText style={[type.large.label, { color: toneFg[state.tone] }]}>{state.title}</AppText>
+          <AppText variant="body" color={toneFg[state.tone]}>
+            {state.detail}
+            {event && active && event.press_count > 1 ? ` · ${event.press_count} pulsaciones` : ''}
+          </AppText>
+          {event?.status === 'received' && !pending && (
+            <Button
+              label="Cancelar: estoy bien"
+              kind="secondary"
+              testID="cancel-sos"
+              onPress={async () => {
+                try {
+                  await client.rpc('cancel_sos', { p_alert_id: event.id });
+                } catch (e) {
+                  setSendError(errorMessage(e));
+                }
+                await refresh();
+              }}
+            />
+          )}
+        </View>
+      )}
+
+      <SosButton
+        onComplete={askConfirmation}
+        accessibilityLabel="SOS de prueba. Mantén pulsado tres segundos para avisar a tu familia."
+      />
+      <View style={{ paddingBottom: space.xl }}>
+        <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
+          Demo local · SOS de prueba · sin emergencias reales ni ubicación real
+        </AppText>
+      </View>
+      <DemoDialog content={dialog} onClose={() => setDialog(null)} />
+    </SafeAreaView>
+  );
+}
+
+function Header({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+  return (
+    <View style={styles.header}>
+      <Wordmark size={20} />
+      <View style={{ flex: 1 }} />
+      <DemoBadge label="SOS DE PRUEBA" />
+      <Pressable
+        onPress={onSwitchProfile}
+        style={styles.headerBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Cambiar de experiencia"
+      >
+        <Icon name="swap" size={20} color={colors.textMuted} />
+      </Pressable>
+    </View>
+  );
+}
+
+function Line({
+  icon,
+  title,
+  detail,
+  ok,
+}: {
+  icon: 'signal' | 'pin';
+  title: string;
+  detail: string;
+  ok: boolean;
+}) {
+  return (
+    <View style={styles.line}>
+      <View style={styles.lineIcon}>
+        <Icon name={icon} size={22} color={colors.turquoiseText} strokeWidth={2.4} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText style={[type.large.label, { color: colors.text }]}>{title}</AppText>
+        <AppText variant="body" color={colors.textMuted}>
+          {detail}
+        </AppText>
+      </View>
+      <View style={[styles.dot, { backgroundColor: ok ? colors.turquoise : colors.offline }]} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.ivory, paddingHorizontal: space.xl },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingTop: space.sm,
+    minHeight: 48,
+  },
+  headerBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  greeting: { marginTop: space.lg, gap: 2 },
+  card: {
+    marginTop: space.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+  },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  lineIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.turquoiseSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  divider: { height: 1, backgroundColor: colors.divider },
+  state: { marginTop: space.lg, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+});

@@ -129,10 +129,16 @@ export function toneDot(tone: Tone): string {
 
 /** Aviso permanente de que todo lo que se ve es simulado (AGENTS.md: no presentar datos ficticios
  * como reales). */
-export function DemoBadge({ style }: { style?: StyleProp<ViewStyle> }) {
+export function DemoBadge({
+  style,
+  label = 'DATOS SIMULADOS',
+}: {
+  style?: StyleProp<ViewStyle>;
+  label?: string;
+}) {
   return (
-    <View style={[styles.demo, style]} accessibilityLabel="Datos simulados de demostración">
-      <Text style={[type.overline, { color: colors.amberText }]}>DATOS SIMULADOS</Text>
+    <View style={[styles.demo, style]} accessibilityLabel={label.toLowerCase()}>
+      <Text style={[type.overline, { color: colors.amberText }]}>{label}</Text>
     </View>
   );
 }
