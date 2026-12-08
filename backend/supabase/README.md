@@ -8,8 +8,23 @@ Backend Supabase independiente y exclusivo de CORA (D-007, D-008). **Solo local*
 - `supabase/migrations/20261208100000_sos_core.sql`: familias, miembros, permisos, personas
   protegidas, dispositivos, alertas SOS, pulsaciones, historial y auditoría. RLS y operaciones.
 - `supabase/tests/`: pgTAP. Se ejecutan en CI (job «Base de datos»).
-- Fuera de I1: Auth OTP y emparejamiento (I2), escalado y outbox (I3), Realtime y conexión de
-  apps (I4/I5, bloqueados por A-08), push (I6). Sin teléfonos, sin GPS, sin Firebase.
+
+## I2: OTP de familiares y emparejamiento de CORA Protegido
+
+- `supabase/migrations/20261208110000_auth_pairing.sql`: `create_workspace`, `create_protected_person`,
+  `create_pairing_code`, `revoke_device` (familiares) y `check_pairing_code`, `redeem_pairing_code`
+  (solo `service_role`). Tabla `pairing_codes` (solo hash, sin acceso desde la API).
+- `supabase/functions/pair-device`: canjea el código, crea la cuenta técnica del teléfono en el
+  servidor y devuelve la primera sesión. La contraseña se descarta; el teléfono guarda solo el
+  refresh token (cifrado con Keystore cuando se conecte la app, I5).
+- Auth: OTP de 6 cifras por correo (10 min), sesiones de 15 min con rotación de refresh token,
+  confirmación de correo obligatoria para contraseñas, sin Auth anónima.
+- Revocar un dispositivo: `revoked_at`, cierre de sesiones y cuenta bloqueada. Un token aún
+  vigente no sirve porque cada política y operación comprueba `revoked_at`.
+- `tests-integration/`: OTP real (Mailpit), emparejamiento, refresh y revocación por HTTP.
+
+Fuera de I2: invitaciones de familiares, escalado y outbox (I3), conexión de apps (I4/I5,
+bloqueados por A-08), push (I6). Sin teléfonos, sin GPS, sin Firebase.
 
 ## Uso local
 
@@ -17,9 +32,13 @@ Requiere Docker y Supabase CLI 3.5.0.
 
 ```sh
 cd backend/supabase
-supabase db start      # solo PostgreSQL, aplica migraciones
+supabase start         # DB, API, Auth, Mailpit y Edge Functions
 supabase test db       # pgTAP
 supabase db lint
+cd ../..
+# Integración: exportar API_URL, ANON_KEY, SERVICE_ROLE_KEY y MAILPIT_URL de `supabase status -o env`
+# como SUPABASE_API_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY y MAILPIT_URL.
+pnpm test:backend
 ```
 
 ## Reglas del esquema
