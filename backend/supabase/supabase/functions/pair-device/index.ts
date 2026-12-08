@@ -12,18 +12,32 @@ const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 // La demo web (CORA Protegido en el navegador del portátil) llama desde otro origen local.
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Solo se autorizan los orígenes locales de la demo (Expo web en el puerto 8081); se pueden
+// sustituir con CORA_ALLOWED_ORIGINS (lista separada por comas). «*» nunca se acepta.
+// Las peticiones sin cabecera Origin (app nativa, tests) no dependen de CORS.
+const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:8081', 'http://127.0.0.1:8081'];
+const configuredOrigins = (Deno.env.get('CORA_ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter((o) => o !== '' && o !== '*');
+const ALLOWED_ORIGINS = new Set(
+  configuredOrigins.length > 0 ? configuredOrigins : DEFAULT_ALLOWED_ORIGINS,
+);
+
+function corsFor(origin: string): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  };
+}
 
 type PairRequest = { code: string; platform: 'android' | 'web'; label?: string };
 
 function reply(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...JSON_HEADERS, ...CORS_HEADERS },
+    headers: JSON_HEADERS,
   });
 }
 
@@ -68,7 +82,23 @@ async function deleteUser(userId: string): Promise<void> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+  const origin = req.headers.get('origin');
+  if (origin !== null && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ error: 'origin_not_allowed' }), {
+      status: 403,
+      headers: { ...JSON_HEADERS, Vary: 'Origin' },
+    });
+  }
+  const res = await handle(req);
+  res.headers.set('Vary', 'Origin');
+  if (origin !== null) {
+    for (const [k, v] of Object.entries(corsFor(origin))) res.headers.set(k, v);
+  }
+  return res;
+});
+
+async function handle(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return reply(500, { error: 'server_misconfigured' });
 
@@ -138,4 +168,4 @@ Deno.serve(async (req) => {
       expires_in: session.expires_in,
     },
   });
-});
+}
