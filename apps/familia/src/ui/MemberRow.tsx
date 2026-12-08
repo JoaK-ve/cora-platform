@@ -20,8 +20,12 @@ export function MemberRow({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}
-      accessibilityRole="button"
+      disabled={!onPress}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && onPress && { backgroundColor: colors.surfaceMuted },
+      ]}
+      accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${member.name}, ${member.roleLabel}. ${d.label}. ${d.line}`}
     >
       <View>

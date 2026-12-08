@@ -14,7 +14,7 @@ export function AvisosScreen() {
         <DemoBadge />
       </View>
       <AppText variant="bodyRegular" color={colors.textMuted} style={styles.sub}>
-        Llegadas, salidas, movimientos y alertas SOS del círculo.
+        Avisos de ejemplo: llegadas, salidas, movimientos y SOS. Ninguno es real.
       </AppText>
       <ScrollView contentContainerStyle={styles.list}>
         <View style={styles.card}>

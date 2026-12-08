@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DEMO_NOW, familyCircleName, members } from '../../data/mock';
 import { colors, radius, space, touch } from '../../theme/tokens';
+import { DemoDialog, type DemoDialogContent } from '../../ui/DemoDialog';
 import { Icon } from '../../ui/Icon';
 import { MemberRow } from '../../ui/MemberRow';
 import { AppText, DemoBadge } from '../../ui/primitives';
 
 export function CirculoScreen({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+  const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
@@ -26,9 +29,15 @@ export function CirculoScreen({ onSwitchProfile }: { onSwitchProfile: () => void
           ))}
         </View>
         <Pressable
+          onPress={() =>
+            setDialog({
+              title: 'Invitar a un familiar',
+              body: 'Las invitaciones no están disponibles en la vista previa. No se ha enviado ninguna invitación.',
+            })
+          }
           style={styles.invite}
           accessibilityRole="button"
-          accessibilityLabel="Invitar a un familiar"
+          accessibilityLabel="Invitar a un familiar, no disponible en la vista previa"
         >
           <Icon name="plus" color={colors.turquoiseText} />
           <AppText variant="heading" color={colors.turquoiseText}>
@@ -41,6 +50,7 @@ export function CirculoScreen({ onSwitchProfile }: { onSwitchProfile: () => void
           </AppText>
         </Pressable>
       </ScrollView>
+      <DemoDialog content={dialog} onClose={() => setDialog(null)} />
     </SafeAreaView>
   );
 }

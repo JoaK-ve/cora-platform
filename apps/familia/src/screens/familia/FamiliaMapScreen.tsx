@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alerts, DEMO_NOW, familyCircleName, members, places } from '../../data/mock';
 import { colors, radius, shadow, space, touch } from '../../theme/tokens';
 import { AlertRow } from '../../ui/AlertRow';
+import { DemoDialog, type DemoDialogContent } from '../../ui/DemoDialog';
 import { FamilyMap } from '../../ui/FamilyMap';
 import { Icon } from '../../ui/Icon';
 import { MemberRow } from '../../ui/MemberRow';
@@ -15,6 +17,8 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
   const protectedMember = members.find((m) => m.role === 'protected');
   const others = members.filter((m) => m.role !== 'protected');
   const latest = alerts[0];
+  const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
+  const unavailable = (title: string, body: string) => () => setDialog({ title, body });
 
   return (
     <View style={styles.root}>
@@ -26,6 +30,10 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
           pointerEvents="box-none"
         >
           <Pressable
+            onPress={unavailable(
+              'Cambiar de círculo',
+              'No disponible en la vista previa. Solo existe el círculo de demostración «Familia».',
+            )}
             style={[styles.circlePill, shadow.card]}
             accessibilityRole="button"
             accessibilityLabel={`Círculo ${familyCircleName}. Cambiar de círculo`}
@@ -46,9 +54,10 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
             <Icon name="swap" size={20} />
           </Pressable>
           <Pressable
+            onPress={unavailable('Ajustes', 'Los ajustes no están disponibles en la vista previa.')}
             style={[styles.roundBtn, shadow.card]}
             accessibilityRole="button"
-            accessibilityLabel="Ajustes"
+            accessibilityLabel="Ajustes, no disponible en la vista previa"
           >
             <Icon name="settings" size={20} />
           </Pressable>
@@ -57,9 +66,13 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
 
         <View style={styles.mapActions} pointerEvents="box-none">
           <Pressable
+            onPress={unavailable(
+              'Centrar el mapa',
+              'El mapa es un plano ficticio con posiciones simuladas. No hay ninguna ubicación real que centrar.',
+            )}
             style={[styles.roundBtn, shadow.card]}
             accessibilityRole="button"
-            accessibilityLabel="Centrar el mapa"
+            accessibilityLabel="Centrar el mapa, no disponible en la vista previa"
           >
             <Icon name="locate" size={20} color={colors.turquoiseText} />
           </Pressable>
@@ -72,7 +85,19 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
           contentContainerStyle={styles.sheetContent}
           showsVerticalScrollIndicator={false}
         >
-          {protectedMember && <ProtectedCard memberId={protectedMember.id} />}
+          {protectedMember && (
+            <ProtectedCard
+              memberId={protectedMember.id}
+              onDetail={unavailable(
+                'Ver detalle',
+                'El detalle de la persona protegida llegará en un próximo incremento. No disponible en la vista previa.',
+              )}
+              onCall={unavailable(
+                'Llamar',
+                'La vista previa no realiza llamadas. No se ha marcado ningún número.',
+              )}
+            />
+          )}
 
           {latest && (
             <View style={styles.section}>
@@ -97,11 +122,20 @@ export function FamiliaMapScreen({ onSwitchProfile }: { onSwitchProfile: () => v
           </View>
         </ScrollView>
       </View>
+      <DemoDialog content={dialog} onClose={() => setDialog(null)} />
     </View>
   );
 }
 
-function ProtectedCard({ memberId }: { memberId: string }) {
+function ProtectedCard({
+  memberId,
+  onDetail,
+  onCall,
+}: {
+  memberId: string;
+  onDetail: () => void;
+  onCall: () => void;
+}) {
   const m = members.find((x) => x.id === memberId);
   if (!m) return null;
   const d = describeMember(m, DEMO_NOW);
@@ -123,12 +157,12 @@ function ProtectedCard({ memberId }: { memberId: string }) {
       <View style={styles.statusStrip}>
         <Icon name="shield" size={18} color={colors.turquoiseText} />
         <AppText variant="caption" color={colors.turquoiseText} style={{ flex: 1 }}>
-          Sin alertas SOS activas · App conectada
+          Simulado: sin alertas SOS · app conectada
         </AppText>
       </View>
       <View style={styles.actions}>
-        <Action icon="pin" label="Ver detalle" primary />
-        <Action icon="phone" label="Llamar" />
+        <Action icon="pin" label="Ver detalle" primary onPress={onDetail} />
+        <Action icon="phone" label="Llamar" onPress={onCall} />
       </View>
     </View>
   );
@@ -149,20 +183,23 @@ function Action({
   icon,
   label,
   primary,
+  onPress,
 }: {
   icon: 'pin' | 'phone';
   label: string;
   primary?: boolean;
+  onPress: () => void;
 }) {
   return (
     <Pressable
+      onPress={onPress}
       style={({ pressed }) => [
         styles.action,
         primary ? styles.actionPrimary : styles.actionSecondary,
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={`${label}, no disponible en la vista previa`}
     >
       <Icon name={icon} size={18} color={primary ? colors.surface : colors.deepBlue} />
       <AppText variant="heading" color={primary ? colors.surface : colors.deepBlue}>
