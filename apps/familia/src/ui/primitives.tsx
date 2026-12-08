@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   View,
@@ -8,6 +9,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import logoFull from '../../assets/brand/cora-logo-horizontal.png';
+import logoName from '../../assets/brand/cora-nombre.png';
+import logoSymbol from '../../assets/brand/cora-simbolo.png';
 import { colors, font, radius, space, type } from '../theme/tokens';
 
 type TextProps = {
@@ -32,21 +36,28 @@ export function AppText({
   );
 }
 
-/** Logotipo provisional: solo el nombre en Nunito. El símbolo maestro del mockup aprobado está
- * pendiente de reconstrucción fiel (IDENTITY.md §3) y no se inventa aquí. */
-export function Wordmark({
-  size = 22,
-  color = colors.deepBlue,
-}: {
-  size?: number;
-  color?: string;
-}) {
+/** Logotipo CORA a partir del arte maestro aprobado (símbolo + nombre). `full` incluye el lema. */
+export function Wordmark({ size = 22, full = false }: { size?: number; full?: boolean }) {
+  if (full) {
+    // Proporción del logo horizontal maestro: 2597 × 1031.
+    return (
+      <Image
+        source={logoFull}
+        style={{ width: size * 2.519 * 3, height: size * 3 }}
+        resizeMode="contain"
+        accessibilityRole="header"
+        accessibilityLabel="CORA. Cerca, incluso cuando estás lejos."
+      />
+    );
+  }
   return (
     <View style={styles.wordmark} accessibilityRole="header" accessibilityLabel="CORA">
-      <View style={[styles.dot, { width: size * 0.36, height: size * 0.36 }]} />
-      <Text style={{ fontFamily: font.extrabold, fontSize: size, color, letterSpacing: 1.5 }}>
-        CORA
-      </Text>
+      <Image
+        source={logoSymbol}
+        style={{ width: size * 1.35 * 0.878, height: size * 1.35 }}
+        resizeMode="contain"
+      />
+      <Image source={logoName} style={{ width: size * 3.759, height: size }} resizeMode="contain" />
     </View>
   );
 }
@@ -127,8 +138,7 @@ export function DemoBadge({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 const styles = StyleSheet.create({
-  wordmark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { borderRadius: 999, backgroundColor: colors.turquoise },
+  wordmark: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

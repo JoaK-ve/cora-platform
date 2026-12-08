@@ -1,28 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DEMO_NOW, members } from '../../data/mock';
 import { formatAgo } from '../../domain/presence';
 import { colors, font, radius, shadow, space, touch, type } from '../../theme/tokens';
+import { DemoDialog, type DemoDialogContent } from '../../ui/DemoDialog';
 import { Icon } from '../../ui/Icon';
 import { AppText, Avatar, DemoBadge, Wordmark } from '../../ui/primitives';
 
 /** Tiempo de pulsación para activar el SOS: evita activaciones accidentales sin esconder el botón. */
 const SOS_HOLD_MS = 3000;
-
-type Feedback = 'none' | 'sos-sim' | 'ok-sim';
+const TICK_MS = 50;
 
 /**
  * Inicio de CORA Protegido. Pensado para personas mayores: una sola pantalla, sin menús, SOS
  * siempre visible, texto grande y estados explícitos. Todo es simulado: no se envía nada.
  */
 export function ProtegidoHomeScreen({ onSwitchProfile }: { onSwitchProfile: () => void }) {
-  const [feedback, setFeedback] = useState<Feedback>('none');
+  const [progress, setProgress] = useState(0);
+  const [hint, setHint] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const me = members.find((m) => m.role === 'protected');
   const family = members.filter((m) => m.role !== 'protected');
   const updated =
     me?.location.kind === 'shared' ? formatAgo(me.location.updatedAt, DEMO_NOW) : undefined;
+
+  const stopTimer = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stopTimer, []);
+
+  const showSosResult = () =>
+    setDialog({
+      title: 'SOS simulado',
+      body: 'No se ha enviado ninguna alerta ni ninguna ubicación. En esta vista previa el SOS es solo una demostración.',
+    });
+
+  const askSosConfirmation = () =>
+    setDialog({
+      title: 'Simulación de SOS',
+      body: 'En la app real, ahora se avisaría a tu familia. En esta vista previa no se envía nada. ¿Quieres ver el resultado simulado?',
+      confirmLabel: 'Simular SOS',
+      tone: 'urgent',
+      onConfirm: showSosResult,
+    });
+
+  const onPressIn = () => {
+    stopTimer();
+    setHint(null);
+    const startedAt = Date.now();
+    timer.current = setInterval(() => {
+      const p = Math.min(1, (Date.now() - startedAt) / SOS_HOLD_MS);
+      setProgress(p);
+      if (p >= 1) {
+        stopTimer();
+        setProgress(0);
+        askSosConfirmation();
+      }
+    }, TICK_MS);
+  };
+
+  const onPressOut = () => {
+    if (!timer.current) return;
+    stopTimer();
+    setProgress(0);
+    setHint('Has soltado antes de tiempo. Mantén pulsado 3 segundos.');
+  };
+
+  const secondsLeft = Math.ceil((SOS_HOLD_MS * (1 - progress)) / 1000);
+  const holding = progress > 0;
 
   return (
     <SafeAreaView style={styles.root}>
@@ -44,44 +93,48 @@ export function ProtegidoHomeScreen({ onSwitchProfile }: { onSwitchProfile: () =
         <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
           Buenos días
         </AppText>
-        <AppText style={type.large.title}>Estás conectado con tu familia</AppText>
+        <AppText style={type.large.title}>Así se verá tu estado con la familia</AppText>
       </View>
 
       <View
         style={[styles.statusCard, shadow.card]}
         accessible
-        accessibilityLabel={`Conectado. Ubicación compartida con ${family.length} familiares, actualizada ${updated ?? ''}`}
+        accessibilityLabel={`Estado simulado. Conectado. Ubicación simulada compartida con ${family.length} familiares, ${updated ?? 'sin datos'}`}
       >
-        <StatusLine icon="signal" title="Conectado" detail="La app funciona correctamente" />
+        <StatusLine icon="signal" title="Conectado" detail="Estado simulado de la vista previa" />
         <View style={styles.statusDivider} />
         <StatusLine
           icon="pin"
           title="Ubicación compartida"
-          detail={`Con ${family.length} familiares · ${updated ?? 'sin datos'}`}
+          detail={`Simulada · con ${family.length} familiares · ${updated ?? 'sin datos'}`}
         />
       </View>
 
       <View style={styles.sosArea}>
         <Pressable
-          delayLongPress={SOS_HOLD_MS}
-          onLongPress={() => setFeedback('sos-sim')}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
           accessibilityRole="button"
-          accessibilityLabel="SOS. Mantén pulsado tres segundos para pedir ayuda a tu familia"
-          style={({ pressed }) => [styles.sosOuter, pressed && styles.sosOuterPressed]}
+          accessibilityLabel="SOS de demostración. Mantén pulsado tres segundos. No se envía nada."
+          accessibilityActions={[{ name: 'activate', label: 'Simular SOS' }]}
+          onAccessibilityAction={askSosConfirmation}
+          style={[styles.sosOuter, holding && styles.sosOuterPressed]}
         >
-          {({ pressed }) => (
-            <View style={[styles.sosButton, pressed && { backgroundColor: colors.sosPressed }]}>
-              <Text style={styles.sosText}>SOS</Text>
-              <Text style={styles.sosHint}>Mantén pulsado 3 s</Text>
-            </View>
-          )}
+          <View style={styles.sosButton}>
+            <View
+              style={[styles.sosFill, { height: `${Math.round(progress * 100)}%` }]}
+              pointerEvents="none"
+            />
+            <Text style={styles.sosText}>SOS</Text>
+            <Text style={styles.sosHint}>
+              {holding ? `Sigue pulsando… ${secondsLeft} s` : 'Mantén pulsado 3 s'}
+            </Text>
+          </View>
         </Pressable>
-        {feedback !== 'none' && (
+        {hint && (
           <View style={styles.feedback} accessibilityLiveRegion="polite">
             <AppText variant="caption" color={colors.amberText} style={{ textAlign: 'center' }}>
-              {feedback === 'sos-sim'
-                ? 'Simulación: en esta vista previa no se envía ninguna alerta.'
-                : 'Simulación: «Estoy bien» no se envía en esta vista previa.'}
+              {hint}
             </AppText>
           </View>
         )}
@@ -89,10 +142,15 @@ export function ProtegidoHomeScreen({ onSwitchProfile }: { onSwitchProfile: () =
 
       <View style={styles.bottom}>
         <Pressable
-          onPress={() => setFeedback('ok-sim')}
+          onPress={() =>
+            setDialog({
+              title: '«Estoy bien» simulado',
+              body: 'En esta vista previa no se envía ningún aviso a tu familia.',
+            })
+          }
           style={({ pressed }) => [styles.okButton, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
-          accessibilityLabel="Estoy bien. Avisa a tu familia de que todo va bien"
+          accessibilityLabel="Estoy bien, demostración. No se envía nada"
         >
           <Icon name="check" color={colors.deepBlue} size={26} strokeWidth={2.6} />
           <Text style={styles.okText}>Estoy bien</Text>
@@ -106,10 +164,11 @@ export function ProtegidoHomeScreen({ onSwitchProfile }: { onSwitchProfile: () =
             ))}
           </View>
           <AppText variant="body" color={colors.textMuted} style={{ flex: 1, fontSize: 16 }}>
-            Tu familia puede ver dónde estás
+            Vista previa: tu ubicación real no se comparte
           </AppText>
         </View>
       </View>
+      <DemoDialog content={dialog} onClose={() => setDialog(null)} />
     </SafeAreaView>
   );
 }
@@ -204,12 +263,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sos,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     shadowColor: colors.sos,
     shadowOpacity: 0.35,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
+  sosFill: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#A32626' },
   sosText: {
     fontFamily: font.extrabold,
     fontSize: 56,

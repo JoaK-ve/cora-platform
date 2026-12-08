@@ -86,15 +86,6 @@ export const members: Member[] = [
     placeLabel: 'En Centro de día',
     batteryPct: 41,
   },
-  {
-    id: 'familiar-c',
-    name: 'Familiar C',
-    initials: 'FC',
-    role: 'family',
-    roleLabel: 'Familiar',
-    tint: '#6C7A86',
-    location: { kind: 'paused' },
-  },
 ];
 
 export const alerts: FamilyAlert[] = [

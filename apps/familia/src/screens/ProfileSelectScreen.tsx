@@ -12,10 +12,7 @@ export function ProfileSelectScreen({ onSelect }: { onSelect: (p: Profile) => vo
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.top}>
-        <Wordmark size={30} />
-        <AppText variant="bodyRegular" color={colors.textMuted} style={styles.tagline}>
-          Cerca, incluso cuando estás lejos.
-        </AppText>
+        <Wordmark size={34} full />
       </View>
       <View style={styles.options}>
         <AppText variant="overline" color={colors.textSubtle}>
