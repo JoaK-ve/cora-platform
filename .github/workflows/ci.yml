@@ -78,3 +78,36 @@ jobs:
           REQUIRE_BACKEND=1 SUPABASE_DB_URL="$DB_URL" SUPABASE_API_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" MAILPIT_URL="$MAILPIT_URL" \
           pnpm test:backend
+
+  android-preview:
+    name: APK Android instalable (CORA Familia)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME). setup-android@v3 fallaba
+      # al pedir el paquete obsoleto «tools» al sdkmanager.
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Generar proyecto Android
+        working-directory: apps/familia
+        run: pnpm exec expo prebuild --platform android --non-interactive
+      - name: Compilar APK debug
+        working-directory: apps/familia/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Publicar APK instalable
+        uses: actions/upload-artifact@v4
+        with:
+          name: cora-familia-debug-apk
+          path: apps/familia/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
