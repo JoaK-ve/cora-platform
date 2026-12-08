@@ -1,0 +1,12 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · confirmar el SOS
+---
+- extendedWaitUntil:
+    visible: Enviar SOS
+    timeout: 10000
+- takeScreenshot: 04-protegido-confirmacion
+- tapOn: Enviar SOS
+- extendedWaitUntil:
+    visible: '(Aviso enviado a tu familia|Tu familia ha recibido el aviso)'
+    timeout: 40000
+- takeScreenshot: 05-protegido-enviada

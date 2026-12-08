@@ -1,0 +1,10 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · ve la alerta resuelta
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Alerta resuelta
+    timeout: 30000
+- assertVisible:
+    id: sos-steps-4
+- takeScreenshot: 11-protegido-resuelta

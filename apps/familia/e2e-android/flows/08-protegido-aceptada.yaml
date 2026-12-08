@@ -1,0 +1,10 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · ve que la han aceptado
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Familiar A está en ello
+    timeout: 30000
+- assertVisible:
+    id: sos-steps-3
+- takeScreenshot: 09-protegido-aceptada

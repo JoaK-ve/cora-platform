@@ -2,6 +2,8 @@
  * Cliente mínimo de Supabase con fetch (sin dependencias): Auth (OTP y refresh), PostgREST
  * (lecturas con RLS y funciones `rpc`) y la función `pair-device`. Solo clave pública.
  */
+import { Platform } from 'react-native';
+
 import { backendConfig } from './config';
 import { readJson, removeKey, writeJson } from './storage';
 
@@ -91,7 +93,7 @@ export async function pairDevice(
   label: string,
 ): Promise<{ pairing: Pairing; session: Session }> {
   const res = await request<Pairing & { session: TokenResponse }>('/functions/v1/pair-device', {
-    body: { code, platform: 'web', label },
+    body: { code, platform: Platform.OS === 'android' ? 'android' : 'web', label },
   });
   const { session, ...pairing } = res;
   return { pairing, session: toSession(session) };

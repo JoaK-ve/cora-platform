@@ -1,0 +1,15 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · resuelve
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: resolve
+    timeout: 30000
+- tapOn:
+    id: resolve
+- extendedWaitUntil:
+    visible:
+      id: alert-resolved
+    timeout: 20000
+- takeScreenshot: 10-familia-resuelta

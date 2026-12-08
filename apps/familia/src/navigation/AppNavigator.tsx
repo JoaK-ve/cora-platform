@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { backendEnabled } from '../backend/config';
+import { appVariant, backendEnabled } from '../backend/config';
 import { FamiliaShell } from '../screens/familia/FamiliaShell';
 import { FamiliaLiveApp } from '../screens/familia/live/FamiliaLiveApp';
 import { ProfileSelectScreen } from '../screens/ProfileSelectScreen';
@@ -14,6 +14,13 @@ import { initialRoute, type Route } from './routes';
  * conectada; sin él, la vista previa con datos simulados.
  */
 export function AppNavigator() {
+  // APK Android de una sola experiencia: CORA Protegido o CORA Familia, sin selector.
+  if (appVariant === 'protegido') return <ProtegidoLiveApp />;
+  if (appVariant === 'familia') return <FamiliaLiveApp />;
+  return <ProfileNavigator />;
+}
+
+function ProfileNavigator() {
   const [route, setRoute] = useState<Route>(() =>
     initialRoute(Platform.OS === 'web' ? globalThis.location?.search : undefined),
   );

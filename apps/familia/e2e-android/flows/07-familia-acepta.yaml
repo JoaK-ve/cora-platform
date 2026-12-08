@@ -1,0 +1,15 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · acepta
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: accept
+    timeout: 30000
+- tapOn:
+    id: accept
+- extendedWaitUntil:
+    visible:
+      id: alert-accepted
+    timeout: 20000
+- takeScreenshot: 08-familia-aceptada

@@ -1,0 +1,115 @@
+/* eslint-disable no-console -- script de terminal */
+/* global process, console, setInterval */
+// CORA — Prueba con dos teléfonos Android: arranca Supabase local y conecta cada teléfono por USB.
+//
+// Uso: pnpm android:prueba   (deja la ventana abierta mientras dure la prueba; Ctrl+C para salir)
+//
+// Conexión segura: cada teléfono llega a Supabase por su cable USB con `adb reverse`
+// (127.0.0.1:54321 del teléfono → 127.0.0.1:54321 del portátil). No se usa la Wi-Fi, no se abre
+// ningún puerto nuevo en la red y nada se expone a Internet (decisión A-10). Si un cable se suelta,
+// el túnel se rehace solo al volver a conectarlo.
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { isDefaultLocalAnonKey, supabaseEnv } from './android-comun.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const isWin = process.platform === 'win32';
+const PORT = 'tcp:54321';
+
+function run(cmd, args, opts = {}) {
+  return spawnSync(cmd, args, { cwd: root, shell: isWin, encoding: 'utf8', ...opts });
+}
+
+function adbPath() {
+  const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+  const local =
+    isWin && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Android', 'Sdk') : '';
+  for (const base of [sdk, local]) {
+    if (!base) continue;
+    const p = join(base, 'platform-tools', isWin ? 'adb.exe' : 'adb');
+    if (existsSync(p)) return p;
+  }
+  return 'adb';
+}
+
+console.log('\n[CORA] 1/3 Comprobando Docker…');
+if (run('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
+  console.error('[CORA] Docker no responde. Abre Docker Desktop y repite: pnpm android:prueba');
+  process.exit(1);
+}
+
+console.log('[CORA] 2/3 Arrancando Supabase local…');
+const start = run(
+  'npx',
+  ['--yes', 'supabase@3.5.0', 'start', '--workdir', join(root, 'backend', 'supabase')],
+  { stdio: 'inherit' },
+);
+if (start.status !== 0) {
+  console.error(
+    '[CORA] Supabase no arrancó. Prueba: pnpm demo:parar  y después  pnpm android:prueba',
+  );
+  process.exit(1);
+}
+if (
+  run('node', [join(root, 'scripts', 'supabase-auth-plantillas.mjs')], { stdio: 'inherit' })
+    .status !== 0
+)
+  process.exit(1);
+
+const env = supabaseEnv(root);
+if (env.ANON_KEY && !isDefaultLocalAnonKey(env.ANON_KEY)) {
+  console.log(
+    '[CORA] AVISO: la clave anon de este Supabase no es la de serie. Los APK entregados no podrán\n' +
+      '       conectarse; recompílalos aquí con  pnpm android:apk',
+  );
+}
+
+const adb = adbPath();
+if (run(adb, ['version']).status !== 0) {
+  console.error(
+    '[CORA] No encuentro adb. Instala «Android SDK Platform-Tools» o define ANDROID_HOME.',
+  );
+  process.exit(1);
+}
+
+console.log(`
+[CORA] 3/3 Conectando teléfonos por USB (túnel adb reverse al puerto 54321).
+   Correos con los códigos de acceso (en el portátil): ${env.MAILPIT_URL ?? 'http://127.0.0.1:54324'}
+   Deja esta ventana abierta. Ctrl+C para terminar (Supabase sigue en marcha: pnpm demo:parar).
+`);
+
+const conectados = new Set();
+function vigilar() {
+  const r = run(adb, ['devices']);
+  const ahora = new Set(
+    (r.stdout ?? '')
+      .split(/\r?\n/)
+      .slice(1)
+      .map((l) => l.trim().split(/\s+/))
+      .filter(([serial, estado]) => serial && estado === 'device')
+      .map(([serial]) => serial),
+  );
+  for (const serial of ahora) {
+    const lista = run(adb, ['-s', serial, 'reverse', '--list']).stdout ?? '';
+    if (lista.includes(`${PORT} ${PORT}`) && conectados.has(serial)) continue;
+    const ok = run(adb, ['-s', serial, 'reverse', PORT, PORT]).status === 0;
+    if (ok && !conectados.has(serial))
+      console.log(`[CORA] Teléfono ${serial} conectado al backend.`);
+    if (ok) conectados.add(serial);
+    else
+      console.log(`[CORA] No pude crear el túnel en ${serial}. ¿Has aceptado la depuración USB?`);
+  }
+  for (const serial of [...conectados]) {
+    if (!ahora.has(serial)) {
+      conectados.delete(serial);
+      console.log(
+        `[CORA] Teléfono ${serial} desconectado. Al volver a enchufarlo se reconecta solo.`,
+      );
+    }
+  }
+}
+vigilar();
+setInterval(vigilar, 3000);

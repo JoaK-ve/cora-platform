@@ -1,0 +1,20 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · pedir código OTP
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: email
+    timeout: 30000
+- tapOn:
+    id: email
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible:
+      id: otp
+    timeout: 20000
+- takeScreenshot: 01-familia-otp

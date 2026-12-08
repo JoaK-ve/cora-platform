@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { Client } from '../../../backend/api';
+import { ApiError, type Client } from '../../../backend/api';
 import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
 import { simPlaces, type InboxItem, type SosEvent, type SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
@@ -62,6 +62,27 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
       return () => clearTimeout(t);
     }
   }, [data]);
+
+  // Acuse «recibida»: al mostrarse una alerta abierta, se registra que este familiar la ha visto
+  // (una vez por alerta). CORA Protegido lo muestra como «Recibida por tu familia».
+  const acked = useRef(new Set<string>());
+  useEffect(() => {
+    const uid = family.me?.user_id;
+    if (!data || !uid) return;
+    for (const e of data.events) {
+      if (e.status !== 'received' && e.status !== 'accepted') continue;
+      if (acked.current.has(e.id)) continue;
+      const already = data.updates.some(
+        (u) => u.sos_event_id === e.id && u.event_type === 'seen' && u.actor_user_id === uid,
+      );
+      acked.current.add(e.id);
+      if (!already)
+        client.rpc('mark_sos_seen', { p_alert_id: e.id }).catch((err: unknown) => {
+          // Sin conexión: se reintenta en la próxima consulta. Otros errores no se reintentan.
+          if (err instanceof ApiError && err.status === 0) acked.current.delete(e.id);
+        });
+    }
+  }, [data, client, family.me?.user_id]);
 
   const act = async (fn: () => Promise<unknown>) => {
     setActionError(null);

@@ -1,0 +1,8 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · al reabrir con conexión, la cola se envía
+---
+- launchApp
+- extendedWaitUntil:
+    visible: '(Aviso enviado a tu familia|Tu familia ha recibido el aviso)'
+    timeout: 40000
+- takeScreenshot: 13-protegido-cola-enviada

@@ -31,7 +31,8 @@ export type SosUpdate = {
     | 'resolved'
     | 'cancelled'
     | 'escalated_first'
-    | 'escalated_admin';
+    | 'escalated_admin'
+    | 'seen';
   created_at: string;
 };
 
