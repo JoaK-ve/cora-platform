@@ -2,7 +2,7 @@
 -- Datos ficticios. La concurrencia real entre sesiones se prueba en tests-integration.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(36);
 
 -- Familia: A admin (receive_sos), B cuidador (receive_sos), C cuidador sin permiso.
 -- Dos personas protegidas (P1, P2) con un teléfono cada una (D1, D2).
@@ -114,6 +114,7 @@ reset role;
 
 -- Configurable desde private.settings.
 update private.settings set value = 30 where key = 'escalation_first_seconds';
+select pg_temp.clock(0);
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-0000000000d2');
 insert into v select 'e2', (public.create_sos('40000000-0000-0000-0000-000000000002',
@@ -192,6 +193,26 @@ select is(
   (select a.result::text from public.notification_attempts a join public.notification_outbox o on o.id = a.outbox_id
    where o.sos_event_id = pg_temp.v('e1') and o.reason = 'escalation_admin'),
   'simulated_accepted', 'El aviso válido queda como aceptado por el proveedor simulado (no entregado)');
+-- ------------------------------------------------------------------ create_sos usa el mismo reloj
+insert into auth.users (id, email, aud, role, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-0000000000d3', 'device-3@devices.cora.invalid', 'authenticated', 'authenticated', '{"cora_kind":"device"}');
+insert into public.protected_people (id, workspace_id, display_name) values
+  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', 'Persona protegida 3');
+insert into public.devices (id, workspace_id, protected_person_id, user_id, platform) values
+  ('40000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000d3', 'android');
+select pg_temp.clock(1000);
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000d3');
+insert into v select 'e5', (public.create_sos('40000000-0000-0000-0000-000000000003',
+  '50000000-0000-0000-0000-000000000006', 'SIM-04', now()) ->> 'alert_id')::uuid;
+reset role;
+select is((select escalation_first_at from public.sos_events where id = pg_temp.v('e5')),
+  private.now() + interval '120 seconds', 'create_sos fija el primer escalado con private.now()');
+select pg_temp.clock(1119);
+select is(private.process_escalations(), 0, 'Con el reloj adelantado, a los 119 s de crearla no escala');
+select pg_temp.clock(1120);
+select is(private.process_escalations(), 1, 'Con el reloj adelantado, a los 120 s de crearla escala');
+
 select throws_ok($$ update public.notification_attempts set result = 'simulated_accepted' $$,
   '42501', 'append_only', 'El historial de intentos no se puede modificar');
 
