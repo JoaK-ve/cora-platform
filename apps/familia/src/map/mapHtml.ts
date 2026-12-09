@@ -59,9 +59,13 @@ export const MAP_HTML = `<!doctype html>
       L.marker([p.lat, p.lon], { icon: icon }).bindTooltip(p.name + ' · ' + p.ago, { direction: 'top', offset: [0, -22] }).addTo(layer);
       pts.push([p.lat, p.lon]);
     });
-    var f = d.people.find(function (p) { return p.id === d.focus; });
-    if (f && (d.focus !== lastFocus || !fitted)) { map.setView([f.lat, f.lon], 16); fitted = true; }
-    else if (!fitted && pts.length) { map.fitBounds(pts, { padding: [60, 60], maxZoom: 16 }); fitted = true; }
+    // Encuadre: la persona seleccionada y su recorrido, dejando sitio a la tarjeta inferior.
+    if ((d.focus !== lastFocus || !fitted) && pts.length) {
+      var f = d.people.find(function (p) { return p.id === d.focus; });
+      var box = (d.trail || []).concat(f ? [[f.lat, f.lon]] : pts);
+      map.fitBounds(box, { paddingTopLeft: [40, 60], paddingBottomRight: [40, 260], maxZoom: 16 });
+      fitted = true;
+    }
     lastFocus = d.focus;
   };
   window.ReactNativeWebView && window.ReactNativeWebView.postMessage('ready');

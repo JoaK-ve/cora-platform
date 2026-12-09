@@ -9,8 +9,13 @@ export type TrackingStatus = {
 
 export const LOCATION_TASK = 'cora-location';
 
+// Solo para capturas de la vista previa web: simula el estado que se ve en Android.
+const mock = process.env.EXPO_PUBLIC_CORA_MOCK_TRACKING === '1';
+
 export async function getTrackingStatus(): Promise<TrackingStatus> {
-  return { permission: 'none', running: false, lastSentAt: null };
+  return mock
+    ? { permission: 'background', running: true, lastSentAt: new Date().toISOString() }
+    : { permission: 'none', running: false, lastSentAt: null };
 }
 export async function startTracking(): Promise<TrackingStatus> {
   return getTrackingStatus();

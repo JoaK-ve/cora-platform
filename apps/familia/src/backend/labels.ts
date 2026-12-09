@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 import { ApiError } from './api';
 import type { Member, SosEvent, SosUpdate } from './types';
 
@@ -30,7 +28,7 @@ export function updateLabel(u: SosUpdate, members: Member[]): string {
   const who = nameOf(members, u.actor_user_id);
   switch (u.event_type) {
     case 'created':
-      return 'SOS de prueba recibido por el servidor';
+      return 'SOS recibido';
     case 'repeated_press':
       return 'Ha vuelto a pulsar SOS';
     case 'rate_limited':
@@ -58,9 +56,7 @@ export function timeOf(iso: string): string {
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0)
-      return Platform.OS === 'web'
-        ? 'Sin conexión con el servidor local. ¿Está arrancado Supabase?'
-        : 'Sin conexión con el servidor de pruebas. Comprueba el cable USB y que el portátil tenga la prueba arrancada.';
+      return 'Sin conexión. Comprueba los datos móviles o el wifi; se reintentará solo.';
     if (e.code === 'invalid_code') return 'El código no es válido, ya se usó o ha caducado.';
     if (/otp|token|expired|invalid/i.test(e.code)) return 'El código no es correcto o ha caducado.';
     if (e.code === 'forbidden') return 'No tienes permiso para esta acción.';

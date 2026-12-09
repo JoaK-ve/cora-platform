@@ -6,7 +6,7 @@ import type { Client } from '../../../backend/api';
 import { errorMessage } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
-import { AppText, DemoBadge, Wordmark } from '../../../ui/primitives';
+import { AppText, Wordmark } from '../../../ui/primitives';
 
 export function CreateFamilyScreen({
   client,
@@ -17,7 +17,7 @@ export function CreateFamilyScreen({
   onDone: () => void;
   onLogout: () => void;
 }) {
-  const [family, setFamily] = useState('Familia de prueba');
+  const [family, setFamily] = useState('Mi familia');
   const [name, setName] = useState('Familiar A');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,6 @@ export function CreateFamilyScreen({
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
         <Wordmark size={20} />
-        <DemoBadge label="DEMO LOCAL" />
       </View>
       <View style={styles.card}>
         <AppText variant="title">Crea tu familia</AppText>

@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, type Client } from '../../../backend/api';
 import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
-import { simPlaces, type InboxItem, type SosEvent, type SosUpdate } from '../../../backend/types';
+import type { InboxItem, SosEvent, SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
+import { describeAge, isStale } from '../../../domain/location';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button, ErrorText } from '../../../ui/forms';
-import { AppText, DemoBadge, StatusPill } from '../../../ui/primitives';
+import { AppText, StatusPill } from '../../../ui/primitives';
+import type { LocationSample } from './MapaLiveScreen';
 import type { FamilyData } from './useFamily';
 
-type Feed = { events: SosEvent[]; updates: SosUpdate[]; inbox: InboxItem[] };
+type Feed = {
+  events: SosEvent[];
+  updates: SosUpdate[];
+  inbox: InboxItem[];
+  locations: LocationSample[];
+};
 
 const reasonLabel: Record<InboxItem['reason'], string> = {
-  sos_created: 'Nueva alerta SOS de prueba',
+  sos_created: 'Nueva alerta SOS',
   escalation_first: 'Reaviso: nadie ha confirmado la alerta (2 min)',
   escalation_admin: 'Aviso al administrador: sin confirmar (5 min)',
 };
@@ -27,7 +34,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
       `workspace_id=eq.${ws}&order=received_at.desc&limit=10`,
     );
     const ids = events.map((e) => e.id).join(',');
-    const [updates, inbox] = await Promise.all([
+    const [updates, inbox, locations] = await Promise.all([
       ids
         ? client.select<SosUpdate>(
             'sos_event_updates',
@@ -38,8 +45,9 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         'notification_outbox',
         'select=id,sos_event_id,reason,status,created_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=20',
       ),
+      client.rpc<LocationSample[]>('latest_locations', {}).catch(() => []),
     ]);
-    return { events, updates, inbox };
+    return { events, updates, inbox, locations };
   }, [client, ws]);
   const { data, error, refresh } = usePolling(load, 2000);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -102,7 +110,6 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <AppText variant="display">Alertas</AppText>
-        <DemoBadge label="SOS DE PRUEBA" />
       </View>
       {toast && (
         <View
@@ -114,8 +121,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
             {reasonLabel[toast.reason]}
           </AppText>
           <AppText variant="caption" color={colors.surface}>
-            Aviso simulado dentro de la app · proveedor simulado:{' '}
-            {toast.notification_attempts[0]?.result ?? 'pendiente'} (no implica entrega)
+            Abre la alerta para ver dónde está
           </AppText>
         </View>
       )}
@@ -147,9 +153,13 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                 <StatusPill tone={st.tone} label={st.text} />
               </View>
               <AppText variant="body" color={colors.textMuted}>
-                Ubicación simulada: {simPlaces[e.sim_location_code]} ({e.sim_location_code}) ·
-                Pulsaciones: {e.press_count} · Recibida a las {timeOf(e.received_at)}
+                Recibida a las {timeOf(e.received_at)}
+                {e.press_count > 1 ? ` · ${e.press_count} pulsaciones` : ''}
               </AppText>
+              <LocationLine
+                loc={data.locations.find((l) => l.protected_person_id === e.protected_person_id)}
+                active={e.status === 'received' || e.status === 'accepted'}
+              />
               <View style={styles.timeline}>
                 {updates.map((u) => (
                   <View key={u.id} style={styles.row}>
@@ -210,10 +220,41 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
           );
         })}
         <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
-          Demo local: alertas de prueba (is_drill), ubicación simulada, sin push ni emergencias.
+          CORA avisa a la familia; no avisa al 112.
         </AppText>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Dónde está la persona protegida (última posición conocida) y cómo llegar. */
+function LocationLine({ loc, active }: { loc: LocationSample | undefined; active: boolean }) {
+  if (!loc)
+    return (
+      <AppText variant="body" color={colors.textMuted}>
+        Ubicación: todavía no disponible
+      </AppText>
+    );
+  const stale = isStale(loc.recorded_at);
+  return (
+    <View style={{ gap: space.sm }}>
+      <AppText variant="body" color={stale ? colors.amberText : colors.turquoiseText}>
+        {stale ? 'Última posición conocida' : 'Ubicación actual'} · {describeAge(loc.recorded_at)}
+        {loc.accuracy_m ? ` · ±${Math.round(loc.accuracy_m)} m` : ''}
+        {loc.battery_pct != null ? ` · batería ${loc.battery_pct}%` : ''}
+      </AppText>
+      {active && (
+        <Button
+          label="Cómo llegar"
+          kind="secondary"
+          onPress={() =>
+            void Linking.openURL(
+              `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lon}`,
+            )
+          }
+        />
+      )}
+    </View>
   );
 }
 

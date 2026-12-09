@@ -243,6 +243,7 @@ function Home({
       body: 'Avisaremos a tu familia y verán dónde estás. CORA no avisa al 112.',
       confirmLabel: 'Enviar SOS',
       tone: 'urgent',
+      real: true,
       onConfirm: sendSos,
     });
 
@@ -382,8 +383,6 @@ function Home({
 }
 
 function locationLine(t: TrackingStatus | null): { title: string; detail: string; ok: boolean } {
-  if (Platform.OS === 'web')
-    return { title: 'Ubicación', detail: 'Solo en el teléfono Android', ok: false };
   if (!t) return { title: 'Ubicación', detail: 'Comprobando…', ok: false };
   const last = t.lastSentAt
     ? ` · enviada ${new Date(t.lastSentAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`

@@ -6,7 +6,7 @@ import type { Client } from '../../../backend/api';
 import { errorMessage, statusLabel, timeOf } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
-import { AppText, DemoBadge } from '../../../ui/primitives';
+import { AppText } from '../../../ui/primitives';
 import type { FamilyData } from './useFamily';
 
 const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
@@ -45,7 +45,6 @@ export function CirculoLiveScreen({
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
         <AppText variant="display">{family.workspace?.name ?? 'Familia'}</AppText>
-        <DemoBadge label="DEMO LOCAL" />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <ErrorText>{error}</ErrorText>
@@ -146,7 +145,7 @@ export function CirculoLiveScreen({
               AÑADIR PERSONA PROTEGIDA
             </AppText>
             <Field
-              label="Nombre visible (ficticio)"
+              label="Nombre (por ejemplo, Mamá)"
               value={newPerson}
               onChangeText={setNewPerson}
               autoCapitalize="words"
@@ -170,11 +169,7 @@ export function CirculoLiveScreen({
         )}
         <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
         {onSwitchProfile && (
-          <Button
-            label="Cambiar de experiencia (demo)"
-            kind="secondary"
-            onPress={onSwitchProfile}
-          />
+          <Button label="Cambiar de experiencia" kind="secondary" onPress={onSwitchProfile} />
         )}
       </ScrollView>
     </SafeAreaView>

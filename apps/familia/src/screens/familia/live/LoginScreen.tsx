@@ -6,9 +6,9 @@ import { sendOtp, verifyOtp, type Client } from '../../../backend/api';
 import { errorMessage } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
-import { AppText, DemoBadge, Wordmark } from '../../../ui/primitives';
+import { AppText, Wordmark } from '../../../ui/primitives';
 
-/** Acceso de familiares con código de 6 cifras por correo (en local se lee en Mailpit). */
+/** Acceso de familiares con código de 6 cifras por correo. */
 export function LoginScreen({ client, onDone }: { client: Client; onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -32,13 +32,12 @@ export function LoginScreen({ client, onDone }: { client: Client; onDone: () => 
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
         <Wordmark size={20} />
-        <DemoBadge label="DEMO LOCAL" />
       </View>
       <View style={styles.card}>
         <AppText variant="title">CORA Familia</AppText>
         <AppText variant="bodyRegular" color={colors.textMuted}>
           {sent
-            ? `Te hemos enviado un código de 6 cifras a ${email}. En la demo local, ábrelo en Mailpit (http://127.0.0.1:54324).`
+            ? `Te hemos enviado un código de 6 cifras a ${email}. Mira también en spam.`
             : 'Entra con tu correo. No hay contraseñas: recibirás un código de un solo uso.'}
         </AppText>
         {!sent ? (

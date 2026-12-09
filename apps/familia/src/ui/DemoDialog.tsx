@@ -10,6 +10,8 @@ export type DemoDialogContent = {
   /** Si existe, el diálogo muestra «Cancelar» y este botón de confirmación. */
   onConfirm?: () => void;
   tone?: 'neutral' | 'urgent';
+  /** Oculta la etiqueta «datos simulados» (diálogos reales de las apps conectadas). */
+  real?: boolean;
 };
 
 /** Diálogo de la vista previa: explica que una acción no está disponible o es simulada. */
@@ -30,7 +32,7 @@ export function DemoDialog({
             accessibilityViewIsModal
             accessibilityRole="alert"
           >
-            <DemoBadge />
+            {!content.real && <DemoBadge />}
             <AppText variant="title">{content.title}</AppText>
             <AppText variant="bodyRegular" color={colors.textMuted}>
               {content.body}
