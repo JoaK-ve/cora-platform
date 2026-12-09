@@ -1,0 +1,119 @@
+name: Nube (Supabase + APK)
+
+# Despliega el backend en Supabase Cloud y compila los dos APK conectados a la nube.
+# Se lanza a mano (pestaña Actions → «Nube» → Run workflow) o al fusionar en main.
+#
+# Secretos de GitHub necesarios (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN   token personal de supabase.com/dashboard/account/tokens
+#   SUPABASE_PROJECT_REF    identificador del proyecto (lo que va antes de .supabase.co)
+#   SUPABASE_DB_PASSWORD    contraseña de la base de datos del proyecto
+# Opcionales, para que el correo traiga el código de 6 cifras: SMTP_HOST, SMTP_PORT, SMTP_USER,
+# SMTP_PASS, SMTP_SENDER (ver scripts/nube-auth.mjs).
+#
+# Ningún secreto llega a los APK: solo la URL https y la clave pública (anon) del proyecto.
+
+on:
+  workflow_dispatch:
+    inputs:
+      solo_apk:
+        description: 'Solo compilar los APK (sin tocar el backend)'
+        type: boolean
+        default: false
+  push:
+    branches: [main, claude/project-thread-t39wjq]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nube
+  cancel-in-progress: false
+
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+jobs:
+  backend:
+    name: Backend en Supabase Cloud
+    if: ${{ !inputs.solo_apk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar secretos
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF DB_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secreto $v"; exit 1; fi
+          done
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Vincular el proyecto
+        working-directory: backend/supabase
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+      - name: Migraciones de la base de datos
+        working-directory: backend/supabase
+        run: supabase db push --include-all --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+      - name: Edge Functions
+        working-directory: backend/supabase
+        run: supabase functions deploy --use-api --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Ajustes de Auth (OTP por correo, sin acceso anónimo)
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_SENDER: ${{ secrets.SMTP_SENDER }}
+        run: node scripts/nube-auth.mjs
+
+  apk:
+    name: APK Protegido y Familia (nube)
+    needs: backend
+    if: ${{ always() && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Claves del proyecto (anon pública; service_role solo para subir los APK)
+        id: keys
+        run: |
+          json="$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json)"
+          anon="$(echo "$json" | jq -r '.[] | select(.name=="anon") | .api_key')"
+          service="$(echo "$json" | jq -r '.[] | select(.name=="service_role") | .api_key')"
+          if [ -z "$anon" ] || [ "$anon" = null ]; then echo "::error::No encuentro la clave anon"; exit 1; fi
+          echo "::add-mask::$service"
+          echo "anon=$anon" >> "$GITHUB_OUTPUT"
+          echo "service=$service" >> "$GITHUB_OUTPUT"
+      - name: Compilar los dos APK
+        env:
+          CORA_SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
+          CORA_SUPABASE_ANON_KEY: ${{ steps.keys.outputs.anon }}
+        run: node scripts/android-apk.mjs
+      - name: Guardar los APK en GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: cora-android-nube
+          path: apps/familia/dist-android/*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar los APK con enlace de descarga directa
+        env:
+          URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co
+          SERVICE: ${{ steps.keys.outputs.service }}
+        run: node scripts/nube-publicar-apk.mjs

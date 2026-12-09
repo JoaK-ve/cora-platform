@@ -6,9 +6,12 @@
 //       pnpm android:apk protegido  (solo una)
 // Requiere JDK 21 y el Android SDK (ANDROID_HOME). Deja los APK en apps/familia/dist-android/.
 //
-// Backend: la app llama a http://127.0.0.1:54321, que en el teléfono es el extremo del túnel USB
-// `adb reverse` hacia Supabase local en el portátil (ver ANDROID.md). Solo se incluye la clave
-// pública (anon) de Supabase local; nunca service_role.
+// Backend:
+// - Nube (lo normal): CORA_SUPABASE_URL=https://<ref>.supabase.co y CORA_SUPABASE_ANON_KEY. Lo usa
+//   el workflow «Nube» de GitHub Actions; los teléfonos funcionan con cualquier conexión a Internet.
+// - Local (desarrollo): sin CORA_SUPABASE_URL la app llama a http://127.0.0.1:54321, extremo del
+//   túnel USB `adb reverse` hacia Supabase local (ver ANDROID.md).
+// Solo se incluye la clave pública (anon); nunca service_role.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,7 +23,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = join(root, 'apps', 'familia');
 const out = join(app, 'dist-android');
 const isWin = process.platform === 'win32';
-const API_URL = 'http://127.0.0.1:54321';
+const API_URL = process.env.CORA_SUPABASE_URL || 'http://127.0.0.1:54321';
+if (process.env.CORA_SUPABASE_URL && !API_URL.startsWith('https://')) {
+  console.error('[CORA] CORA_SUPABASE_URL debe empezar por https://');
+  process.exit(1);
+}
 
 const pedidas = process.argv.slice(2).filter((a) => a === 'protegido' || a === 'familia');
 const apps = pedidas.length > 0 ? pedidas : ['protegido', 'familia'];
@@ -33,6 +40,10 @@ function run(cmd, args, opts) {
   }
 }
 
+if (process.env.CORA_SUPABASE_URL && !process.env.CORA_SUPABASE_ANON_KEY) {
+  console.error('[CORA] Con CORA_SUPABASE_URL hace falta también CORA_SUPABASE_ANON_KEY.');
+  process.exit(1);
+}
 const key = localAnonKey(root);
 mkdirSync(out, { recursive: true });
 
