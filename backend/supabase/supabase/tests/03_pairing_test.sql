@@ -174,8 +174,9 @@ select is(public.revoke_device(pg_temp.v('dev1')::uuid) ->> 'result', 'already_r
 reset role;
 select is((select count(*)::int from auth.sessions where user_id = '00000000-0000-0000-0000-0000000000d1'), 0,
   'La revocación cierra las sesiones del teléfono');
-select is((select banned_until from auth.users where id = '00000000-0000-0000-0000-0000000000d1'), 'infinity'::timestamptz,
-  'La cuenta del teléfono queda bloqueada');
+select ok((select isfinite(banned_until) and banned_until > now() + interval '99 years'
+  from auth.users where id = '00000000-0000-0000-0000-0000000000d1'),
+  'La cuenta del teléfono queda bloqueada con una fecha finita que GoTrue puede leer');
 
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-0000000000d1');
