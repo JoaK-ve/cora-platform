@@ -29,6 +29,11 @@ if (process.env.CORA_SUPABASE_URL && !API_URL.startsWith('https://')) {
   process.exit(1);
 }
 
+// CORA_BUILD=release: APK optimizado (más pequeño y rápido), firmado con la misma clave debug de
+// la plantilla que los APK anteriores, así se instala encima sin desinstalar. Solo para pruebas
+// propias, no para la tienda.
+const release = process.env.CORA_BUILD === 'release';
+
 const pedidas = process.argv.slice(2).filter((a) => a === 'protegido' || a === 'familia');
 const apps = pedidas.length > 0 ? pedidas : ['protegido', 'familia'];
 
@@ -56,20 +61,25 @@ for (const name of apps) {
     EXPO_PUBLIC_SUPABASE_URL: API_URL,
     EXPO_PUBLIC_SUPABASE_KEY: key,
     EXPO_OFFLINE: '1',
-    NODE_ENV: 'development',
+    NODE_ENV: release ? 'production' : 'development',
   };
   // Las dos apps comparten apps/familia/android: se regenera limpio para cada una.
   run('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'android', '--clean', '--no-install'], {
     cwd: app,
     env,
   });
-  run(isWin ? 'gradlew.bat' : './gradlew', ['assembleDebug', '--no-daemon'], {
-    cwd: join(app, 'android'),
-    env,
-  });
-  const apk = join(out, `CORA-${name === 'protegido' ? 'Protegido' : 'Familia'}-debug.apk`);
+  run(
+    isWin ? 'gradlew.bat' : './gradlew',
+    [release ? 'assembleRelease' : 'assembleDebug', '--no-daemon'],
+    {
+      cwd: join(app, 'android'),
+      env,
+    },
+  );
+  const variant = release ? 'release' : 'debug';
+  const apk = join(out, `CORA-${name === 'protegido' ? 'Protegido' : 'Familia'}-${variant}.apk`);
   copyFileSync(
-    join(app, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'),
+    join(app, 'android', 'app', 'build', 'outputs', 'apk', variant, `app-${variant}.apk`),
     apk,
   );
   console.log(`[CORA] Listo: ${apk}`);

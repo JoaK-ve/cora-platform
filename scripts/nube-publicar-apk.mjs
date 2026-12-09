@@ -31,7 +31,7 @@ if (!created.ok && created.status !== 409 && created.status !== 400) {
 
 const lines = ['## Descarga los APK de CORA', ''];
 for (const file of readdirSync(dir).filter((f) => f.endsWith('.apk'))) {
-  const name = file.replace('-debug', '');
+  const name = file.replace(/-(debug|release)/, '');
   const res = await fetch(`${base}/storage/v1/object/${BUCKET}/${name}`, {
     method: 'POST',
     headers: {
