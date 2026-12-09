@@ -9,6 +9,8 @@ type Native = {
   dismiss(alertId: string): void;
   canFullScreen(): boolean;
   openFullScreenSettings(): void;
+  ignoresBatteryOptimizations(): boolean;
+  requestIgnoreBatteryOptimizations(): void;
 };
 
 const native = requireOptionalNativeModule<Native>('CoraAlarm');
@@ -19,4 +21,6 @@ export const CoraAlarm = {
   dismiss: (alertId: string) => native?.dismiss(alertId),
   canFullScreen: () => native?.canFullScreen() ?? true,
   openFullScreenSettings: () => native?.openFullScreenSettings(),
+  ignoresBatteryOptimizations: () => native?.ignoresBatteryOptimizations() ?? true,
+  requestIgnoreBatteryOptimizations: () => native?.requestIgnoreBatteryOptimizations(),
 };
