@@ -7,3 +7,4 @@ coverage/
 apps/familia/dist
 **/build
 .expo
+apps/familia/src/map/leaflet.generated.ts

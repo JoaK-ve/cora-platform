@@ -1,6 +1,9 @@
+import { LEAFLET_CSS, LEAFLET_JS } from './leaflet.generated';
+
 /**
- * Página del mapa (Leaflet + teselas de CARTO/OpenStreetMap, sin clave de API). Se carga en un
- * WebView y recibe los datos con `window.coraUpdate(datos)`.
+ * Página del mapa: Leaflet incluido en la app (sin CDN) y teselas de OpenStreetMap, sin clave de
+ * API (CARTO empezó a exigirla). Se carga en un WebView y recibe los datos con
+ * `window.coraUpdate(datos)`. Avisa a la app con postMessage: 'ready', 'error:…' o 'tiles-error'.
  */
 export type MapPerson = {
   id: string;
@@ -24,8 +27,12 @@ export type MapData = {
 export const MAP_HTML = `<!doctype html>
 <html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>${LEAFLET_CSS}</style>
+<script>
+  window.onerror = function (m) { post('error:' + m); };
+  function post(m) { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(m); }
+</script>
+<script>${LEAFLET_JS}</script>
 <style>
   html,body,#m{height:100%;margin:0;background:#F5F2EA;font-family:sans-serif}
   .pin{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;
@@ -38,10 +45,11 @@ export const MAP_HTML = `<!doctype html>
 <body><div id="m"></div>
 <script>
   var map = L.map('m', { zoomControl: false, attributionControl: true }).setView([40.4168, -3.7038], 5);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap &copy; CARTO'
-  }).addTo(map);
+  var tileErrors = 0;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).on('tileerror', function () { if (++tileErrors === 3) post('tiles-error'); }).addTo(map);
   var layer = L.layerGroup().addTo(map);
   var fitted = false, lastFocus = null;
   window.coraUpdate = function (d) {
@@ -68,5 +76,5 @@ export const MAP_HTML = `<!doctype html>
     }
     lastFocus = d.focus;
   };
-  window.ReactNativeWebView && window.ReactNativeWebView.postMessage('ready');
+  post('ready');
 </script></body></html>`;

@@ -15,7 +15,7 @@ CORA Protegido (teléfono de la persona protegida)
 CORA Familia (teléfonos de la familia)
   ├─ OTP por correo (SMTP propio) ► Supabase Auth
   ├─ Alertas: lee sos_events cada 2 s y acepta/resuelve con RPC
-  └─ Mapa: rpc latest_locations + location_samples (24 h), Leaflet + teselas CARTO/OSM
+  └─ Mapa: rpc latest_locations + location_samples (24 h), Leaflet incluido en la app + teselas de OpenStreetMap
 ```
 
 - Las apps solo llevan la URL y la clave pública `anon`. Las escrituras pasan por funciones SECURITY DEFINER; las tablas se leen con RLS.
