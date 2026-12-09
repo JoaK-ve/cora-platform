@@ -9,6 +9,7 @@
     "backgroundColor": "#F5F2EA",
     "android": {
       "package": "digital.joak.cora.familia.preview",
+      "versionCode": 100,
       "allowBackup": false,
       "permissions": [],
       "blockedPermissions": [

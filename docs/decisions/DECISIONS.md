@@ -121,6 +121,12 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | C-013 | «Notificación persistente» presentada como garantizada | Documentado que Android y el usuario pueden afectar a su visibilidad y que la interfaz debe mostrar el estado real del servicio | Corregida |
 | C-014 | Nombres personales reales de participantes en `FAMILY_PERMISSIONS.md` | Sustituidos por identificadores funcionales, sin tabla de correspondencia | Corregida en los documentos actuales; el historial Git conserva el texto anterior |
 
+## Versiones (V-001)
+
+| ID | Propuesta | Estado | Motivo |
+|---|---|---|---|
+| V-001 | SemVer con 0.1.0 como versión inicial, una sola versión para todo el repositorio y `versionCode` Android = MAJOR·10000 + MINOR·100 + PATCH. Política en `docs/release/VERSIONING.md`; cambios en `CHANGELOG.md` | Propuesta; pendiente CTO | Pedido del propietario (2026-12-09): llevar número de versión desde 0.1.0 |
+
 ## Historial de cambios de documentación oficial
 
 | Fecha | Documento | Cambio | Motivo |
