@@ -131,6 +131,8 @@ jobs:
           fi
       - name: Compilar los dos APK
         env:
+          # Solo arm64 (todos los Android actuales): APK de ~30 MB, por debajo del límite de Storage.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
           CORA_SUPABASE_URL: https://${{ env.SUPABASE_PROJECT_REF }}.supabase.co
           CORA_SUPABASE_ANON_KEY: ${{ steps.keys.outputs.anon }}
         run: node scripts/android-apk.mjs
