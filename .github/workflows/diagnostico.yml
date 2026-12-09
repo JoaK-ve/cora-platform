@@ -13,9 +13,9 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'oatankunuqsuvgibqvup' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Avisos (outbox + intentos), sin datos personales
+      - name: Avisos de las últimas 2 h (tiempos servidor y teléfono)
         run: |
-          node scripts/nube-sql.mjs "select o.reason, o.created_at, o.processed_at, round(extract(epoch from o.processed_at - o.created_at)::numeric,1) as segundos, a.result, a.detail, e.status as alerta, e.received_at from public.notification_outbox o left join public.notification_attempts a on a.outbox_id = o.id join public.sos_events e on e.id = o.sos_event_id order by o.created_at"
+          node scripts/nube-sql.mjs "select o.reason, to_char(o.created_at,'HH24:MI:SS') creado, round(extract(epoch from o.processed_at - o.created_at)::numeric,1) seg_a_fcm, round(extract(epoch from o.delivered_at - o.created_at)::numeric,1) seg_al_movil, a.result, a.detail from public.notification_outbox o left join public.notification_attempts a on a.outbox_id = o.id where o.created_at > now() - interval '2 hours' order by o.created_at"
       - name: Pulsaciones SOS
         run: |
           node scripts/nube-sql.mjs "select received_at, rate_limited, sos_event_id is not null as con_alerta from public.sos_presses order by received_at"
