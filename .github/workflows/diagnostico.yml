@@ -1,0 +1,26 @@
+name: Diagnóstico (solo lectura)
+on:
+  push:
+    branches: ['claude/diag-*']
+permissions:
+  contents: read
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'oatankunuqsuvgibqvup' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Avisos (outbox + intentos), sin datos personales
+        run: |
+          node scripts/nube-sql.mjs "select o.reason, o.created_at, o.processed_at, round(extract(epoch from o.processed_at - o.created_at)::numeric,1) as segundos, a.result, a.detail, e.status as alerta, e.received_at from public.notification_outbox o left join public.notification_attempts a on a.outbox_id = o.id join public.sos_events e on e.id = o.sos_event_id order by o.created_at"
+      - name: Pulsaciones SOS
+        run: |
+          node scripts/nube-sql.mjs "select received_at, rate_limited, sos_event_id is not null as con_alerta from public.sos_presses order by received_at"
+      - name: Ajustes, tokens y cron
+        run: |
+          node scripts/nube-sql.mjs "select (select value from private.settings where key='push_mode') push_mode, (select count(*) from public.push_tokens) tokens, (select count(*) from private.config) config"
+          node scripts/nube-sql.mjs "select status, return_message, start_time from cron.job_run_details where status <> 'succeeded' order by start_time desc limit 10"
+          node scripts/nube-sql.mjs "select status_code, left(content::text,120) as content, created from net._http_response order by created desc limit 15"

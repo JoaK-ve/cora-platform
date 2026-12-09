@@ -19,4 +19,4 @@ if (!res.ok) {
   console.error(`[CORA] SQL rechazado (${res.status}): ${await res.text()}`);
   process.exit(1);
 }
-console.log('[CORA] SQL ejecutado.');
+console.log(JSON.stringify(await res.json(), null, 1));
