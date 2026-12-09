@@ -137,6 +137,7 @@ Tomadas por el propietario el 2026-12-09. Sustituyen las decisiones anteriores q
 | D-008 | Vista satélite con Esri World Imagery (sin clave) para el MVP familiar no comercial | Google Maps, Mapbox | Antes de un lanzamiento comercial hace falta licencia o cuenta de desarrollador de Esri (u otro proveedor) |
 | D-009 | Aviso push inmediato por trigger y confirmación de recepción desde CORA Familia | Solo pg_cron cada 10 s; considerar «aceptado por FCM» como entregado | El retraso real estaba entre FCM y el teléfono; la confirmación permite medirlo sin confundir enviado con recibido |
 | D-010 | Widget SOS: un toque abre una cuenta atrás de 5 s con «Cancelar» (elegido por el propietario) | Doble toque sin abrir la app; envío directo con un toque | Fácil para una persona mayor, evita disparos por error y confirma en pantalla que el SOS salió |
+| D-011 | SOS a pantalla completa en CORA Familia con un módulo nativo propio (Kotlin) y una pantalla roja que solo muestra el texto del aviso | Abrir la app completa sobre la pantalla de bloqueo; librerías de terceros | No expone el mapa ni datos sin desbloquear; si falla, queda el aviso push normal |
 
 ## Versiones (V-001)
 

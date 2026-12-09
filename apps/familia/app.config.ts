@@ -78,7 +78,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...base.android,
       package: variant.package,
-      ...(key === 'familia' ? { blockedPermissions: blocked } : {}),
+      ...(key === 'familia'
+        ? { blockedPermissions: blocked }
+        : { blockedPermissions: ['android.permission.USE_FULL_SCREEN_INTENT'] }),
       ...(googleServicesFile ? { googleServicesFile } : {}),
     },
     plugins: [

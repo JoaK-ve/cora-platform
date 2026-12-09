@@ -29,3 +29,38 @@ export function outboxIdFrom(payload: unknown): string | null {
   const content = req?.content as Record<string, unknown> | undefined;
   return pick(content?.data);
 }
+
+export type AlarmData = { alertId: string; title: string; body: string };
+
+function flatData(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const p = payload as Record<string, unknown>;
+  const d = (p.data && typeof p.data === 'object' ? p.data : p) as Record<string, unknown>;
+  if (typeof d.dataString === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(d.dataString);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  }
+  return d;
+}
+
+/**
+ * Datos para la alerta a pantalla completa: solo del mensaje de confirmación (`cora_receipt`) de
+ * un SOS, con identificador válido y textos acotados.
+ */
+export function alarmFrom(payload: unknown): AlarmData | null {
+  const d = flatData(payload);
+  if (!d || d.cora_receipt !== '1') return null;
+  const alertId = typeof d.alert_id === 'string' && UUID.test(d.alert_id) ? d.alert_id : null;
+  if (!alertId) return null;
+  const clip = (v: unknown, fallback: string) =>
+    typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : fallback;
+  return {
+    alertId,
+    title: clip(d.title, '🆘 SOS en CORA'),
+    body: clip(d.body, 'Abre CORA para ver dónde está.'),
+  };
+}

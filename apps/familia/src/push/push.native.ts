@@ -5,9 +5,11 @@
  */
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
+import { AppState } from 'react-native';
 
+import { CoraAlarm } from '../../modules/cora-alarm';
 import { Client } from '../backend/api';
-import { outboxIdFrom } from './receipt';
+import { alarmFrom, outboxIdFrom } from './receipt';
 
 /**
  * Confirmación de entrega: cuando llega un aviso (app abierta, minimizada o cerrada si Android la
@@ -29,7 +31,18 @@ async function confirm(payload: unknown): Promise<void> {
   }
 }
 
+/**
+ * SOS a pantalla completa: con la app en segundo plano o cerrada, el mensaje de confirmación de un
+ * SOS sustituye el aviso normal por uno que abre la pantalla roja (como una llamada entrante).
+ */
+function maybeAlarm(payload: unknown): void {
+  if (process.env.EXPO_PUBLIC_CORA_APP !== 'familia' || AppState.currentState === 'active') return;
+  const a = alarmFrom(payload);
+  if (a) CoraAlarm.show(a.alertId, a.title, a.body);
+}
+
 TaskManager.defineTask<Notifications.NotificationTaskPayload>(RECEIPT_TASK, async ({ data }) => {
+  maybeAlarm(data);
   await confirm(data);
 });
 void Notifications.registerTaskAsync(RECEIPT_TASK).catch(() => undefined);

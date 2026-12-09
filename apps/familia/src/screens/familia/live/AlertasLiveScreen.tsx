@@ -6,6 +6,7 @@ import { ApiError, type Client } from '../../../backend/api';
 import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
 import type { InboxItem, SosEvent, SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
+import { FullScreenBanner } from '../../../push/FullScreenBanner';
 import { describeAge, isStale } from '../../../domain/location';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button, ErrorText } from '../../../ui/forms';
@@ -126,6 +127,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         </View>
       )}
       <ScrollView contentContainerStyle={styles.list}>
+        <FullScreenBanner />
         {error ? <ErrorText>{errorMessage(error)}</ErrorText> : null}
         <ErrorText>{actionError}</ErrorText>
         {data && data.events.length === 0 && (

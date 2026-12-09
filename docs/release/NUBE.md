@@ -52,6 +52,18 @@ el botón grande (mismo límite de 5 pulsaciones en 10 min). Debajo indica si la
 activa y la hora del último SOS. Para ponerlo: mantener pulsado el fondo de la pantalla de inicio →
 Widgets → CORA Protegido → «SOS de CORA».
 
+## SOS a pantalla completa (CORA Familia)
+
+Cuando llega un SOS con CORA Familia en segundo plano o cerrada, el mensaje de datos de
+confirmación (`cora_receipt`) despierta la app y el módulo nativo `modules/cora-alarm` sustituye la
+notificación normal (misma etiqueta) por una con `fullScreenIntent`. Con el móvil bloqueado o la
+pantalla apagada aparece una pantalla roja con el nombre, suena como una alarma (60 s como máximo)
+y ofrece «Ver la alerta» (pide desbloquear) y «Silenciar». Sobre la pantalla de bloqueo solo se ve
+el texto del aviso: el mapa y los datos exigen desbloquear. En Android 14+ el permiso «Notificaciones
+a pantalla completa» se puede retirar; si falta, la pestaña Alertas muestra «Activar». Si la app no
+llega a despertarse, queda el aviso push normal (visible en la pantalla de bloqueo y con prioridad
+máxima).
+
 ## Secretos (GitHub → Settings → Secrets → Actions)
 
 | Secreto | Para qué |
