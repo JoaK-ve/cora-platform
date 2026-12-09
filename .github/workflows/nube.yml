@@ -62,7 +62,7 @@ jobs:
         run: supabase db push --remote --yes --include-all --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
       - name: Edge Functions
         working-directory: backend/supabase
-        run: supabase functions deploy --use-api --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy --use-api --yes --project-ref "$SUPABASE_PROJECT_REF"
       - name: Ajustes de Auth (OTP por correo, sin acceso anónimo)
         env:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -83,7 +83,7 @@ jobs:
           echo "::add-mask::$SECRET"
           B64="$(printf '%s' "$FCM_SERVICE_ACCOUNT" | base64 -w0)"
           echo "::add-mask::$B64"
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+          supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" \
             "CORA_DISPATCH_SECRET=$SECRET" "FCM_SERVICE_ACCOUNT_B64=$B64" >/dev/null
           node scripts/nube-sql.mjs "select private.enable_fcm('https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/push-dispatch', '$SECRET')"
           echo "Avisos push con FCM activados."
