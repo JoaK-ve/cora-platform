@@ -130,6 +130,9 @@ async function send(acc: Account, access: string, item: Item, token: string) {
               sound: 'default',
               tag: item.alert_id,
               default_vibrate_timings: true,
+              // Visible y con prioridad máxima también con la pantalla bloqueada.
+              visibility: 'PUBLIC',
+              notification_priority: 'PRIORITY_MAX',
             },
           },
         },
@@ -138,14 +141,22 @@ async function send(acc: Account, access: string, item: Item, token: string) {
   );
   if (res.ok) {
     // Mensaje solo de datos para que el teléfono confirme la entrega aunque la app esté cerrada
-    // (Android la despierta en segundo plano). Si falla, el aviso visible ya salió.
+    // (Android la despierta en segundo plano) y, si puede, muestre el SOS a pantalla completa.
+    // Si falla, el aviso visible ya salió.
     await fetch(`https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
       body: JSON.stringify({
         message: {
           token,
-          data: { outbox_id: item.outbox_id, cora_receipt: '1' },
+          data: {
+            outbox_id: item.outbox_id,
+            cora_receipt: '1',
+            alert_id: item.alert_id,
+            reason: item.reason,
+            title: text.title,
+            body: text.body,
+          },
           android: { priority: 'high', ttl: '600s' },
         },
       }),
