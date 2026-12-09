@@ -5,6 +5,8 @@
 import { Platform } from 'react-native';
 
 import { backendConfig } from './config';
+import { ApiError } from './errors';
+import { singleFlight } from './singleFlight';
 import { readJson, removeKey, writeJson } from './storage';
 
 export type Session = {
@@ -17,14 +19,7 @@ export type Session = {
 
 export type Role = 'familia' | 'protegido';
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super(code);
-  }
-}
+export { ApiError };
 
 type TokenResponse = { access_token: string; refresh_token: string; expires_in: number };
 
@@ -115,10 +110,10 @@ export class Client {
     else removeKey(this.key);
   }
 
-  private async token(): Promise<string> {
+  /** Renovación única aunque varias consultas la pidan a la vez (refresh token de un solo uso). */
+  private readonly refresh = singleFlight(async (): Promise<string> => {
     const s = this.session;
     if (!s) throw new ApiError(401, 'no_session');
-    if (s.expiresAt - Date.now() > 60_000) return s.accessToken;
     try {
       const t = await request<TokenResponse>('/auth/v1/token?grant_type=refresh_token', {
         body: { refresh_token: s.refreshToken },
@@ -126,9 +121,17 @@ export class Client {
       this.setSession(toSession(t));
       return t.access_token;
     } catch (e) {
-      if (e instanceof ApiError && e.status !== 0) this.setSession(null);
+      // Solo un rechazo del servidor (4xx) invalida la sesión; sin conexión o 5xx se reintenta.
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) this.setSession(null);
       throw e;
     }
+  });
+
+  private async token(): Promise<string> {
+    const s = this.session;
+    if (!s) throw new ApiError(401, 'no_session');
+    if (s.expiresAt - Date.now() > 60_000) return s.accessToken;
+    return this.refresh();
   }
 
   async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiError, type Client } from '../../../backend/api';
+import type { Client } from '../../../backend/api';
+import { isTransientError } from '../../../backend/errors';
 import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
 import { simPlaces, type InboxItem, type SosEvent, type SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
@@ -78,8 +79,9 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
       acked.current.add(e.id);
       if (!already)
         client.rpc('mark_sos_seen', { p_alert_id: e.id }).catch((err: unknown) => {
-          // Sin conexión: se reintenta en la próxima consulta. Otros errores no se reintentan.
-          if (err instanceof ApiError && err.status === 0) acked.current.delete(e.id);
+          // Fallo pasajero (sin conexión, 429, 5xx): se reintenta en la próxima consulta.
+          // Un rechazo definitivo (p. ej. sin permiso receive_sos) no se reintenta.
+          if (isTransientError(err)) acked.current.delete(e.id);
         });
     }
   }, [data, client, family.me?.user_id]);

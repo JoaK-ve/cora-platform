@@ -27,11 +27,16 @@ adb -s <SERIE_FAMILIA>   install -r CORA-Familia-debug.apk
 ## Conectar y probar
 
 ```powershell
-pnpm android:prueba
+pnpm android:prueba <SERIE_PROTEGIDO> <SERIE_FAMILIA>
 ```
 
-Arranca Supabase y conecta cada teléfono enchufado (`Teléfono … conectado al backend`). Deja la
-ventana abierta: si un cable se suelta, se reconecta solo al volver a enchufarlo.
+Arranca Supabase y crea el túnel **solo en esos dos teléfonos** (`Teléfono … conectado al
+backend`); cualquier otro dispositivo enchufado se queda sin acceso. Sin números de serie, el
+script muestra los teléfonos conectados y se detiene. Deja la ventana abierta: si un cable se
+suelta, se reconecta solo al volver a enchufarlo.
+
+Al abrir CORA Protegido verás «Comprobando conexión…» hasta que responde el servidor; después,
+«Conectado» o «Sin conexión».
 
 1. **Familia:** correo ficticio (p. ej. `familiar-a@ejemplo.test`) → «Enviar código». El código
    está en http://127.0.0.1:54324 (en el portátil). Entra → «Crear familia».
@@ -54,6 +59,16 @@ envía al reconectar, sin duplicar la alerta.
 - Solo llevan la clave pública (anon) de Supabase local. RLS y Auth no cambian.
 - Pendiente (R2): Docker publica los puertos de Supabase en todas las interfaces del portátil;
   mantén el cortafuegos de Windows activo y una red de confianza.
+
+## Actualizar desde una prueba anterior
+
+La migración del acuse «Recibida» pasó a `20261208150000_sos_seen.sql` (la `20261208140000` es
+la corrección de `revoke_device` del PR #12). Si tu Supabase local ya tenía datos de una prueba
+anterior, reinícialo una vez (borra los datos de prueba locales):
+
+```powershell
+npx --yes supabase@3.5.0 db reset --workdir backend/supabase
+```
 
 ## Recompilar los APK
 

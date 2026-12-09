@@ -2,7 +2,10 @@
 /* global process, console, setInterval */
 // CORA — Prueba con dos teléfonos Android: arranca Supabase local y conecta cada teléfono por USB.
 //
-// Uso: pnpm android:prueba   (deja la ventana abierta mientras dure la prueba; Ctrl+C para salir)
+// Uso: pnpm android:prueba <SERIE_1> [<SERIE_2>]
+//      (los números de serie salen de `adb devices`; deja la ventana abierta mientras dure la
+//      prueba; Ctrl+C para salir). Solo esos teléfonos reciben el túnel: cualquier otro
+//      dispositivo enchufado al portátil se queda sin acceso al backend.
 //
 // Conexión segura: cada teléfono llega a Supabase por su cable USB con `adb reverse`
 // (127.0.0.1:54321 del teléfono → 127.0.0.1:54321 del portátil). No se usa la Wi-Fi, no se abre
@@ -13,7 +16,12 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isDefaultLocalAnonKey, supabaseEnv } from './android-comun.mjs';
+import {
+  devicesToTunnel,
+  isDefaultLocalAnonKey,
+  parseAdbDevices,
+  supabaseEnv,
+} from './android-comun.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
@@ -33,6 +41,25 @@ function adbPath() {
     if (existsSync(p)) return p;
   }
   return 'adb';
+}
+
+const adb = adbPath();
+if (run(adb, ['version']).status !== 0) {
+  console.error(
+    '[CORA] No encuentro adb. Instala «Android SDK Platform-Tools» o define ANDROID_HOME.',
+  );
+  process.exit(1);
+}
+
+const seleccionados = process.argv.slice(2).filter((a) => a.trim() !== '');
+if (seleccionados.length === 0) {
+  const conectadosAhora = parseAdbDevices(run(adb, ['devices']).stdout);
+  console.error(
+    '[CORA] Indica los números de serie de los teléfonos de la prueba:\n' +
+      '         pnpm android:prueba <SERIE_PROTEGIDO> <SERIE_FAMILIA>\n' +
+      `       Conectados ahora: ${conectadosAhora.length > 0 ? conectadosAhora.join(', ') : 'ninguno'}`,
+  );
+  process.exit(1);
 }
 
 console.log('\n[CORA] 1/3 Comprobando Docker…');
@@ -67,16 +94,9 @@ if (env.ANON_KEY && !isDefaultLocalAnonKey(env.ANON_KEY)) {
   );
 }
 
-const adb = adbPath();
-if (run(adb, ['version']).status !== 0) {
-  console.error(
-    '[CORA] No encuentro adb. Instala «Android SDK Platform-Tools» o define ANDROID_HOME.',
-  );
-  process.exit(1);
-}
-
 console.log(`
-[CORA] 3/3 Conectando teléfonos por USB (túnel adb reverse al puerto 54321).
+[CORA] 3/3 Conectando por USB solo estos teléfonos: ${seleccionados.join(', ')}
+   (túnel adb reverse al puerto 54321).
    Correos con los códigos de acceso (en el portátil): ${env.MAILPIT_URL ?? 'http://127.0.0.1:54324'}
    Deja esta ventana abierta. Ctrl+C para terminar (Supabase sigue en marcha: pnpm demo:parar).
 `);
@@ -84,14 +104,7 @@ console.log(`
 const conectados = new Set();
 function vigilar() {
   const r = run(adb, ['devices']);
-  const ahora = new Set(
-    (r.stdout ?? '')
-      .split(/\r?\n/)
-      .slice(1)
-      .map((l) => l.trim().split(/\s+/))
-      .filter(([serial, estado]) => serial && estado === 'device')
-      .map(([serial]) => serial),
-  );
+  const ahora = new Set(devicesToTunnel(seleccionados, parseAdbDevices(r.stdout)));
   for (const serial of ahora) {
     const lista = run(adb, ['-s', serial, 'reverse', '--list']).stdout ?? '';
     if (lista.includes(`${PORT} ${PORT}`) && conectados.has(serial)) continue;

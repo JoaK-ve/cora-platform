@@ -15,6 +15,7 @@ import {
   type SosUpdate,
 } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
+import { connectionState } from '../../../backend/connection';
 import { colors, radius, shadow, space, type } from '../../../theme/tokens';
 import { DemoDialog, type DemoDialogContent } from '../../../ui/DemoDialog';
 import { Button, ErrorText, Field } from '../../../ui/forms';
@@ -222,7 +223,7 @@ function Home({
   const active = event && (event.status === 'received' || event.status === 'accepted');
   const escalated = data?.updates.some((u) => u.event_type === 'escalated_first');
   const seenByFamily = data?.updates.some((u) => u.event_type === 'seen') ?? false;
-  const connected = !error;
+  const connection = connectionState(data !== null, error);
 
   let state: { title: string; detail: string; tone: 'urgent' | 'attention' | 'ok' } | null = null;
   if (pending)
@@ -280,15 +281,22 @@ function Home({
       <View style={[styles.card, shadow.card]}>
         <Line
           icon="signal"
-          title={connected ? 'Conectado' : 'Sin conexión'}
-          detail={
-            connected
-              ? Platform.OS === 'web'
-                ? 'Con el servidor local de la demo'
-                : 'Con el servidor de pruebas (cable USB)'
-              : 'Se reintentará automáticamente'
+          title={
+            { checking: 'Comprobando conexión…', online: 'Conectado', offline: 'Sin conexión' }[
+              connection
+            ]
           }
-          ok={connected}
+          detail={
+            connection === 'checking'
+              ? 'Consultando el servidor'
+              : connection === 'online'
+                ? Platform.OS === 'web'
+                  ? 'Con el servidor local de la demo'
+                  : 'Con el servidor de pruebas (cable USB)'
+                : 'Se reintentará automáticamente'
+          }
+          ok={connection === 'online' ? true : connection === 'offline' ? false : 'pending'}
+          testID={`connection-${connection}`}
         />
         <View style={styles.divider} />
         <Line
@@ -416,14 +424,16 @@ function Line({
   title,
   detail,
   ok,
+  testID,
 }: {
   icon: 'signal' | 'pin';
   title: string;
   detail: string;
-  ok: boolean;
+  ok: boolean | 'pending';
+  testID?: string;
 }) {
   return (
-    <View style={styles.line}>
+    <View style={styles.line} testID={testID}>
       <View style={styles.lineIcon}>
         <Icon name={icon} size={22} color={colors.turquoiseText} strokeWidth={2.4} />
       </View>
@@ -433,7 +443,15 @@ function Line({
           {detail}
         </AppText>
       </View>
-      <View style={[styles.dot, { backgroundColor: ok ? colors.turquoise : colors.offline }]} />
+      <View
+        style={[
+          styles.dot,
+          {
+            backgroundColor:
+              ok === 'pending' ? colors.amber : ok ? colors.turquoise : colors.offline,
+          },
+        ]}
+      />
     </View>
   );
 }
