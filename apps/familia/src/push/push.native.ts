@@ -4,8 +4,37 @@
  * google-services.json en la compilación, no hay token y la app sigue con la consulta periódica.
  */
 import * as Notifications from 'expo-notifications';
+import * as TaskManager from 'expo-task-manager';
 
-import type { Client } from '../backend/api';
+import { Client } from '../backend/api';
+import { outboxIdFrom } from './receipt';
+
+/**
+ * Confirmación de entrega: cuando llega un aviso (app abierta, minimizada o cerrada si Android la
+ * despierta), el teléfono avisa al servidor con `confirm_push_delivery`. Solo cuenta como
+ * «recibido en el teléfono» lo que el propio teléfono confirma.
+ */
+const RECEIPT_TASK = 'cora-push-receipt';
+const confirmed = new Set<string>();
+
+async function confirm(payload: unknown): Promise<void> {
+  const id = outboxIdFrom(payload);
+  if (!id || confirmed.has(id)) return;
+  confirmed.add(id);
+  try {
+    const client = new Client('familia');
+    if (client.session) await client.rpc('confirm_push_delivery', { p_outbox_id: id });
+  } catch {
+    confirmed.delete(id);
+  }
+}
+
+TaskManager.defineTask<Notifications.NotificationTaskPayload>(RECEIPT_TASK, async ({ data }) => {
+  await confirm(data);
+});
+void Notifications.registerTaskAsync(RECEIPT_TASK).catch(() => undefined);
+Notifications.addNotificationReceivedListener((n) => void confirm({ notification: n }));
+Notifications.addNotificationResponseReceivedListener((r) => void confirm(r));
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({

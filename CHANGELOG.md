@@ -13,6 +13,9 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 - CORA Familia: pestaña Mapa con la posición actual o la última conocida, el recorrido de 24 h, la batería y el botón «Cómo llegar».
 - Avisos push reales (FCM) para el SOS nuevo, el reaviso a los 2 min y el aviso al administrador a los 5 min.
 - APK optimizados (release, arm64) descargables desde un enlace.
+- El aviso push sale en cuanto se crea el SOS, sin esperar al ciclo de 10 s.
+- Confirmación de entrega: la alerta muestra si el aviso llegó al móvil del familiar y cuánto tardó.
+- Mapa: botón Mapa/Satélite (imágenes de Esri World Imagery).
 
 ### Cambiado
 

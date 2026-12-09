@@ -64,6 +64,8 @@ export type InboxItem = {
   reason: 'sos_created' | 'escalation_first' | 'escalation_admin';
   status: 'pending' | 'processed';
   created_at: string;
+  /** El teléfono confirmó que recibió el aviso (null = sin confirmar, no implica que no llegara). */
+  delivered_at: string | null;
   notification_attempts: { result: string; attempted_at: string }[];
 };
 

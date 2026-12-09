@@ -121,7 +121,7 @@ async function send(acc: Account, access: string, item: Item, token: string) {
         message: {
           token,
           notification: text,
-          data: { alert_id: item.alert_id, reason: item.reason },
+          data: { alert_id: item.alert_id, reason: item.reason, outbox_id: item.outbox_id },
           android: {
             priority: 'high',
             ttl: '600s',
@@ -136,7 +136,22 @@ async function send(acc: Account, access: string, item: Item, token: string) {
       }),
     },
   );
-  if (res.ok) return { ok: true, invalid: false, detail: '' };
+  if (res.ok) {
+    // Mensaje solo de datos para que el teléfono confirme la entrega aunque la app esté cerrada
+    // (Android la despierta en segundo plano). Si falla, el aviso visible ya salió.
+    await fetch(`https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
+      body: JSON.stringify({
+        message: {
+          token,
+          data: { outbox_id: item.outbox_id, cora_receipt: '1' },
+          android: { priority: 'high', ttl: '600s' },
+        },
+      }),
+    }).catch(() => undefined);
+    return { ok: true, invalid: false, detail: '' };
+  }
   const body = await res.text();
   const invalid = res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(body);
   return { ok: false, invalid, detail: `fcm ${res.status}` };

@@ -40,16 +40,41 @@ export const MAP_HTML = `<!doctype html>
        box-shadow:0 2px 8px rgba(0,0,0,.3)}
   .pin.stale{background:#8A8F98}
   .pin.sos{background:#D64545;animation:p 1.2s infinite}
+  #mode{position:absolute;top:44px;right:12px;z-index:1000;display:flex;
+        background:#fff;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);overflow:hidden}
+  #mode button{border:0;background:none;padding:10px 16px;font:700 14px sans-serif;color:#142B3A;min-height:44px}
+  #mode button.on{background:#142B3A;color:#fff}
   @keyframes p{0%{box-shadow:0 0 0 0 rgba(214,69,69,.6)}100%{box-shadow:0 0 0 18px rgba(214,69,69,0)}}
 </style></head>
 <body><div id="m"></div>
+<div id="mode"><button id="b-street" onclick="setMode('street')">Mapa</button><button id="b-sat" onclick="setMode('satellite')">Satélite</button></div>
 <script>
   var map = L.map('m', { zoomControl: false, attributionControl: true }).setView([40.4168, -3.7038], 5);
   var tileErrors = 0;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap'
-  }).on('tileerror', function () { if (++tileErrors === 3) post('tiles-error'); }).addTo(map);
+  function onTileError() { if (++tileErrors === 3) post('tiles-error'); }
+  var street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).on('tileerror', onTileError);
+  // Satélite: Esri World Imagery + nombres de calles y lugares encima (sin clave de API).
+  var satellite = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, maxNativeZoom: 18, attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics'
+    }).on('tileerror', onTileError),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, maxNativeZoom: 18
+    })
+  ]);
+  var mode = 'street';
+  try { mode = localStorage.getItem('cora.mapMode') || 'street'; } catch (e) {}
+  function setMode(m) {
+    mode = m;
+    if (m === 'satellite') { map.removeLayer(street); satellite.addTo(map); }
+    else { map.removeLayer(satellite); street.addTo(map); }
+    document.getElementById('b-street').className = m === 'street' ? 'on' : '';
+    document.getElementById('b-sat').className = m === 'satellite' ? 'on' : '';
+    try { localStorage.setItem('cora.mapMode', m); } catch (e) {}
+  }
+  setMode(mode);
   var layer = L.layerGroup().addTo(map);
   var fitted = false, lastFocus = null;
   window.coraUpdate = function (d) {

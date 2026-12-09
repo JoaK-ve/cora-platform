@@ -43,7 +43,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         : Promise.resolve([]),
       client.select<InboxItem>(
         'notification_outbox',
-        'select=id,sos_event_id,reason,status,created_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=20',
+        'select=id,sos_event_id,reason,status,created_at,delivered_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=20',
       ),
       client.rpc<LocationSample[]>('latest_locations', {}).catch(() => []),
     ]);
@@ -175,6 +175,19 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                     </AppText>
                   </View>
                 ))}
+                {data.inbox
+                  .filter((i) => i.sos_event_id === e.id)
+                  .reverse()
+                  .map((i) => (
+                    <View key={i.id} style={styles.row}>
+                      <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
+                        {timeOf(i.delivered_at ?? i.created_at)}
+                      </AppText>
+                      <AppText variant="caption" color={colors.textMuted} style={{ flex: 1 }}>
+                        {pushLabel(i)}
+                      </AppText>
+                    </View>
+                  ))}
               </View>
               {e.status === 'received' && (
                 <Button
@@ -225,6 +238,26 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Estado honesto del aviso push en ESTE teléfono. */
+function pushLabel(i: InboxItem): string {
+  const what = i.reason === 'sos_created' ? 'Aviso' : 'Reaviso';
+  if (i.delivered_at) {
+    const secs = Math.max(
+      0,
+      Math.round((Date.parse(i.delivered_at) - Date.parse(i.created_at)) / 1000),
+    );
+    return `${what} recibido en tu móvil (${secs} s)`;
+  }
+  const result = i.notification_attempts[0]?.result;
+  if (result === 'provider_accepted') return `${what} enviado a tu móvil, sin confirmar`;
+  if (result === 'no_push_token') return `${what}: tu móvil no tiene avisos activados`;
+  if (result === 'provider_failed') return `${what}: Google no pudo enviarlo`;
+  if (result === 'simulated_accepted') return `${what} simulado (entorno local)`;
+  if (result === 'skipped_alert_closed') return `${what} no enviado: la alerta ya estaba atendida`;
+  if (i.status === 'pending') return `${what}: enviando…`;
+  return `${what}: no enviado`;
 }
 
 /** Dónde está la persona protegida (última posición conocida) y cómo llegar. */

@@ -134,6 +134,8 @@ Tomadas por el propietario el 2026-12-09. Sustituyen las decisiones anteriores q
 | D-005 | Avisos push reales con Firebase Cloud Messaging | Proveedor simulado (I3/I6) | `provider_accepted` = FCM lo aceptó, no que se haya entregado ni visto. En local sigue el simulado (`push_mode = 1`) |
 | D-006 | APK descargables desde un enlace público (Storage `descargas`), firmados con la clave debug de la plantilla | Instalación por USB | Solo para los teléfonos de la familia; publicar en tienda requiere una firma propia |
 | D-007 | Correo del código OTP a través de SMTP propio (Gmail con contraseña de aplicación) | Correo de serie de Supabase | Los proyectos gratuitos nuevos no permiten cambiar la plantilla sin SMTP |
+| D-008 | Vista satélite con Esri World Imagery (sin clave) para el MVP familiar no comercial | Google Maps, Mapbox | Antes de un lanzamiento comercial hace falta licencia o cuenta de desarrollador de Esri (u otro proveedor) |
+| D-009 | Aviso push inmediato por trigger y confirmación de recepción desde CORA Familia | Solo pg_cron cada 10 s; considerar «aceptado por FCM» como entregado | El retraso real estaba entre FCM y el teléfono; la confirmación permite medirlo sin confundir enviado con recibido |
 
 ## Versiones (V-001)
 

@@ -1,7 +1,7 @@
 -- Ubicación real (report_locations, RLS, retención) y push (tokens, lote solo service_role). Datos ficticios.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(24);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000006a1', 'loc-a@ejemplo.test', 'authenticated', 'authenticated'),
@@ -86,6 +86,17 @@ select is(public.record_push_results(jsonb_build_array(jsonb_build_object(
   'result', 'provider_accepted', 'invalid_tokens', jsonb_build_array('token-ficticio-familiar-a')))), 1, 'resultado registrado');
 reset role;
 select is((select count(*)::int from public.push_tokens), 0, 'un token inválido se borra');
+
+-- Confirmación de entrega: solo el destinatario, una vez.
+select ok(exists (select 1 from pg_trigger where tgname = 'notification_outbox_kick_push'), 'el outbox despierta el envío al insertar');
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000006a2');
+select throws_ok(format('select public.confirm_push_delivery(%L)', (select id from public.notification_outbox where sos_event_id = (select id from ids where name = 'alert'))),
+  'P0002', null, 'otro usuario no confirma avisos ajenos');
+select pg_temp.login('00000000-0000-0000-0000-0000000006a1');
+select is((public.confirm_push_delivery((select id from public.notification_outbox where sos_event_id = (select id from ids where name = 'alert'))) ->> 'recorded')::boolean, true, 'el destinatario confirma la entrega');
+select is((public.confirm_push_delivery((select id from public.notification_outbox where sos_event_id = (select id from ids where name = 'alert'))) ->> 'recorded')::boolean, false, 'la segunda confirmación no cambia nada');
+select isnt((select delivered_at from public.notification_outbox where sos_event_id = (select id from ids where name = 'alert')), null, 'delivered_at registrado');
 
 select * from finish();
 rollback;

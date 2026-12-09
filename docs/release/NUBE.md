@@ -9,17 +9,21 @@ cualquier conexión. Sin portátil, sin USB.
 CORA Protegido (teléfono de la persona protegida)
   ├─ SOS ─────────────► rpc create_sos ──┐
   └─ GPS (2.º plano) ─► rpc report_locations ──► Supabase Cloud (Postgres + RLS)
-                                                   ├─ pg_cron cada 10 s: escalado 2/5 min
+                                                   ├─ al crear un aviso (trigger) y cada 10 s (pg_cron): escalado 2/5 min
                                                    │    └─ pg_net ► Edge Function push-dispatch ► FCM ► CORA Familia
+                                                   │         └─ CORA Familia confirma la recepción: rpc confirm_push_delivery
                                                    └─ Edge Function pair-device (vinculación)
 CORA Familia (teléfonos de la familia)
   ├─ OTP por correo (SMTP propio) ► Supabase Auth
   ├─ Alertas: lee sos_events cada 2 s y acepta/resuelve con RPC
-  └─ Mapa: rpc latest_locations + location_samples (24 h), Leaflet incluido en la app + teselas de OpenStreetMap
+  └─ Mapa: rpc latest_locations + location_samples (24 h), Leaflet incluido en la app + teselas de OpenStreetMap o satélite (Esri)
 ```
 
 - Las apps solo llevan la URL y la clave pública `anon`. Las escrituras pasan por funciones SECURITY DEFINER; las tablas se leen con RLS.
 - La ubicación se toma cada ~3 min o cada 50 m, y al pulsar SOS se manda una posición precisa. Sin conexión se guardan las 25 más recientes.
+- El aviso push sale en el momento en que se crea el SOS (trigger sobre `notification_outbox`); pg_cron queda como red de seguridad cada 10 s.
+- «Enviado a tu móvil» (FCM lo aceptó) no es lo mismo que «recibido». CORA Familia confirma la recepción con `confirm_push_delivery` y la alerta muestra «Aviso recibido en tu móvil (N s)». Sin confirmación se muestra «enviado, sin confirmar».
+- El mapa tiene un botón Mapa/Satélite; la elección se recuerda en el teléfono.
 - Una posición de más de 15 min se muestra como «última posición conocida».
 
 ## Desplegar
