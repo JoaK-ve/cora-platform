@@ -17,7 +17,20 @@ PROT=digital.joak.cora.protegido.preview
 FAM=digital.joak.cora.familia.preview
 
 step() { echo; echo "=== $* ==="; }
-flow() { maestro test --format junit --output "$OUT/$1.xml" --test-output-dir "$OUT" "${@:2}" "flows/$1.yaml"; }
+# Si un paso falla, deja en el registro de la CI lo que había en pantalla y los errores de la app.
+diagnose() {
+  echo "--- Diagnóstico: actividad en primer plano"
+  adb shell dumpsys activity activities | grep -m3 -E "mResumedActivity|topResumedActivity" || true
+  echo "--- Diagnóstico: textos en pantalla"
+  adb shell uiautomator dump /sdcard/diag.xml >/dev/null 2>&1 &&
+    adb exec-out cat /sdcard/diag.xml | grep -o 'text="[^"]\+"' | head -40 || true
+  echo "--- Diagnóstico: errores (logcat)"
+  adb logcat -d -t 400 | grep -E "AndroidRuntime|ReactNative|ReactNativeJS|FATAL|E/unknown" | tail -60 || true
+}
+flow() {
+  maestro test --format junit --output "$OUT/$1.xml" --test-output-dir "$OUT" "${@:2}" "flows/$1.yaml" ||
+    { diagnose; exit 1; }
+}
 shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 
 # Mantiene pulsado el botón SOS 4,5 s. Lo localiza por su testID en la jerarquía que da Maestro

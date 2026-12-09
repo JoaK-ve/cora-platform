@@ -1,12 +1,17 @@
 appId: digital.joak.cora.familia.preview
 name: Familia · pedir código OTP
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: email
-    timeout: 30000
+# Primer arranque en un emulador recién iniciado: si la primera apertura no llega a pintar la
+# pantalla (arranque en frío lento del sistema), se reabre una vez.
+- retry:
+    maxRetries: 1
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible:
+            id: email
+          timeout: 45000
 - tapOn:
     id: email
 - inputText: ${EMAIL}
