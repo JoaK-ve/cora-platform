@@ -8,9 +8,10 @@
 //      dispositivo enchufado al portátil se queda sin acceso al backend.
 //
 // Conexión segura: cada teléfono llega a Supabase por su cable USB con `adb reverse`
-// (127.0.0.1:54321 del teléfono → 127.0.0.1:54321 del portátil). No se usa la Wi-Fi, no se abre
-// ningún puerto nuevo en la red y nada se expone a Internet (decisión A-10). Si un cable se suelta,
-// el túnel se rehace solo al volver a conectarlo.
+// (127.0.0.1:54321 del teléfono → 127.0.0.1:54321 del portátil). No se usa la Wi-Fi: Supabase
+// publica sus puertos solo en 127.0.0.1 (red Docker cora_local, R2) y nada se expone a la red
+// local ni a Internet (decisión A-10). Si un cable se suelta, el túnel se rehace solo al volver a
+// conectarlo.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,6 +23,7 @@ import {
   parseAdbDevices,
   supabaseEnv,
 } from './android-comun.mjs';
+import { ErrorSupabaseLocal, arrancarSupabase, asegurarPlantillasOtp } from './supabase-local.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
@@ -68,25 +70,19 @@ if (run('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
   process.exit(1);
 }
 
-console.log('[CORA] 2/3 Arrancando Supabase local…');
-const start = run(
-  'npx',
-  ['--yes', 'supabase@3.5.0', 'start', '--workdir', join(root, 'backend', 'supabase')],
-  { stdio: 'inherit' },
-);
-if (start.status !== 0) {
-  console.error(
-    '[CORA] Supabase no arrancó. Prueba: pnpm demo:parar  y después  pnpm android:prueba',
-  );
+console.log('[CORA] 2/3 Arrancando Supabase local solo en 127.0.0.1…');
+// Red cora_local + arranque + verificación de puertos (R2), antes de las plantillas OTP y de
+// crear ningún túnel adb.
+try {
+  arrancarSupabase();
+  asegurarPlantillasOtp();
+} catch (e) {
+  if (!(e instanceof ErrorSupabaseLocal)) throw e;
+  console.error(`[CORA] ${e.message}`);
   process.exit(1);
 }
-if (
-  run('node', [join(root, 'scripts', 'supabase-auth-plantillas.mjs')], { stdio: 'inherit' })
-    .status !== 0
-)
-  process.exit(1);
 
-const env = supabaseEnv(root);
+const env = supabaseEnv();
 if (env.ANON_KEY && !isDefaultLocalAnonKey(env.ANON_KEY)) {
   console.log(
     '[CORA] AVISO: la clave anon de este Supabase no es la de serie. Los APK entregados no podrán\n' +

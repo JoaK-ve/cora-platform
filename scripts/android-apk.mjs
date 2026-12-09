@@ -33,7 +33,7 @@ function run(cmd, args, opts) {
   }
 }
 
-const key = localAnonKey(root);
+const key = localAnonKey();
 mkdirSync(out, { recursive: true });
 
 for (const name of apps) {
