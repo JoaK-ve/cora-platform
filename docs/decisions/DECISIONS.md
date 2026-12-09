@@ -136,6 +136,7 @@ Tomadas por el propietario el 2026-12-09. Sustituyen las decisiones anteriores q
 | D-007 | Correo del código OTP a través de SMTP propio (Gmail con contraseña de aplicación) | Correo de serie de Supabase | Los proyectos gratuitos nuevos no permiten cambiar la plantilla sin SMTP |
 | D-008 | Vista satélite con Esri World Imagery (sin clave) para el MVP familiar no comercial | Google Maps, Mapbox | Antes de un lanzamiento comercial hace falta licencia o cuenta de desarrollador de Esri (u otro proveedor) |
 | D-009 | Aviso push inmediato por trigger y confirmación de recepción desde CORA Familia | Solo pg_cron cada 10 s; considerar «aceptado por FCM» como entregado | El retraso real estaba entre FCM y el teléfono; la confirmación permite medirlo sin confundir enviado con recibido |
+| D-010 | Widget SOS: un toque abre una cuenta atrás de 5 s con «Cancelar» (elegido por el propietario) | Doble toque sin abrir la app; envío directo con un toque | Fácil para una persona mayor, evita disparos por error y confirma en pantalla que el SOS salió |
 
 ## Versiones (V-001)
 

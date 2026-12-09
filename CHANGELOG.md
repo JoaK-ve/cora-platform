@@ -16,6 +16,8 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 - El aviso push sale en cuanto se crea el SOS, sin esperar al ciclo de 10 s.
 - Confirmación de entrega: la alerta muestra si el aviso llegó al móvil del familiar y cuánto tardó.
 - Mapa: botón Mapa/Satélite (imágenes de Esri World Imagery).
+- CORA Protegido: widget SOS en la pantalla de inicio con cuenta atrás de 5 s y «Cancelar».
+- El workflow Nube compila solo las apps listadas en `.github/nube-apks.txt`.
 
 ### Cambiado
 

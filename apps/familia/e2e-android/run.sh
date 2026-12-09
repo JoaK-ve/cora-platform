@@ -2,7 +2,8 @@
 # CORA — Recorrido E2E de los dos APK en un emulador Android contra Supabase local (CI).
 #
 # vincular → cerrar y abrir (persistencia) → SOS → recibida → aceptar → resolver
-# → SOS sin conexión (cola persistente y reintento) → segunda pulsación sin duplicar la alerta.
+# → SOS sin conexión (cola persistente y reintento) → segunda pulsación sin duplicar la alerta
+# → widget SOS (cuenta atrás de 5 s: cancelar y enviar).
 #
 # Requisitos: emulador arrancado, Supabase local en marcha, maestro en el PATH y los APK en
 # apps/familia/dist-android/. Las dos apps están en el mismo emulador (paquetes distintos);
@@ -91,6 +92,13 @@ step "Segunda pulsación con la alerta abierta: no crea otra alerta"
 press_sos
 flow 04-confirmar-sos
 flow 13-familia-una-alerta
+
+step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
+adb shell dumpsys appwidget | grep -q "widget.CoraSos" || { echo "El widget CoraSos no está registrado"; exit 1; }
+adb shell am start -W -a android.intent.action.VIEW -d cora-protegido://sos "$PROT"
+flow 14-widget-cancelar
+adb shell am start -W -a android.intent.action.VIEW -d cora-protegido://sos "$PROT"
+flow 15-widget-envia
 
 step "Recorrido completo: OK"
 ls "$OUT"

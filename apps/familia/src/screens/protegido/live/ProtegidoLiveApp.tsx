@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
@@ -27,6 +27,9 @@ import { Button, ErrorText, Field } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
 import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
+import { isSosLink } from '../../../widget/sos';
+import { SosCountdown } from '../../../widget/SosCountdown';
+import { updateWidget } from '../../../widget/widget';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 const PENDING_KEY = 'cora.demo.pendingSos';
@@ -37,6 +40,9 @@ const PENDING_KEY = 'cora.demo.pendingSos';
 const SIM_LOCATION: SimLocation = 'SIM-01';
 
 type Pending = { key: string; createdAt: string };
+
+/** El enlace con el que arrancó la app solo cuenta una vez (no al volver a montar Home). */
+let initialLinkHandled = false;
 
 /** CORA Protegido conectado al backend (Supabase en la nube). */
 export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
@@ -165,6 +171,7 @@ function Home({
   const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
   const sending = useRef(false);
   const [tracking, setTracking] = useState<TrackingStatus | null>(null);
+  const [countdown, setCountdown] = useState(false);
 
   // Ubicación: al abrir, se pide permiso (la primera vez) y se arranca el seguimiento.
   useEffect(() => {
@@ -228,14 +235,44 @@ function Home({
     return () => clearInterval(id);
   }, [flush]);
 
-  const sendSos = () => {
+  const sendSos = useCallback(() => {
     const p: Pending = { key: randomUUID(), createdAt: new Date().toISOString() };
     writeJson(PENDING_KEY, p);
     setPending(p);
     setDialog(null);
+    setCountdown(false);
     void flush();
     void reportNow();
-  };
+    void updateWidget({ lastSosAt: p.createdAt });
+  }, [flush]);
+
+  // Widget de la pantalla de inicio: su toque abre la app con cora-protegido://sos y aquí se
+  // muestra la cuenta atrás de 5 s (con «Cancelar»).
+  useEffect(() => {
+    if (!initialLinkHandled) {
+      initialLinkHandled = true;
+      void Linking.getInitialURL().then((url) => isSosLink(url) && setCountdown(true));
+    }
+    const sub = Linking.addEventListener('url', ({ url }) => isSosLink(url) && setCountdown(true));
+    return () => sub.remove();
+  }, []);
+  const cancelCountdown = useCallback(() => setCountdown(false), []);
+
+  // Línea de estado del widget: ubicación y último SOS.
+  useEffect(() => {
+    if (!tracking) return;
+    const location =
+      tracking.permission === 'background'
+        ? 'on'
+        : tracking.permission === 'foreground'
+          ? 'partial'
+          : 'off';
+    void updateWidget({ location });
+  }, [tracking]);
+  const lastReceived = data?.event?.received_at ?? null;
+  useEffect(() => {
+    if (lastReceived) void updateWidget({ lastSosAt: lastReceived });
+  }, [lastReceived]);
 
   const askConfirmation = () =>
     setDialog({
@@ -378,6 +415,7 @@ function Home({
         </AppText>
       </View>
       <DemoDialog content={dialog} onClose={() => setDialog(null)} />
+      <SosCountdown visible={countdown} onSend={sendSos} onCancel={cancelCountdown} />
     </SafeAreaView>
   );
 }

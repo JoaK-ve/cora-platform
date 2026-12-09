@@ -90,27 +90,39 @@ jobs:
           echo "Avisos push con FCM activados."
 
   apk:
-    name: APK Protegido y Familia (nube)
+    name: APK (nube)
     needs: backend
     if: ${{ always() && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Qué APK compilar (.github/nube-apks.txt)
+        id: which
+        run: |
+          apps="$(grep -v '^#' .github/nube-apks.txt | grep -oE 'protegido|familia' | sort -u | tr '\n' ' ')"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          if [ -z "$apps" ]; then echo "::notice::No se compila ningún APK."; else echo "::notice::Se compila: $apps"; fi
       - uses: pnpm/action-setup@v4
+        if: steps.which.outputs.apps != ''
       - uses: actions/setup-node@v4
+        if: steps.which.outputs.apps != ''
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - uses: actions/setup-java@v4
+        if: steps.which.outputs.apps != ''
         with:
           distribution: temurin
           java-version: '21'
       - run: pnpm install --frozen-lockfile
+        if: steps.which.outputs.apps != ''
       - uses: supabase/setup-cli@v1
+        if: steps.which.outputs.apps != ''
         with:
           version: 3.5.0
       - name: Claves del proyecto (anon pública; service_role solo para subir los APK)
+        if: steps.which.outputs.apps != ''
         id: keys
         run: |
           json="$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json)"
@@ -121,6 +133,7 @@ jobs:
           echo "anon=$anon" >> "$GITHUB_OUTPUT"
           echo "service=$service" >> "$GITHUB_OUTPUT"
       - name: Configuración de Firebase para los APK (google-services.json, si existe)
+        if: steps.which.outputs.apps != ''
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -130,15 +143,17 @@ jobs:
           else
             echo "::warning::Sin GOOGLE_SERVICES_JSON: los APK no recibirán avisos push."
           fi
-      - name: Compilar los dos APK
+      - name: Compilar los APK
+        if: steps.which.outputs.apps != ''
         env:
           # Solo arm64 y release: APK de ~25 MB, por debajo del límite de 50 MB de Storage.
           ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
           CORA_BUILD: release
           CORA_SUPABASE_URL: https://${{ env.SUPABASE_PROJECT_REF }}.supabase.co
           CORA_SUPABASE_ANON_KEY: ${{ steps.keys.outputs.anon }}
-        run: node scripts/android-apk.mjs
+        run: node scripts/android-apk.mjs ${{ steps.which.outputs.apps }}
       - name: Guardar los APK en GitHub
+        if: steps.which.outputs.apps != ''
         uses: actions/upload-artifact@v4
         with:
           name: cora-android-nube
@@ -146,6 +161,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publicar los APK con enlace de descarga directa
+        if: steps.which.outputs.apps != ''
         env:
           URL: https://${{ env.SUPABASE_PROJECT_REF }}.supabase.co
           SERVICE: ${{ steps.keys.outputs.service }}

@@ -4,6 +4,7 @@ import { registerRootComponent } from 'expo';
 // solo para entregar posiciones).
 import './src/location/tracking';
 import './src/push/push';
+import './src/widget/widget';
 import App from './App';
 
 registerRootComponent(App);

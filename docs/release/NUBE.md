@@ -38,6 +38,20 @@ trabajo actual). Hace, en orden:
    - `https://oatankunuqsuvgibqvup.supabase.co/storage/v1/object/public/descargas/CORA-Protegido.apk`
    - `https://oatankunuqsuvgibqvup.supabase.co/storage/v1/object/public/descargas/CORA-Familia.apk`
 
+### Qué APK se compilan
+
+El workflow `Nube` compila y publica solo las apps que aparecen en `.github/nube-apks.txt`
+(`protegido`, `familia` o ninguna). Así un cambio que solo afecta a CORA Protegido no obliga a
+reinstalar CORA Familia. Sin nombres en el archivo, solo se despliega el backend.
+
+## Widget SOS (CORA Protegido)
+
+Widget 2×2 en la pantalla de inicio. Un toque abre la app con `cora-protegido://sos` y muestra
+«Enviando SOS en 5…» con un botón «Cancelar»; si nadie cancela, el SOS sale por la misma cola que
+el botón grande (mismo límite de 5 pulsaciones en 10 min). Debajo indica si la ubicación está
+activa y la hora del último SOS. Para ponerlo: mantener pulsado el fondo de la pantalla de inicio →
+Widgets → CORA Protegido → «SOS de CORA».
+
 ## Secretos (GitHub → Settings → Secrets → Actions)
 
 | Secreto | Para qué |
