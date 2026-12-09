@@ -56,10 +56,10 @@ jobs:
           version: 3.5.0
       - name: Vincular el proyecto
         working-directory: backend/supabase
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Migraciones de la base de datos
         working-directory: backend/supabase
-        run: supabase db push --include-all --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+        run: supabase db push --remote --yes --include-all --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
       - name: Edge Functions
         working-directory: backend/supabase
         run: supabase functions deploy --use-api --project-ref "$SUPABASE_PROJECT_REF"
