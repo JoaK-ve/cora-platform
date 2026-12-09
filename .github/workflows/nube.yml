@@ -7,8 +7,10 @@ name: Nube (Supabase + APK)
 #   SUPABASE_ACCESS_TOKEN   token personal de supabase.com/dashboard/account/tokens
 #   SUPABASE_PROJECT_REF    identificador del proyecto (lo que va antes de .supabase.co)
 #   SUPABASE_DB_PASSWORD    contraseña de la base de datos del proyecto
-# Opcionales, para que el correo traiga el código de 6 cifras: SMTP_HOST, SMTP_PORT, SMTP_USER,
-# SMTP_PASS, SMTP_SENDER (ver scripts/nube-auth.mjs).
+# Correo del código de 6 cifras: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SENDER
+# (ver scripts/nube-auth.mjs).
+# Avisos push: FCM_SERVICE_ACCOUNT (JSON de la cuenta de servicio de Firebase) y
+# GOOGLE_SERVICES_JSON (google-services.json con las dos apps Android registradas).
 #
 # Ningún secreto llega a los APK: solo la URL https y la clave pública (anon) del proyecto.
 
@@ -68,6 +70,22 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           SMTP_SENDER: ${{ secrets.SMTP_SENDER }}
         run: node scripts/nube-auth.mjs
+      - name: Avisos push reales (FCM), si está el secreto FCM_SERVICE_ACCOUNT
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FCM_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Sin FCM_SERVICE_ACCOUNT: avisos con el proveedor simulado (solo con la app abierta)."
+            exit 0
+          fi
+          SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$SECRET"
+          B64="$(printf '%s' "$FCM_SERVICE_ACCOUNT" | base64 -w0)"
+          echo "::add-mask::$B64"
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+            "CORA_DISPATCH_SECRET=$SECRET" "FCM_SERVICE_ACCOUNT_B64=$B64" >/dev/null
+          node scripts/nube-sql.mjs "select private.enable_fcm('https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/push-dispatch', '$SECRET')"
+          echo "Avisos push con FCM activados."
 
   apk:
     name: APK Protegido y Familia (nube)
@@ -100,6 +118,16 @@ jobs:
           echo "::add-mask::$service"
           echo "anon=$anon" >> "$GITHUB_OUTPUT"
           echo "service=$service" >> "$GITHUB_OUTPUT"
+      - name: Configuración de Firebase para los APK (google-services.json, si existe)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/familia/google-services.json
+            echo "CORA_GOOGLE_SERVICES_FILE=./google-services.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin GOOGLE_SERVICES_JSON: los APK no recibirán avisos push."
+          fi
       - name: Compilar los dos APK
         env:
           CORA_SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co

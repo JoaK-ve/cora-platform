@@ -53,8 +53,9 @@ otp() {
 }
 
 step "Instalar los dos APK y abrir el túnel USB simulado (adb reverse)"
-adb install -r ../dist-android/CORA-Protegido-debug.apk
-adb install -r ../dist-android/CORA-Familia-debug.apk
+adb install -r -g ../dist-android/CORA-Protegido-debug.apk
+adb install -r -g ../dist-android/CORA-Familia-debug.apk
+adb shell pm grant digital.joak.cora.protegido.preview android.permission.ACCESS_BACKGROUND_LOCATION || true
 adb reverse tcp:54321 tcp:54321
 
 step "Familia: acceso con OTP"

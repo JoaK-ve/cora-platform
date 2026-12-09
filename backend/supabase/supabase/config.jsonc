@@ -483,6 +483,8 @@
   // el código de un solo uso en la base de datos.
   "functions": {
     "pair-device": { "verify_jwt": false },
+    // Avisos push: la despierta pg_cron y se protege con el secreto CORA_DISPATCH_SECRET.
+    "push-dispatch": { "verify_jwt": false },
   },
 
   "analytics": {

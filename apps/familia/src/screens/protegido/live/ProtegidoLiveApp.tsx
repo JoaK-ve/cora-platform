@@ -7,7 +7,13 @@ import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api
 import { errorMessage, nameOf } from '../../../backend/labels';
 import { readJson, removeKey, writeJson } from '../../../backend/storage';
 import {
-  simPlaces,
+  getTrackingStatus,
+  reportNow,
+  startTracking,
+  stopTracking,
+  type TrackingStatus,
+} from '../../../location/tracking';
+import {
   type Member,
   type ProtectedPerson,
   type SimLocation,
@@ -19,17 +25,20 @@ import { colors, radius, shadow, space, type } from '../../../theme/tokens';
 import { DemoDialog, type DemoDialogContent } from '../../../ui/DemoDialog';
 import { Button, ErrorText, Field } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
-import { AppText, DemoBadge, Wordmark } from '../../../ui/primitives';
+import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 const PENDING_KEY = 'cora.demo.pendingSos';
-/** Ubicación SIMULADA fija de la demo (A-04): un código de un plano ficticio, nunca GPS. */
+/**
+ * Código de lugar que exige `create_sos` (heredado de la demo). La posición real viaja aparte, con
+ * `report_locations`, y la familia la ve en el mapa.
+ */
 const SIM_LOCATION: SimLocation = 'SIM-01';
 
 type Pending = { key: string; createdAt: string };
 
-/** CORA Protegido conectado a Supabase local. */
+/** CORA Protegido conectado al backend (Supabase en la nube). */
 export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
   const client = useMemo(() => new Client('protegido'), []);
   const [pairing, setPairing] = useState<Pairing | null>(() =>
@@ -37,6 +46,7 @@ export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => 
   );
 
   const unpair = useCallback(() => {
+    void stopTracking();
     client.setSession(null);
     removeKey(PAIRING_KEY);
     removeKey(PENDING_KEY);
@@ -154,6 +164,23 @@ function Home({
   const [sendError, setSendError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DemoDialogContent | null>(null);
   const sending = useRef(false);
+  const [tracking, setTracking] = useState<TrackingStatus | null>(null);
+
+  // Ubicación: al abrir, se pide permiso (la primera vez) y se arranca el seguimiento.
+  useEffect(() => {
+    let alive = true;
+    void startTracking()
+      .then((t) => alive && setTracking(t))
+      .then(() => reportNow());
+    const id = setInterval(
+      () => void getTrackingStatus().then((t) => alive && setTracking(t)),
+      30_000,
+    );
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
 
   // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
   useEffect(() => {
@@ -207,12 +234,13 @@ function Home({
     setPending(p);
     setDialog(null);
     void flush();
+    void reportNow();
   };
 
   const askConfirmation = () =>
     setDialog({
       title: '¿Avisar a tu familia?',
-      body: 'Es un SOS de PRUEBA: avisa a tu familia en la demo, nunca a emergencias.',
+      body: 'Avisaremos a tu familia y verán dónde estás. CORA no avisa al 112.',
       confirmLabel: 'Enviar SOS',
       tone: 'urgent',
       onConfirm: sendSos,
@@ -281,22 +309,17 @@ function Home({
         <Line
           icon="signal"
           title={connected ? 'Conectado' : 'Sin conexión'}
-          detail={
-            connected
-              ? Platform.OS === 'web'
-                ? 'Con el servidor local de la demo'
-                : 'Con el servidor de pruebas (cable USB)'
-              : 'Se reintentará automáticamente'
-          }
+          detail={connected ? 'Con tu familia, por internet' : 'Se reintentará automáticamente'}
           ok={connected}
         />
         <View style={styles.divider} />
-        <Line
-          icon="pin"
-          title="Ubicación simulada"
-          detail={`${simPlaces[SIM_LOCATION]} (${SIM_LOCATION}) · nunca se usa el GPS`}
-          ok
-        />
+        <Pressable
+          onPress={() => void startTracking().then(setTracking)}
+          accessibilityRole="button"
+          testID="location-status"
+        >
+          <Line icon="pin" {...locationLine(tracking)} />
+        </Pressable>
       </View>
 
       {state && (
@@ -346,11 +369,11 @@ function Home({
 
       <SosButton
         onComplete={askConfirmation}
-        accessibilityLabel="SOS de prueba. Mantén pulsado tres segundos para avisar a tu familia."
+        accessibilityLabel="SOS. Mantén pulsado tres segundos para avisar a tu familia."
       />
       <View style={{ paddingBottom: space.xl }}>
         <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
-          Demo local · SOS de prueba · sin emergencias reales ni ubicación real
+          CORA avisa a tu familia. En una emergencia grave, llama al 112.
         </AppText>
       </View>
       <DemoDialog content={dialog} onClose={() => setDialog(null)} />
@@ -358,12 +381,37 @@ function Home({
   );
 }
 
+function locationLine(t: TrackingStatus | null): { title: string; detail: string; ok: boolean } {
+  if (Platform.OS === 'web')
+    return { title: 'Ubicación', detail: 'Solo en el teléfono Android', ok: false };
+  if (!t) return { title: 'Ubicación', detail: 'Comprobando…', ok: false };
+  const last = t.lastSentAt
+    ? ` · enviada ${new Date(t.lastSentAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+    : '';
+  if (t.permission === 'none')
+    return {
+      title: 'Ubicación desactivada',
+      detail: 'Toca aquí para compartirla con tu familia',
+      ok: false,
+    };
+  if (t.permission === 'foreground')
+    return {
+      title: 'Ubicación solo con CORA abierta',
+      detail: `Toca y elige «Permitir todo el tiempo»${last}`,
+      ok: false,
+    };
+  return {
+    title: 'Ubicación compartida',
+    detail: `Tu familia sabe dónde estás${last}`,
+    ok: t.running,
+  };
+}
+
 function Header({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
   return (
     <View style={styles.header}>
       <Wordmark size={20} />
       <View style={{ flex: 1 }} />
-      <DemoBadge label="SOS DE PRUEBA" />
       {onSwitchProfile && (
         <Pressable
           onPress={onSwitchProfile}

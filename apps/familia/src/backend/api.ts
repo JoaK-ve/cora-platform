@@ -116,6 +116,10 @@ export class Client {
   }
 
   private async token(): Promise<string> {
+    // Se relee del almacenamiento: la tarea de ubicación en segundo plano puede haber renovado la
+    // sesión (los refresh tokens rotan y uno ya usado deja de valer).
+    const stored = readJson<Session>(this.key);
+    if (stored) this.session = stored;
     const s = this.session;
     if (!s) throw new ApiError(401, 'no_session');
     if (s.expiresAt - Date.now() > 60_000) return s.accessToken;
