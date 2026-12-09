@@ -95,9 +95,7 @@ flow 13-familia-una-alerta
 
 step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
 adb shell dumpsys appwidget | grep -q "widget.CoraSos" || { echo "El widget CoraSos no está registrado"; exit 1; }
-adb shell am start -W -a android.intent.action.VIEW -d cora-protegido://sos "$PROT"
 flow 14-widget-cancelar
-adb shell am start -W -a android.intent.action.VIEW -d cora-protegido://sos "$PROT"
 flow 15-widget-envia
 
 step "Recorrido completo: OK"
