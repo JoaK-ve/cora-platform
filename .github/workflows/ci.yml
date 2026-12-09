@@ -53,7 +53,11 @@ jobs:
   database:
     name: Base de datos y Auth (Supabase local + pgTAP + integración)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    # R2: toda orden de la CLI va en la red cora_local (puertos solo en 127.0.0.1).
+    env:
+      SUPABASE_NETWORK_ID: cora_local
+      CORA_SUPABASE_CLI: supabase
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -65,9 +69,15 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+      - name: Red Docker cora_local (publica solo en 127.0.0.1, R2)
+        run: node scripts/supabase-local.mjs red
       - name: Arrancar Supabase local (DB, API, Auth, correo de pruebas, Edge Functions)
         working-directory: backend/supabase
-        run: supabase start
+        run: supabase start --network-id cora_local
+      - name: Puertos de Supabase solo en 127.0.0.1 (R2)
+        run: |
+          docker ps --format '{{.Names}}\t{{.Networks}}\t{{.Ports}}'
+          node scripts/supabase-local.mjs verificar
       - name: Plantillas OTP cargadas en Auth (Auth arranca antes que Kong)
         run: node scripts/supabase-auth-plantillas.mjs
       - name: Lint del esquema
@@ -75,7 +85,8 @@ jobs:
         run: supabase db lint --fail-on error
       - name: Tests pgTAP (aislamiento, autorización, idempotencia, estados, emparejamiento)
         working-directory: backend/supabase
-        run: supabase test db
+        # `supabase test db` 3.5.0 ignora SUPABASE_NETWORK_ID: necesita la opción explícita.
+        run: supabase test db --network-id cora_local
       - name: Tests de integración (OTP, emparejamiento, revocación, concurrencia de trabajadores)
         run: |
           eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL|DB_URL)=')"
@@ -85,6 +96,21 @@ jobs:
       - name: Registro de Auth si fallan los tests
         if: failure()
         run: docker logs supabase_auth_cora-mvp 2>&1 | grep -iE 'templatemailer|mail|smtp' | tail -50
+      # Prueba negativa de R2: un arranque fuera de cora_local (como la CLI por defecto) publica en
+      # 0.0.0.0; la verificación debe detectarlo, fallar y parar Supabase.
+      - name: Prueba negativa R2 (arranque inseguro detectado y parado)
+        run: |
+          supabase stop --workdir backend/supabase
+          env -u SUPABASE_NETWORK_ID supabase start --workdir backend/supabase
+          echo "Puertos con el arranque por defecto (inseguro a propósito):"
+          docker ps --format '{{.Names}}\t{{.Networks}}\t{{.Ports}}'
+          docker ps --format '{{.Ports}}' | grep -q '0\.0\.0\.0:' || { echo "La prueba no reprodujo un arranque inseguro"; exit 1; }
+          if node scripts/supabase-local.mjs verificar; then
+            echo "ERROR: la verificación no detectó la publicación en 0.0.0.0"; exit 1
+          fi
+          QUEDAN="$(docker ps -q --filter label=com.supabase.cli.project=cora-mvp | wc -l)"
+          [ "$QUEDAN" -eq 0 ] || { echo "ERROR: Supabase sigue en marcha ($QUEDAN contenedores)"; exit 1; }
+          echo "OK: arranque inseguro detectado y Supabase parado."
 
   # El job se ejecuta siempre (y termina en verde si no hay nada que compilar), pero solo compila
   # y recorre el E2E cuando cambian archivos que afectan a los APK o al backend, o a mano
@@ -93,6 +119,9 @@ jobs:
     name: APK Android (Protegido y Familia) + recorrido E2E en emulador
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      SUPABASE_NETWORK_ID: cora_local
+      CORA_SUPABASE_CLI: supabase
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,10 +172,16 @@ jobs:
         if: steps.changes.outputs.build == 'true'
         with:
           version: 3.5.0
+      - name: Red Docker cora_local (publica solo en 127.0.0.1, R2)
+        if: steps.changes.outputs.build == 'true'
+        run: node scripts/supabase-local.mjs red
       - name: Arrancar Supabase local
         if: steps.changes.outputs.build == 'true'
         working-directory: backend/supabase
-        run: supabase start
+        run: supabase start --network-id cora_local
+      - name: Puertos de Supabase solo en 127.0.0.1 (R2)
+        if: steps.changes.outputs.build == 'true'
+        run: node scripts/supabase-local.mjs verificar
       - name: Plantillas OTP cargadas en Auth
         if: steps.changes.outputs.build == 'true'
         run: node scripts/supabase-auth-plantillas.mjs
