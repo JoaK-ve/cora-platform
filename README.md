@@ -19,6 +19,7 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 - `docs/security/SECURITY.md` — privacidad, seguridad y amenazas.
 - `docs/roadmap/ROADMAP.md` — fases y criterios de salida.
 - `docs/decisions/DECISIONS.md` — registro de decisiones.
+- `docs/release/NUBE.md` — producción en la nube: despliegue, secretos e instalación de los APK.
 - `docs/testing/TESTING.md` — estrategia de pruebas.
 - `AGENTS.md` — reglas para agentes de programación.
 - `CONTRIBUTING.md` — flujo de trabajo.
@@ -36,6 +37,12 @@ CORA busca ayudar a familias y personas de confianza a acompañar, localizar y a
 9. La persona protegida conserva control sobre su consentimiento de ubicación.
 
 ## Estado actual
+
+**2026-12-09 — MVP en la nube.** Backend en Supabase Cloud. CORA Protegido envía su ubicación
+real (también en segundo plano) y CORA Familia la ve en un mapa con el recorrido de las últimas
+24 h y recibe avisos push del SOS. Los APK se instalan desde un enlace. Despliegue, secretos e
+instalación: [`docs/release/NUBE.md`](docs/release/NUBE.md). Decisiones: D-001…D-007 en
+`docs/decisions/DECISIONS.md`.
 
 La fundación técnica está integrada en `main` y la Fase 0 del roadmap está cerrada tras revisión CTO y autorización del propietario. El CI posterior a la integración pasó correctamente.
 

@@ -3,6 +3,25 @@
 Producción: Supabase Cloud (proyecto `oatankunuqsuvgibqvup`). Los teléfonos llegan por HTTPS desde
 cualquier conexión. Sin portátil, sin USB.
 
+## Arquitectura
+
+```
+CORA Protegido (teléfono de la persona protegida)
+  ├─ SOS ─────────────► rpc create_sos ──┐
+  └─ GPS (2.º plano) ─► rpc report_locations ──► Supabase Cloud (Postgres + RLS)
+                                                   ├─ pg_cron cada 10 s: escalado 2/5 min
+                                                   │    └─ pg_net ► Edge Function push-dispatch ► FCM ► CORA Familia
+                                                   └─ Edge Function pair-device (vinculación)
+CORA Familia (teléfonos de la familia)
+  ├─ OTP por correo (SMTP propio) ► Supabase Auth
+  ├─ Alertas: lee sos_events cada 2 s y acepta/resuelve con RPC
+  └─ Mapa: rpc latest_locations + location_samples (24 h), Leaflet + teselas CARTO/OSM
+```
+
+- Las apps solo llevan la URL y la clave pública `anon`. Las escrituras pasan por funciones SECURITY DEFINER; las tablas se leen con RLS.
+- La ubicación se toma cada ~3 min o cada 50 m, y al pulsar SOS se manda una posición precisa. Sin conexión se guardan las 25 más recientes.
+- Una posición de más de 15 min se muestra como «última posición conocida».
+
 ## Desplegar
 
 GitHub → Actions → **Nube (Supabase + APK)**. Se lanza solo al fusionar en `main` (y en la rama de
@@ -31,3 +50,16 @@ Ningún secreto llega a los APK: solo la URL y la clave pública `anon`.
 - Ubicaciones: `location_samples`, visibles solo para administrador/cuidador de la familia y la
   propia persona protegida; se borran a los 7 días (`location_retention_days`).
 - Avisos: `provider_accepted` = FCM lo aceptó. No implica entregado ni visto.
+
+## Instalar en los teléfonos
+
+1. En cada teléfono, abre el enlace del APK con Chrome y descárgalo. La primera vez, Android pide permitir «Instalar apps desconocidas» para Chrome.
+2. **CORA Familia** (tu teléfono): entra con tu correo y el código de 6 cifras que te llega, crea la familia y, en «Círculo», genera el código de vinculación.
+3. **CORA Protegido** (el teléfono de la persona protegida): escribe ese código. Al pedir la ubicación, elige «Permitir todo el tiempo», y acepta las notificaciones.
+4. Si antes había una versión instalada por USB, el APK se instala encima. Como la base de datos es nueva, hay que volver a entrar y a vincular.
+
+**Honor / Huawei (importante para la persona protegida):** en Ajustes → Batería → Inicio de aplicaciones → CORA Protegido, elige «Gestionar manualmente» y activa las tres opciones. Si no, el sistema puede parar la ubicación en segundo plano.
+
+## Desarrollo local
+
+Sigue funcionando como antes (`pnpm demo`, `pnpm android:apk`, `pnpm test:backend`). En local los avisos son simulados (`push_mode = 1`).

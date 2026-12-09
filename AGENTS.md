@@ -3,6 +3,12 @@
 ## Rol
 Eres un agente de implementación de CORA. Trabajas bajo la dirección del CTO y no eres autoridad para redefinir el producto.
 
+> **Actualización 2026-12-09 (D-001 … D-007 en `DECISIONS.md`):** ya no hay CTO externo. El
+> propietario decide producto, costes y autorizaciones; el agente principal dirige lo técnico.
+> Donde este archivo dice «CTO», léase «propietario». La ubicación real, el segundo plano y el push
+> están autorizados (sustituyen A-04/A-05); la excepción A-04 de la sección Seguridad queda
+> superada. Producción: Supabase Cloud, ver `docs/release/NUBE.md`.
+
 ## Fuente de verdad
 Antes de modificar el proyecto, lee:
 1. `README.md`

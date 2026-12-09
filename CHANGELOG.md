@@ -6,6 +6,18 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+### Añadido
+
+- Producción en Supabase Cloud con el workflow `Nube`: migraciones, Edge Functions, Auth (OTP por SMTP propio) y FCM.
+- Ubicación real de la persona protegida en segundo plano, con cola sin conexión y un historial de 7 días.
+- CORA Familia: pestaña Mapa con la posición actual o la última conocida, el recorrido de 24 h, la batería y el botón «Cómo llegar».
+- Avisos push reales (FCM) para el SOS nuevo, el reaviso a los 2 min y el aviso al administrador a los 5 min.
+- APK optimizados (release, arm64) descargables desde un enlace.
+
+### Cambiado
+
+- CORA Protegido ya no muestra «SOS de prueba» ni «ubicación simulada». Avisa de que CORA no llama al 112.
+
 ## [0.1.0] - 2026-12-08
 
 Versión inicial: primer hito físico. Los APK debug de CORA Protegido y CORA Familia

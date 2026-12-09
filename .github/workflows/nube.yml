@@ -23,6 +23,7 @@ on:
         default: false
   push:
     branches: [main, claude/project-thread-t39wjq]
+    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
