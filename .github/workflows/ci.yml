@@ -155,7 +155,9 @@ jobs:
         run: |
           eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(ANON_KEY|MAILPIT_URL)=')"
           node -e "import('./scripts/android-comun.mjs').then(m=>{if(!m.isDefaultLocalAnonKey(process.argv[1])){console.error('La clave anon local no es la de serie');process.exit(1)}})" "$ANON_KEY"
-          CORA_SUPABASE_ANON_KEY="$ANON_KEY" node scripts/android-apk.mjs
+          # Cuenta atrás del widget más larga solo en estos APK de prueba: el emulador de CI es
+          # lento y Maestro no siempre toca «Cancelar» antes de 5 s. Los APK reales usan 5 s.
+          EXPO_PUBLIC_CORA_COUNTDOWN=20 CORA_SUPABASE_ANON_KEY="$ANON_KEY" node scripts/android-apk.mjs
       - name: Publicar los APK instalables
         if: steps.changes.outputs.build == 'true'
         uses: actions/upload-artifact@v4

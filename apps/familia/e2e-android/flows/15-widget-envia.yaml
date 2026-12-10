@@ -6,11 +6,11 @@ name: Protegido · toque del widget sin cancelar → a los 5 s se envía el SOS
 - openLink: cora-protegido://sos
 - extendedWaitUntil:
     visible: 'Enviando SOS en'
-    timeout: 4000
+    timeout: 10000
 - takeScreenshot: 15-widget-cuenta-atras
 - extendedWaitUntil:
     notVisible: 'Enviando SOS en'
-    timeout: 15000
+    timeout: 100000
 - extendedWaitUntil:
     visible: '.*3 pulsaciones.*'
     timeout: 30000

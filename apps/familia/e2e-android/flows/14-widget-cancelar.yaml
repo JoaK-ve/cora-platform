@@ -1,12 +1,12 @@
 appId: digital.joak.cora.protegido.preview
 name: Protegido · toque del widget (enlace) → cuenta atrás → Cancelar no envía nada
 ---
-# El toque del widget abre este enlace. La cuenta atrás dura 5 s: se abre desde Maestro para
-# empezar a mirar en el mismo instante.
+# El toque del widget abre este enlace. En los APK de CI la cuenta atrás dura 20 s (5 s en los
+# reales) para que Maestro llegue a tocar «Cancelar».
 - openLink: cora-protegido://sos
 - extendedWaitUntil:
     visible: 'Enviando SOS en'
-    timeout: 4000
+    timeout: 10000
 - tapOn:
     id: countdown-cancel
 - assertNotVisible: 'Enviando SOS en'

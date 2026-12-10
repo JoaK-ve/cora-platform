@@ -8,7 +8,8 @@ export const SOS_SCHEME = 'cora-protegido';
 export const SOS_URI = `${SOS_SCHEME}://sos`;
 export const WIDGET_NAME = 'CoraSos';
 export const WIDGET_STATE_KEY = 'cora.widget';
-export const COUNTDOWN_SECONDS = 5;
+/** 5 s en los APK reales; la CI puede alargarla (EXPO_PUBLIC_CORA_COUNTDOWN) para el emulador. */
+export const COUNTDOWN_SECONDS = Number(process.env.EXPO_PUBLIC_CORA_COUNTDOWN) || 5;
 
 /** Lo que el widget enseña debajo de «SOS». Lo guarda la app y lo lee el widget. */
 export type WidgetState = { location: 'on' | 'partial' | 'off'; lastSosAt: string | null };
