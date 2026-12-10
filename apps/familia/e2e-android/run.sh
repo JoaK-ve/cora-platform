@@ -93,6 +93,10 @@ press_sos
 flow 04-confirmar-sos
 flow 13-familia-una-alerta
 
+step "Módulo nativo cora-alarm incluido en Familia (alarma a pantalla completa)"
+adb shell dumpsys package "$FAM" | grep -q "SosAlarmActivity" \
+  || { echo "Falta SosAlarmActivity: el APK de Familia se compiló sin el módulo cora-alarm"; exit 1; }
+
 step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
 adb shell dumpsys appwidget | grep -q "SosWidgetProvider" || { echo "El widget SOS no está registrado"; exit 1; }
 flow 14-widget-cancelar
