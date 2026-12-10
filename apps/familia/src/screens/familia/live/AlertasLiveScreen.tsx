@@ -149,7 +149,6 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         </View>
       )}
       <ScrollView contentContainerStyle={styles.list}>
-        <FullScreenBanner />
         {error ? <ErrorText>{errorMessage(error)}</ErrorText> : null}
         <ErrorText>{actionError}</ErrorText>
         {data && data.events.length === 0 && (
@@ -239,6 +238,8 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
             </View>
           );
         })}
+        {/* Los ajustes del teléfono van después de las alertas abiertas: un SOS nunca queda abajo. */}
+        <FullScreenBanner />
         {history.length > 0 && (
           <AppText variant="heading" style={styles.section}>
             Historial
