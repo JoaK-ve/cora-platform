@@ -1,0 +1,18 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · «Poner el botón SOS en la pantalla de inicio» → el launcher lo coloca
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: pin-widget
+    timeout: 20000
+- tapOn:
+    id: pin-widget
+# Aviso del launcher (Android 12+: «Add to home screen» / «Añadir a la pantalla de inicio»).
+- extendedWaitUntil:
+    visible: '(?i)(add to home screen|add automatically|añadir.*|add)'
+    timeout: 15000
+- takeScreenshot: 17-widget-aviso-launcher
+- tapOn: '(?i)(add to home screen|add automatically|añadir.*|add)'
+- pressKey: Home
+- takeScreenshot: 18-widget-en-inicio

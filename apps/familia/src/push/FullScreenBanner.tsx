@@ -2,13 +2,19 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { CoraAlarm } from '../../modules/cora-alarm';
+import { readJson, writeJson } from '../backend/storage';
 import { colors, radius, space } from '../theme/tokens';
 import { Button } from '../ui/forms';
 import { AppText } from '../ui/primitives';
 
+const AUTOSTART_KEY = 'cora.autostartDone';
+const needsAutostart = () =>
+  /honor|huawei/.test(CoraAlarm.manufacturer()) && !readJson<boolean>(AUTOSTART_KEY);
+
 const check = () => ({
   fullScreen: CoraAlarm.canFullScreen(),
   battery: CoraAlarm.ignoresBatteryOptimizations(),
+  autostart: !needsAutostart(),
 });
 
 /**
@@ -36,6 +42,26 @@ export function FullScreenBanner() {
             «Permitir».
           </AppText>
           <Button label="Permitir" onPress={() => CoraAlarm.requestIgnoreBatteryOptimizations()} />
+        </View>
+      )}
+      {!state.autostart && (
+        <View style={styles.box} testID="autostart-banner">
+          <AppText variant="heading" color={colors.sosText}>
+            Último paso en Honor
+          </AppText>
+          <AppText variant="caption" color={colors.sosText}>
+            Toca «Abrir», busca CORA Familia, quita «Gestionar automáticamente» y deja las tres
+            opciones activadas. Honor no deja que lo haga la app.
+          </AppText>
+          <Button label="Abrir" onPress={() => CoraAlarm.openAutostartSettings()} />
+          <Button
+            label="Ya está"
+            kind="secondary"
+            onPress={() => {
+              writeJson(AUTOSTART_KEY, true);
+              setState(check());
+            }}
+          />
         </View>
       )}
       {!state.fullScreen && (

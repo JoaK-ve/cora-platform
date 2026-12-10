@@ -97,6 +97,11 @@ step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
 adb shell dumpsys appwidget | grep -q "widget.CoraSos" || { echo "El widget CoraSos no está registrado"; exit 1; }
 flow 14-widget-cancelar
 flow 15-widget-envia
+flow 16-widget-colocar
+sleep 3
+adb shell dumpsys appwidget > "$OUT/appwidget.txt" || true
+# Tras «Widgets:» debe aparecer un widget enlazado a nuestro proveedor (no solo el proveedor).
+sed -n '/^Widgets:/,/^Hosts:/p' "$OUT/appwidget.txt" | grep -q "CoraSos" || { echo "El widget no quedó colocado"; cat "$OUT/appwidget.txt" | head -80; exit 1; }
 
 step "Recorrido completo: OK"
 ls "$OUT"

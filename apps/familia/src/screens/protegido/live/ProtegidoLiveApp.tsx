@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
@@ -29,7 +29,7 @@ import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
-import { updateWidget } from '../../../widget/widget';
+import { hasWidget, pinWidget, updateWidget } from '../../../widget/widget';
 import { versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
@@ -259,6 +259,17 @@ function Home({
   }, []);
   const cancelCountdown = useCallback(() => setCountdown(false), []);
 
+  // Botón para poner el widget SOS en la pantalla de inicio sin buscarlo en los menús.
+  const [widgetPlaced, setWidgetPlaced] = useState(true);
+  const [widgetHelp, setWidgetHelp] = useState<string | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const check = () => void hasWidget().then(setWidgetPlaced);
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => sub.remove();
+  }, []);
+
   // Línea de estado del widget: ubicación y último SOS.
   useEffect(() => {
     if (!tracking) return;
@@ -402,6 +413,29 @@ function Home({
                 await refresh();
               }}
             />
+          )}
+        </View>
+      )}
+
+      {!widgetPlaced && (
+        <View style={{ gap: space.xs }}>
+          <Button
+            label="Poner el botón SOS en la pantalla de inicio"
+            kind="secondary"
+            testID="pin-widget"
+            onPress={async () => {
+              const ok = await pinWidget();
+              setWidgetHelp(
+                ok
+                  ? 'Toca «Añadir» en el aviso que aparece.'
+                  : 'Junta dos dedos en la pantalla de inicio > Widgets > CORA Protegido.',
+              );
+            }}
+          />
+          {widgetHelp && (
+            <AppText variant="caption" color={colors.textMuted} style={{ textAlign: 'center' }}>
+              {widgetHelp}
+            </AppText>
           )}
         </View>
       )}

@@ -53,13 +53,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             name: 'CoraSos',
             label: 'SOS de CORA',
             description: 'Toca para avisar a tu familia',
-            minWidth: '110dp',
-            minHeight: '110dp',
+            // Mínimo de 1×1 casilla para que quepa en cualquier cuadrícula (MagicOS decía «no hay
+            // espacio» con 110 dp); Android 12+ lo coloca en 2×2 y se puede agrandar.
+            minWidth: '40dp',
+            minHeight: '40dp',
             targetCellWidth: 2,
             targetCellHeight: 2,
             resizeMode: 'horizontal|vertical',
             widgetCategory: 'home_screen',
             updatePeriodMillis: 0,
+            previewImage: './assets/widget-preview.png',
           },
         ],
       },

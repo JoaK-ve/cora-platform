@@ -2,7 +2,12 @@
  * Widget SOS en Android: registra el manejador (Android lo despierta para dibujarlo) y ofrece
  * `updateWidget` para que la app refresque la línea de estado.
  */
-import { registerWidgetTaskHandler, requestWidgetUpdate } from 'react-native-android-widget';
+import {
+  getWidgetInfo,
+  registerWidgetTaskHandler,
+  requestPinWidget,
+  requestWidgetUpdate,
+} from 'react-native-android-widget';
 
 import { readJson, writeJson } from '../backend/storage';
 import { SosWidget } from './SosWidget';
@@ -33,5 +38,23 @@ export async function updateWidget(patch: Partial<WidgetState>): Promise<void> {
     });
   } catch {
     // Sin widget en la pantalla de inicio: no hay nada que refrescar.
+  }
+}
+
+/** ¿Hay ya un widget SOS en la pantalla de inicio? */
+export async function hasWidget(): Promise<boolean> {
+  try {
+    return (await getWidgetInfo(WIDGET_NAME)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Pide al launcher que coloque el widget (Android 8+). `false` si el launcher no lo permite. */
+export async function pinWidget(): Promise<boolean> {
+  try {
+    return await requestPinWidget({ widgetName: WIDGET_NAME });
+  } catch {
+    return false;
   }
 }

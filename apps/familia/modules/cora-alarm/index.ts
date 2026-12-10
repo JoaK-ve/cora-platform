@@ -11,6 +11,8 @@ type Native = {
   openFullScreenSettings(): void;
   ignoresBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): void;
+  manufacturer(): string;
+  openAutostartSettings(): boolean;
 };
 
 const native = requireOptionalNativeModule<Native>('CoraAlarm');
@@ -23,4 +25,6 @@ export const CoraAlarm = {
   openFullScreenSettings: () => native?.openFullScreenSettings(),
   ignoresBatteryOptimizations: () => native?.ignoresBatteryOptimizations() ?? true,
   requestIgnoreBatteryOptimizations: () => native?.requestIgnoreBatteryOptimizations(),
+  manufacturer: () => native?.manufacturer() ?? '',
+  openAutostartSettings: () => native?.openAutostartSettings() ?? false,
 };
