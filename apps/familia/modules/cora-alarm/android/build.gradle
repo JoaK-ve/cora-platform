@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'digital.joak.cora'
+version = '0.1.0'
+
+android {
+  namespace "digital.joak.cora.alarm"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}

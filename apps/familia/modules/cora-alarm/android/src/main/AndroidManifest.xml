@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- SOS a pantalla completa, como una llamada entrante (Android 14+: el usuario puede retirarlo). -->
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Para pedir que Android no retrase los avisos SOS con el ahorro de batería (Doze). -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <application>
+    <!-- Pantalla nativa mínima sobre la pantalla de bloqueo: solo el texto del aviso. Para ver la
+         alerta y el mapa hay que desbloquear el teléfono (no se muestran datos de la familia). -->
+    <activity
+      android:name="digital.joak.cora.alarm.SosAlarmActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:launchMode="singleTask"
+      android:taskAffinity="digital.joak.cora.alarm"
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+  </application>
+</manifest>
