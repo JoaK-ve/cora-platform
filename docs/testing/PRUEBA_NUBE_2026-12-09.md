@@ -37,3 +37,13 @@ Conclusión: el servidor entrega a FCM en ≤ 1 s siempre. El retraso es del tel
 (Doze y gestión de batería de Honor). Medidas: exención de optimización de batería pedida desde
 CORA Familia, SOS a pantalla completa (la notificación visible evita que FCM rebaje la prioridad de
 los mensajes de datos) y ajustes de Honor (Inicio de aplicaciones: gestionar manualmente).
+
+## Prueba 4: widget SOS (2026-12-10)
+
+| APK | Teléfono | Resultado |
+| --- | --- | --- |
+| Protegido 3015bba (react-native-android-widget) | Honor y Xiaomi | FALLO: el lanzador acepta colocarlo y lo quita al soltarlo |
+| Protegido d898da6 (widget nativo, `plugins/withSosWidget.cjs`) | Honor | PASS (propietario, 18:11 Madrid) |
+
+El emulador de CI no permite colocar widgets desde la app (`requestPinAppWidget` sin soporte en su
+lanzador): allí solo se comprueba que el widget está registrado y que el enlace abre la cuenta atrás.
