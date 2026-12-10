@@ -16,7 +16,8 @@ export async function updateWidget(patch: Partial<WidgetState>): Promise<void> {
     location: patch.location ?? prev?.location ?? 'off',
     lastSosAt: patch.lastSosAt !== undefined ? patch.lastSosAt : (prev?.lastSosAt ?? null),
   };
-  if (prev && prev.location === next.location && prev.lastSosAt === next.lastSosAt) return;
+  // Se envía siempre al widget aunque no haya cambiado: si se colocó después del último cambio,
+  // solo así recibe su línea de estado (antes se quedaba con el texto por defecto).
   writeJson(WIDGET_STATE_KEY, next);
   try {
     CoraAlarm.widgetSetStatus(widgetStatus(next));

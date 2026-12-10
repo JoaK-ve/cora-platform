@@ -1,6 +1,8 @@
 import { ApiError } from './api';
 import type { Member, SosEvent, SosUpdate } from './types';
 
+export { firstName } from '../domain/names';
+
 export function nameOf(members: Member[], userId: string | null): string {
   if (!userId) return 'Sistema';
   return members.find((m) => m.user_id === userId)?.display_name ?? 'Un familiar';

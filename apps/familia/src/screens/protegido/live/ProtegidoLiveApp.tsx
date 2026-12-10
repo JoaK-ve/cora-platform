@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
-import { errorMessage, nameOf } from '../../../backend/labels';
+import { errorMessage, firstName, nameOf } from '../../../backend/labels';
 import { readJson, removeKey, writeJson } from '../../../backend/storage';
 import {
   getTrackingStatus,
@@ -263,10 +263,20 @@ function Home({
   const [widgetPlaced, setWidgetPlaced] = useState(true);
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const check = () => void hasWidget().then(setWidgetPlaced);
+    const check = () => {
+      void hasWidget().then(setWidgetPlaced);
+      void updateWidget({});
+    };
     check();
     const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
-    return () => sub.remove();
+    const link = Linking.addEventListener('url', check);
+    // Tras pedir al lanzador que lo coloque, se vuelve a mirar un rato (la confirmación es suya).
+    const id = setInterval(check, 5000);
+    return () => {
+      sub.remove();
+      link.remove();
+      clearInterval(id);
+    };
   }, []);
 
   // Línea de estado del widget: ubicación y último SOS.
@@ -288,7 +298,7 @@ function Home({
   const askConfirmation = () =>
     setDialog({
       title: '¿Avisar a tu familia?',
-      body: 'Avisaremos a tu familia y verán dónde estás. CORA no avisa al 112.',
+      body: 'Avisaremos a tu familia y verán dónde estás. CORA no llama al 112.',
       confirmLabel: 'Enviar SOS',
       tone: 'urgent',
       real: true,
@@ -322,7 +332,7 @@ function Home({
         };
   else if (event?.status === 'accepted')
     state = {
-      title: `${nameOf(data?.members ?? [], event.accepted_by)} está en ello`,
+      title: `${firstName(nameOf(data?.members ?? [], event.accepted_by))} está en ello`,
       detail: 'Tu familia ya sabe que necesitas ayuda',
       tone: 'attention',
     };
@@ -362,92 +372,104 @@ function Home({
               }
         }
       />
-      <View style={styles.greeting}>
-        <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
-          Hola,
-        </AppText>
-        <AppText style={type.large.title}>{data?.me?.display_name ?? '…'}</AppText>
-      </View>
-
-      <View style={[styles.card, shadow.card]}>
-        <Line
-          icon="signal"
-          title={connected ? 'Conectado' : 'Sin conexión'}
-          detail={connected ? 'Con tu familia, por internet' : 'Se reintentará automáticamente'}
-          ok={connected}
-        />
-        <View style={styles.divider} />
-        <Pressable
-          onPress={() => void startTracking().then(setTracking)}
-          accessibilityRole="button"
-          testID="location-status"
-        >
-          <Line icon="pin" {...locationLine(tracking)} />
-        </Pressable>
-      </View>
-
-      {state && (
-        <View
-          style={[styles.state, { backgroundColor: toneBg[state.tone] }]}
-          accessibilityLiveRegion="polite"
-          testID="sos-state"
-        >
-          <AppText style={[type.large.label, { color: toneFg[state.tone] }]}>{state.title}</AppText>
-          <AppText variant="body" color={toneFg[state.tone]}>
-            {state.detail}
-            {event && active && event.press_count > 1 ? ` · ${event.press_count} pulsaciones` : ''}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        testID="protegido-scroll"
+      >
+        <View style={styles.greeting}>
+          <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
+            Hola,
           </AppText>
-          <SosSteps
-            reached={
-              pending
-                ? 0
-                : event?.status === 'resolved'
-                  ? 4
-                  : event?.status === 'accepted'
-                    ? 3
-                    : seenByFamily
-                      ? 2
-                      : event?.status === 'received'
-                        ? 1
-                        : -1
-            }
-            color={toneFg[state.tone]}
-          />
-          {event?.status === 'received' && !pending && (
-            <Button
-              label="Cancelar: estoy bien"
-              kind="secondary"
-              testID="cancel-sos"
-              onPress={async () => {
-                try {
-                  await client.rpc('cancel_sos', { p_alert_id: event.id });
-                } catch (e) {
-                  setSendError(errorMessage(e));
-                }
-                await refresh();
-              }}
-            />
-          )}
+          <AppText style={type.large.title}>{data?.me?.display_name ?? '…'}</AppText>
         </View>
-      )}
 
-      <SosButton
-        onComplete={askConfirmation}
-        accessibilityLabel="SOS. Mantén pulsado tres segundos para avisar a tu familia."
-      />
-      <View style={{ paddingBottom: space.xl }}>
-        <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
-          CORA avisa a tu familia. En una emergencia grave, llama al 112.
-        </AppText>
-        <AppText
-          variant="caption"
-          color={colors.textSubtle}
-          style={{ textAlign: 'center', marginTop: space.xs }}
-          testID="app-version"
-        >
-          {versionLabel()}
-        </AppText>
-      </View>
+        <View style={[styles.card, shadow.card]}>
+          <Line
+            icon="signal"
+            title={connected ? 'Conectado' : 'Sin conexión'}
+            detail={connected ? 'Con tu familia, por internet' : 'Se reintentará automáticamente'}
+            ok={connected}
+          />
+          <View style={styles.divider} />
+          <Pressable
+            onPress={() => void startTracking().then(setTracking)}
+            accessibilityRole="button"
+            testID="location-status"
+          >
+            <Line icon="pin" {...locationLine(tracking)} />
+          </Pressable>
+        </View>
+
+        {state && (
+          <View
+            style={[styles.state, { backgroundColor: toneBg[state.tone] }]}
+            accessibilityLiveRegion="polite"
+            testID="sos-state"
+          >
+            <AppText style={[type.large.label, { color: toneFg[state.tone] }]}>
+              {state.title}
+            </AppText>
+            <AppText variant="body" color={toneFg[state.tone]}>
+              {state.detail}
+              {event && active && event.press_count > 1
+                ? ` · ${event.press_count} pulsaciones`
+                : ''}
+            </AppText>
+            <SosSteps
+              reached={
+                pending
+                  ? 0
+                  : event?.status === 'resolved'
+                    ? 4
+                    : event?.status === 'accepted'
+                      ? 3
+                      : seenByFamily
+                        ? 2
+                        : event?.status === 'received'
+                          ? 1
+                          : -1
+              }
+              color={toneFg[state.tone]}
+            />
+            {event?.status === 'received' && !pending && (
+              <Button
+                label="Cancelar: estoy bien"
+                kind="secondary"
+                testID="cancel-sos"
+                onPress={async () => {
+                  try {
+                    await client.rpc('cancel_sos', { p_alert_id: event.id });
+                  } catch (e) {
+                    setSendError(errorMessage(e));
+                  }
+                  await refresh();
+                }}
+              />
+            )}
+          </View>
+        )}
+
+        <SosButton
+          compact={Boolean(active || pending)}
+          onComplete={askConfirmation}
+          accessibilityLabel="SOS. Mantén pulsado tres segundos para avisar a tu familia."
+        />
+        <View style={{ paddingBottom: space.xl }}>
+          <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
+            CORA avisa a tu familia. En una emergencia grave, llama al 112.
+          </AppText>
+          <AppText
+            variant="caption"
+            color={colors.textSubtle}
+            style={{ textAlign: 'center', marginTop: space.xs }}
+            testID="app-version"
+          >
+            {versionLabel()}
+          </AppText>
+        </View>
+      </ScrollView>
       <DemoDialog content={dialog} onClose={() => setDialog(null)} />
       <SosCountdown visible={countdown} onSend={sendSos} onCancel={cancelCountdown} />
     </SafeAreaView>
@@ -585,6 +607,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sosSoft,
   },
   root: { flex: 1, backgroundColor: colors.ivory, paddingHorizontal: space.xl },
+  scroll: { flexGrow: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

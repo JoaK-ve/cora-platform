@@ -44,7 +44,7 @@ export function SosCountdown({
         <AppText style={styles.title}>Enviando SOS en</AppText>
         <AppText style={styles.number}>{left}</AppText>
         <AppText style={styles.body}>
-          Avisaremos a tu familia y verán dónde estás. CORA no avisa al 112.
+          {'Avisaremos a tu familia\ny verán dónde estás.\nCORA no llama al 112.'}
         </AppText>
         <Pressable
           onPress={onCancel}

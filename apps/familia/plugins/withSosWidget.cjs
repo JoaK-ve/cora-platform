@@ -20,20 +20,40 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.widget.RemoteViews
 import ${pkg}.R
 
-/** Widget SOS: un botón rojo que abre la cuenta atrás de CORA Protegido. */
+/**
+ * Widget SOS: un botón rojo que abre la cuenta atrás de CORA Protegido. Con 2 columnas o más se
+ * dibuja en horizontal (círculo + texto) para que el estado no se corte.
+ */
 class SosWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    for (id in ids) manager.updateAppWidget(id, views(context))
+    if (ids.isNotEmpty()) prefs(context).edit().putBoolean("placed", true).apply()
+    for (id in ids) manager.updateAppWidget(id, views(context, isWide(manager, id)))
+  }
+
+  override fun onAppWidgetOptionsChanged(
+    context: Context, manager: AppWidgetManager, id: Int, options: Bundle,
+  ) {
+    manager.updateAppWidget(id, views(context, isWide(manager, id)))
+  }
+
+  override fun onDisabled(context: Context) {
+    prefs(context).edit().putBoolean("placed", false).apply()
   }
 
   companion object {
-    fun views(context: Context): RemoteViews {
-      val v = RemoteViews(context.packageName, R.layout.cora_sos_widget)
-      val status = context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE)
-        .getString("status", null) ?: "Toca para avisar a tu familia"
+    fun prefs(context: Context) = context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE)
+
+    fun isWide(manager: AppWidgetManager, id: Int): Boolean =
+      manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) >= 150
+
+    fun views(context: Context, wide: Boolean): RemoteViews {
+      val layout = if (wide) R.layout.cora_sos_widget_wide else R.layout.cora_sos_widget
+      val v = RemoteViews(context.packageName, layout)
+      val status = prefs(context).getString("status", null) ?: "Toca para avisar a tu familia"
       v.setTextViewText(R.id.cora_widget_status, status)
       val open = Intent(Intent.ACTION_VIEW, Uri.parse("cora-protegido://sos"))
         .setPackage(context.packageName)
@@ -73,10 +93,58 @@ const LAYOUT = `<?xml version="1.0" encoding="utf-8"?>
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:gravity="center"
-        android:maxLines="2"
+        android:maxLines="3"
+        android:ellipsize="end"
         android:text="Toca para avisar a tu familia"
         android:textColor="#2B2B2B"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
+</LinearLayout>
+`;
+
+const LAYOUT_WIDE = `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cora_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/cora_widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:contentDescription="SOS de CORA. Toca para avisar a tu familia.">
+    <TextView
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:background="@drawable/cora_widget_circle"
+        android:gravity="center"
+        android:text="SOS"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="Avisar a mi familia"
+            android:textColor="#B42828"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/cora_widget_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:text="Toca para avisar a tu familia"
+            android:textColor="#2B2B2B"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>
 `;
 
@@ -127,6 +195,7 @@ module.exports = (config) => {
         mkdirSync(d, { recursive: true });
       writeFileSync(join(code, 'SosWidgetProvider.kt'), kotlin(pkg));
       writeFileSync(join(res, 'layout', 'cora_sos_widget.xml'), LAYOUT);
+      writeFileSync(join(res, 'layout', 'cora_sos_widget_wide.xml'), LAYOUT_WIDE);
       writeFileSync(join(res, 'drawable', 'cora_widget_bg.xml'), BG);
       writeFileSync(join(res, 'drawable', 'cora_widget_circle.xml'), CIRCLE);
       writeFileSync(join(res, 'xml', 'cora_sos_widget_info.xml'), INFO);

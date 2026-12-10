@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, type Client } from '../../../backend/api';
-import { errorMessage, nameOf, statusLabel, timeOf, updateLabel } from '../../../backend/labels';
+import {
+  errorMessage,
+  firstName,
+  nameOf,
+  statusLabel,
+  timeOf,
+  updateLabel,
+} from '../../../backend/labels';
 import type { InboxItem, SosEvent, SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
 import { FullScreenBanner } from '../../../push/FullScreenBanner';
@@ -21,6 +28,9 @@ type Feed = {
   locations: LocationSample[];
 };
 
+/** Alertas por página (las más recientes primero; «Ver más» trae las siguientes). */
+const PAGE = 10;
+
 const reasonLabel: Record<InboxItem['reason'], string> = {
   sos_created: 'Nueva alerta SOS',
   escalation_first: 'Reaviso: nadie ha confirmado la alerta (2 min)',
@@ -29,10 +39,11 @@ const reasonLabel: Record<InboxItem['reason'], string> = {
 
 export function AlertasLiveScreen({ client, family }: { client: Client; family: FamilyData }) {
   const ws = family.workspace?.id ?? '';
+  const [limit, setLimit] = useState(PAGE);
   const load = useCallback(async (): Promise<Feed> => {
     const events = await client.select<SosEvent>(
       'sos_events',
-      `workspace_id=eq.${ws}&order=received_at.desc&limit=10`,
+      `workspace_id=eq.${ws}&order=received_at.desc&limit=${limit}`,
     );
     const ids = events.map((e) => e.id).join(',');
     const [updates, inbox, locations] = await Promise.all([
@@ -44,12 +55,12 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         : Promise.resolve([]),
       client.select<InboxItem>(
         'notification_outbox',
-        'select=id,sos_event_id,reason,status,created_at,delivered_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=20',
+        `select=id,sos_event_id,reason,status,created_at,delivered_at,notification_attempts(result,attempted_at)&order=created_at.desc&limit=${limit * 3}`,
       ),
       client.rpc<LocationSample[]>('latest_locations', {}).catch(() => []),
     ]);
     return { events, updates, inbox, locations };
-  }, [client, ws]);
+  }, [client, ws, limit]);
   const { data, error, refresh } = usePolling(load, 2000);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<InboxItem | null>(null);
@@ -104,6 +115,17 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
   };
 
   const me = family.me;
+  const isOpen = (e: SosEvent) => e.status === 'received' || e.status === 'accepted';
+  const active = data?.events.filter(isOpen) ?? [];
+  const history = data?.events.filter((e) => !isOpen(e)) ?? [];
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const personName = (id: string) =>
     family.protectedPeople.find((p) => p.id === id)?.display_name ?? 'Persona protegida';
 
@@ -137,9 +159,20 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
             </AppText>
           </View>
         )}
-        {data?.events.map((e) => {
+        {data && data.events.length > 0 && (
+          <AppText variant="heading" style={styles.section}>
+            Activas
+          </AppText>
+        )}
+        {data && data.events.length > 0 && active.length === 0 && (
+          <View style={[styles.card, styles.calm]} testID="alerts-calm">
+            <AppText variant="bodyRegular" color={colors.turquoiseText}>
+              Todo tranquilo. No hay ninguna alerta abierta.
+            </AppText>
+          </View>
+        )}
+        {active.map((e) => {
           const st = statusLabel(e, family.members);
-          const updates = data.updates.filter((u) => u.sos_event_id === e.id);
           const canResolve =
             e.status === 'accepted' && (e.accepted_by === me?.user_id || me?.role === 'admin');
           return (
@@ -159,38 +192,10 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                 {e.press_count > 1 ? ` · ${e.press_count} pulsaciones` : ''}
               </AppText>
               <LocationLine
-                loc={data.locations.find((l) => l.protected_person_id === e.protected_person_id)}
-                active={e.status === 'received' || e.status === 'accepted'}
+                loc={data?.locations.find((l) => l.protected_person_id === e.protected_person_id)}
+                active
               />
-              <View style={styles.timeline}>
-                {updates.map((u) => (
-                  <View key={u.id} style={styles.row}>
-                    <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
-                      {timeOf(u.created_at)}
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      color={u.event_type.startsWith('escalated') ? colors.sosText : colors.text}
-                      style={{ flex: 1 }}
-                    >
-                      {updateLabel(u, family.members)}
-                    </AppText>
-                  </View>
-                ))}
-                {data.inbox
-                  .filter((i) => i.sos_event_id === e.id)
-                  .reverse()
-                  .map((i) => (
-                    <View key={i.id} style={styles.row}>
-                      <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
-                        {timeOf(i.delivered_at ?? i.created_at)}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textMuted} style={{ flex: 1 }}>
-                        {pushLabel(i)}
-                      </AppText>
-                    </View>
-                  ))}
-              </View>
+              <Timeline e={e} feed={data} family={family} />
               {e.status === 'received' && (
                 <Button
                   label="Aceptar: yo me encargo"
@@ -234,12 +239,136 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
             </View>
           );
         })}
+        {history.length > 0 && (
+          <AppText variant="heading" style={styles.section}>
+            Historial
+          </AppText>
+        )}
+        {history.map((e, idx) => {
+          const day = dayLabel(e.received_at);
+          const showDay = idx === 0 || dayLabel(history[idx - 1]?.received_at ?? '') !== day;
+          const open = expanded.has(e.id);
+          return (
+            <View key={e.id} style={{ gap: space.xs }}>
+              {showDay && (
+                <AppText variant="caption" color={colors.textSubtle} style={styles.day}>
+                  {day}
+                </AppText>
+              )}
+              <Pressable
+                onPress={() => toggle(e.id)}
+                style={[styles.card, styles.historyRow]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                testID={`alert-${e.status}`}
+              >
+                <View style={styles.row}>
+                  <AppText variant="caption" color={colors.textSubtle} style={styles.histTime}>
+                    {timeOf(e.received_at)}
+                  </AppText>
+                  <AppText variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                    {personName(e.protected_person_id)} ·{' '}
+                    {closedLabel(e, family, data?.updates ?? [])}
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSubtle}>
+                    {open ? '▲' : '▼'}
+                  </AppText>
+                </View>
+                {open && <Timeline e={e} feed={data} family={family} />}
+              </Pressable>
+            </View>
+          );
+        })}
+        {data && data.events.length >= limit && (
+          <Button
+            label="Ver más"
+            kind="secondary"
+            testID="alerts-more"
+            onPress={() => setLimit((l) => l + PAGE)}
+          />
+        )}
         <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
           CORA avisa a la familia; no avisa al 112.
         </AppText>
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Pasos de la alerta y, plegados en «Detalles», los avisos push enviados a este teléfono. */
+function Timeline({
+  e,
+  feed,
+  family,
+}: {
+  e: SosEvent;
+  feed: Feed | null | undefined;
+  family: FamilyData;
+}) {
+  const [details, setDetails] = useState(false);
+  const updates = feed?.updates.filter((u) => u.sos_event_id === e.id) ?? [];
+  const pushes = feed?.inbox.filter((i) => i.sos_event_id === e.id).reverse() ?? [];
+  return (
+    <View style={styles.timeline}>
+      {updates.map((u) => (
+        <View key={u.id} style={styles.row}>
+          <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
+            {timeOf(u.created_at)}
+          </AppText>
+          <AppText
+            variant="caption"
+            color={u.event_type.startsWith('escalated') ? colors.sosText : colors.text}
+            style={{ flex: 1 }}
+          >
+            {updateLabel(u, family.members)}
+          </AppText>
+        </View>
+      ))}
+      {pushes.length > 0 && (
+        <Pressable
+          onPress={() => setDetails((d) => !d)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: details }}
+          style={styles.detailsBtn}
+          testID="alert-details"
+        >
+          <AppText variant="caption" color={colors.textMuted}>
+            {details ? 'Ocultar detalles ▲' : 'Detalles de los avisos ▼'}
+          </AppText>
+        </Pressable>
+      )}
+      {details &&
+        pushes.map((i) => (
+          <View key={i.id} style={styles.row}>
+            <AppText variant="caption" color={colors.textSubtle} style={styles.time}>
+              {timeOf(i.delivered_at ?? i.created_at)}
+            </AppText>
+            <AppText variant="caption" color={colors.textMuted} style={{ flex: 1 }}>
+              {pushLabel(i)}
+            </AppText>
+          </View>
+        ))}
+    </View>
+  );
+}
+
+/** Resumen de una alerta cerrada, en una línea. */
+function closedLabel(e: SosEvent, family: FamilyData, updates: SosUpdate[]): string {
+  if (e.status === 'cancelled') return 'Cancelada: estaba bien';
+  const by = updates.find((u) => u.sos_event_id === e.id && u.event_type === 'resolved');
+  const who = by?.actor_user_id ? firstName(nameOf(family.members, by.actor_user_id)) : null;
+  if (e.outcome === 'false_alarm') return who ? `Falsa alarma · ${who}` : 'Falsa alarma';
+  return who ? `Resuelta por ${who}` : 'Resuelta';
+}
+
+/** «Hoy», «Ayer» o la fecha («8 dic»). */
+export function dayLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(now) - start(d)) / 86_400_000);
+  if (diff === 0) return 'Hoy';
+  if (diff === 1) return 'Ayer';
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 }
 
 /** Estado honesto del aviso push en ESTE teléfono. */
@@ -319,6 +448,12 @@ const styles = StyleSheet.create({
     marginVertical: space.xs,
   },
   time: { width: 64 },
+  section: { marginTop: space.sm },
+  calm: { backgroundColor: colors.turquoiseSoft },
+  historyRow: { paddingVertical: space.md },
+  histTime: { width: 48 },
+  day: { marginTop: space.xs, marginLeft: space.xs },
+  detailsBtn: { minHeight: 32, justifyContent: 'center' },
   toast: {
     marginHorizontal: space.lg,
     marginTop: space.md,
