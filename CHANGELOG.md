@@ -19,6 +19,7 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 - CORA Protegido: widget SOS en la pantalla de inicio con cuenta atrás de 5 s y «Cancelar».
 - CORA Familia: el SOS aparece a pantalla completa, como una llamada, aunque el móvil esté bloqueado.
 - El aviso push pide visibilidad pública y prioridad máxima en la pantalla de bloqueo.
+- Widget SOS nativo (Kotlin, sin librería): el anterior desaparecía al colocarlo en Honor y Xiaomi.
 - Widget SOS: mínimo de 1×1 casilla e imagen de muestra (MagicOS decía «no hay espacio»); botón en CORA Protegido para colocarlo desde la app.
 - CORA Familia en Honor/Huawei: acceso directo a «Inicio de aplicaciones».
 - Versión visible en las dos apps (Protegido: abajo; Familia: pestaña Círculo) con el commit y la fecha de compilación.

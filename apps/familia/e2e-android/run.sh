@@ -94,7 +94,7 @@ flow 04-confirmar-sos
 flow 13-familia-una-alerta
 
 step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
-adb shell dumpsys appwidget | grep -q "widget.CoraSos" || { echo "El widget CoraSos no está registrado"; exit 1; }
+adb shell dumpsys appwidget | grep -q "SosWidgetProvider" || { echo "El widget SOS no está registrado"; exit 1; }
 flow 14-widget-cancelar
 flow 15-widget-envia
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
@@ -102,7 +102,7 @@ flow 16-widget-colocar
 sleep 3
 adb shell dumpsys appwidget > "$OUT/appwidget.txt" || true
 # Tras «Widgets:» debe aparecer un widget enlazado a nuestro proveedor (no solo el proveedor).
-if sed -n '/^Widgets:/,/^Hosts:/p' "$OUT/appwidget.txt" | grep -q "CoraSos"; then
+if sed -n '/^Widgets:/,/^Hosts:/p' "$OUT/appwidget.txt" | grep -q "SosWidgetProvider"; then
   echo "Widget colocado en la pantalla de inicio del emulador: OK"
 else
   # El launcher del emulador puede no admitir colocar widgets desde la app: la app muestra entonces

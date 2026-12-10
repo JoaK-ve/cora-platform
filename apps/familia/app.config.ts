@@ -43,31 +43,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const push: ExpoConfig['plugins'] = [
     ['expo-notifications', { color: '#F5F2EA', defaultChannel: 'sos' }],
   ];
-  // Widget SOS de la pantalla de inicio (solo Protegido). Un toque abre cora-protegido://sos.
-  const widget: ExpoConfig['plugins'] = [
-    [
-      'react-native-android-widget',
-      {
-        widgets: [
-          {
-            name: 'CoraSos',
-            label: 'SOS de CORA',
-            description: 'Toca para avisar a tu familia',
-            // Mínimo de 1×1 casilla para que quepa en cualquier cuadrícula (MagicOS decía «no hay
-            // espacio» con 110 dp); Android 12+ lo coloca en 2×2 y se puede agrandar.
-            minWidth: '40dp',
-            minHeight: '40dp',
-            targetCellWidth: 2,
-            targetCellHeight: 2,
-            resizeMode: 'horizontal|vertical',
-            widgetCategory: 'home_screen',
-            updatePeriodMillis: 0,
-            previewImage: './assets/widget-preview.png',
-          },
-        ],
-      },
-    ],
-  ];
   const blocked = [
     'android.permission.ACCESS_FINE_LOCATION',
     'android.permission.ACCESS_COARSE_LOCATION',
@@ -88,7 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       ...(base.plugins ?? []),
-      ...(key === 'protegido' ? [...location, ...widget] : []),
+      ...(key === 'protegido' ? [...location, './plugins/withSosWidget.cjs'] : []),
       ...push,
       './plugins/withCoraAndroid.cjs',
     ],

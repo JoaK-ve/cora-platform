@@ -12,6 +12,9 @@ type Native = {
   ignoresBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): void;
   manufacturer(): string;
+  widgetCount(): number;
+  widgetPin(): boolean;
+  widgetSetStatus(status: string): void;
   openAutostartSettings(): boolean;
 };
 
@@ -26,5 +29,8 @@ export const CoraAlarm = {
   ignoresBatteryOptimizations: () => native?.ignoresBatteryOptimizations() ?? true,
   requestIgnoreBatteryOptimizations: () => native?.requestIgnoreBatteryOptimizations(),
   manufacturer: () => native?.manufacturer() ?? '',
+  widgetCount: () => native?.widgetCount() ?? 0,
+  widgetPin: () => native?.widgetPin() ?? false,
+  widgetSetStatus: (status: string) => native?.widgetSetStatus(status),
   openAutostartSettings: () => native?.openAutostartSettings() ?? false,
 };

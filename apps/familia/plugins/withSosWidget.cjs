@@ -1,0 +1,170 @@
+/**
+ * Widget SOS nativo de CORA Protegido (solo esta app).
+ *
+ * Un AppWidgetProvider en Kotlin con un layout fijo (RemoteViews): se dibuja sin arrancar la app ni
+ * JavaScript, que es lo que algunos lanzadores (Honor, Xiaomi) cortaban con la librería anterior.
+ * Un toque abre cora-protegido://sos → cuenta atrás de 5 s en la app. La línea de estado la guarda
+ * la app en SharedPreferences («cora_widget») mediante el módulo nativo cora-alarm.
+ */
+/* eslint-disable @typescript-eslint/no-require-imports -- plugin de Expo en CommonJS */
+/* global require, module, __dirname */
+const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
+
+const kotlin = (pkg) => `package ${pkg}.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.RemoteViews
+import ${pkg}.R
+
+/** Widget SOS: un botón rojo que abre la cuenta atrás de CORA Protegido. */
+class SosWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    for (id in ids) manager.updateAppWidget(id, views(context))
+  }
+
+  companion object {
+    fun views(context: Context): RemoteViews {
+      val v = RemoteViews(context.packageName, R.layout.cora_sos_widget)
+      val status = context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE)
+        .getString("status", null) ?: "Toca para avisar a tu familia"
+      v.setTextViewText(R.id.cora_widget_status, status)
+      val open = Intent(Intent.ACTION_VIEW, Uri.parse("cora-protegido://sos"))
+        .setPackage(context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      val pi = PendingIntent.getActivity(
+        context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+      v.setOnClickPendingIntent(R.id.cora_widget_root, pi)
+      return v
+    }
+  }
+}
+`;
+
+const LAYOUT = `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cora_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/cora_widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="8dp"
+    android:contentDescription="SOS de CORA. Toca para avisar a tu familia.">
+    <TextView
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:background="@drawable/cora_widget_circle"
+        android:gravity="center"
+        android:text="SOS"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+    <TextView
+        android:id="@+id/cora_widget_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="Toca para avisar a tu familia"
+        android:textColor="#2B2B2B"
+        android:textSize="12sp" />
+</LinearLayout>
+`;
+
+const BG = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F5F2EA" />
+    <corners android:radius="24dp" />
+</shape>
+`;
+
+const CIRCLE = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#D93A3A" />
+</shape>
+`;
+
+const INFO = `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/cora_sos_widget"
+    android:previewImage="@drawable/cora_widget_preview"
+    android:description="@string/cora_widget_description"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
+`;
+
+/** @type {import('expo/config-plugins').ConfigPlugin} */
+module.exports = (config) => {
+  const pkg = config.android?.package;
+  if (!pkg) throw new Error('withSosWidget: falta android.package');
+  config = withDangerousMod(config, [
+    'android',
+    (c) => {
+      const main = join(c.modRequest.platformProjectRoot, 'app', 'src', 'main');
+      const res = join(main, 'res');
+      const code = join(main, 'java', ...pkg.split('.'), 'widget');
+      for (const d of [
+        code,
+        join(res, 'layout'),
+        join(res, 'drawable'),
+        join(res, 'xml'),
+        join(res, 'values'),
+      ])
+        mkdirSync(d, { recursive: true });
+      writeFileSync(join(code, 'SosWidgetProvider.kt'), kotlin(pkg));
+      writeFileSync(join(res, 'layout', 'cora_sos_widget.xml'), LAYOUT);
+      writeFileSync(join(res, 'drawable', 'cora_widget_bg.xml'), BG);
+      writeFileSync(join(res, 'drawable', 'cora_widget_circle.xml'), CIRCLE);
+      writeFileSync(join(res, 'xml', 'cora_sos_widget_info.xml'), INFO);
+      writeFileSync(
+        join(res, 'values', 'cora_widget_strings.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="cora_widget_description" translatable="false">Toca para avisar a tu familia</string>\n</resources>\n',
+      );
+      copyFileSync(
+        join(__dirname, '..', 'assets', 'widget-preview.png'),
+        join(res, 'drawable', 'cora_widget_preview.png'),
+      );
+      return c;
+    },
+  ]);
+  return withAndroidManifest(config, (c) => {
+    const app = c.modResults.manifest.application?.[0];
+    if (!app) return c;
+    app.receiver = (app.receiver ?? []).filter(
+      (r) => r.$['android:name'] !== '.widget.SosWidgetProvider',
+    );
+    app.receiver.push({
+      $: {
+        'android:name': '.widget.SosWidgetProvider',
+        'android:exported': 'true',
+        'android:label': 'SOS de CORA',
+      },
+      'intent-filter': [
+        { action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] },
+      ],
+      'meta-data': [
+        {
+          $: {
+            'android:name': 'android.appwidget.provider',
+            'android:resource': '@xml/cora_sos_widget_info',
+          },
+        },
+      ],
+    });
+    return c;
+  });
+};

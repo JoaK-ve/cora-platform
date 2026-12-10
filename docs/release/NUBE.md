@@ -46,10 +46,10 @@ reinstalar CORA Familia. Sin nombres en el archivo, solo se despliega el backend
 
 ## Widget SOS (CORA Protegido)
 
-Widget 2×2 en la pantalla de inicio. Un toque abre la app con `cora-protegido://sos` y muestra
+Widget nativo de Android (`plugins/withSosWidget.cjs`: AppWidgetProvider en Kotlin con un layout fijo, sin JavaScript; la librería react-native-android-widget fallaba al colocarlo en Honor y Xiaomi). Mínimo 1×1, se coloca en 2×2. Un toque abre la app con `cora-protegido://sos` y muestra
 «Enviando SOS en 5…» con un botón «Cancelar»; si nadie cancela, el SOS sale por la misma cola que
 el botón grande (mismo límite de 5 pulsaciones en 10 min). Debajo indica si la ubicación está
-activa y la hora del último SOS. Para ponerlo: mantener pulsado el fondo de la pantalla de inicio →
+activa y la hora del último SOS. Para ponerlo: botón «+ SOS en inicio» en la cabecera de CORA Protegido, o a mano desde
 Widgets → CORA Protegido → «SOS de CORA».
 
 ## SOS a pantalla completa (CORA Familia)
