@@ -261,7 +261,6 @@ function Home({
 
   // Botón para poner el widget SOS en la pantalla de inicio sin buscarlo en los menús.
   const [widgetPlaced, setWidgetPlaced] = useState(true);
-  const [widgetHelp, setWidgetHelp] = useState<string | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const check = () => void hasWidget().then(setWidgetPlaced);
@@ -347,7 +346,22 @@ function Home({
 
   return (
     <SafeAreaView style={styles.root}>
-      <Header onSwitchProfile={onSwitchProfile} />
+      <Header
+        onSwitchProfile={onSwitchProfile}
+        onPinWidget={
+          widgetPlaced
+            ? undefined
+            : async () => {
+                const ok = await pinWidget();
+                if (!ok)
+                  setDialog({
+                    title: 'Botón SOS en la pantalla de inicio',
+                    body: 'Junta dos dedos sobre la pantalla de inicio, toca «Widgets», busca CORA Protegido y elige «SOS de CORA».',
+                    real: true,
+                  });
+              }
+        }
+      />
       <View style={styles.greeting}>
         <AppText variant="bodyRegular" color={colors.textMuted} style={type.large.body}>
           Hola,
@@ -417,29 +431,6 @@ function Home({
         </View>
       )}
 
-      {!widgetPlaced && (
-        <View style={{ gap: space.xs }}>
-          <Button
-            label="Poner el botón SOS en la pantalla de inicio"
-            kind="secondary"
-            testID="pin-widget"
-            onPress={async () => {
-              const ok = await pinWidget();
-              setWidgetHelp(
-                ok
-                  ? 'Toca «Añadir» en el aviso que aparece.'
-                  : 'Junta dos dedos en la pantalla de inicio > Widgets > CORA Protegido.',
-              );
-            }}
-          />
-          {widgetHelp && (
-            <AppText variant="caption" color={colors.textMuted} style={{ textAlign: 'center' }}>
-              {widgetHelp}
-            </AppText>
-          )}
-        </View>
-      )}
-
       <SosButton
         onComplete={askConfirmation}
         accessibilityLabel="SOS. Mantén pulsado tres segundos para avisar a tu familia."
@@ -487,11 +478,30 @@ function locationLine(t: TrackingStatus | null): { title: string; detail: string
   };
 }
 
-function Header({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
+function Header({
+  onSwitchProfile,
+  onPinWidget,
+}: {
+  onSwitchProfile?: () => void;
+  onPinWidget?: () => void;
+}) {
   return (
     <View style={styles.header}>
       <Wordmark size={20} />
       <View style={{ flex: 1 }} />
+      {onPinWidget && (
+        <Pressable
+          onPress={onPinWidget}
+          style={styles.pinBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Poner el botón SOS en la pantalla de inicio"
+          testID="pin-widget"
+        >
+          <AppText variant="caption" color={colors.sosText}>
+            + SOS en inicio
+          </AppText>
+        </Pressable>
+      )}
       {onSwitchProfile && (
         <Pressable
           onPress={onSwitchProfile}
@@ -567,6 +577,13 @@ function Line({
 }
 
 const styles = StyleSheet.create({
+  pinBtn: {
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.sosSoft,
+  },
   root: { flex: 1, backgroundColor: colors.ivory, paddingHorizontal: space.xl },
   header: {
     flexDirection: 'row',
