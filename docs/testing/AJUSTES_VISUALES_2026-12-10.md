@@ -16,7 +16,25 @@ Fuente: vídeo de JoaK (CORA Protegido d898da6 en Honor). Revisado a 1 fotograma
 6. **Nombre completo del familiar en Protegido.** «Familiar Apellido Apellido está en ello» ocupa dos líneas; mejor solo el nombre («Joaquín está en ello»).
 7. **Cuenta atrás:** el «112.» queda solo en la última línea; ajustar el ancho del texto.
 
-## Propuesta de arreglo (para aprobar)
-- Pantalla de Protegido con desplazamiento o un SOS algo más pequeño cuando hay alerta abierta, para que nada quede tapado (1, 2).
-- Comprobar la detección del widget y refrescar su estado al abrir la app (3, 4).
-- Tamaño por defecto 2×2 del widget (5) y nombre corto (6, 7).
+## Plan concreto (pendiente del sí de JoaK)
+Solo afecta a **CORA Protegido**. Familia no se toca ni se recompila.
+
+**A. Pantalla de Protegido (1, 2)**
+- La pantalla pasa a ser desplazable (ScrollView): nada queda tapado aunque el teléfono sea pequeño.
+- Con una alerta abierta, el botón SOS baja de tamaño (de ~220 a ~150 px) y se coloca debajo de la tarjeta de estado; así «Cancelar: estoy bien» y los pasos «Recibida / Aceptada» se ven enteros.
+- El texto del 112 queda siempre al final, debajo del botón, nunca detrás.
+
+**B. Widget (3, 4, 5)**
+- Causa probable de 4 encontrada en el código: la app solo envía el estado al widget cuando *cambia*; si ya lo había calculado antes de colocar el widget, no lo vuelve a enviar y el widget se queda con el texto por defecto. Arreglo: enviar el estado siempre al abrir la app y cuando se coloca el widget (el widget también lo lee él mismo al dibujarse).
+- 3: la comprobación «¿hay widget?» solo se hace al volver a la app. Se repetirá también al abrir desde el widget y tras pulsar «+ SOS en inicio». Si en Honor sigue sin verlo, el widget guardará una marca propia al colocarse y la app leerá esa marca.
+- 5: diseño que se adapta al ancho: estrecho = círculo SOS con el texto debajo; ancho (2 columnas) = círculo a la izquierda y texto a la derecha, sin cortes. Se mantiene el tamaño mínimo pequeño para que MagicOS no vuelva a decir «no hay espacio»; el usuario lo puede estirar.
+
+**C. Textos (6, 7)**
+- «Joaquín está en ello»: solo el primer nombre del familiar.
+- Cuenta atrás: frase reequilibrada para que «112.» no quede sola («Avisaremos a tu familia y verán dónde estás. CORA no llama al 112.» con ancho ajustado).
+
+**Cómo se comprueba antes de compilar**
+- Tests y lint en local, E2E en el emulador (CI) con capturas de: pantalla con alerta abierta, cuenta atrás y widget.
+- Luego, con tu sí, se compila **solo Protegido** (con versión visible nueva) y lo pruebas en el Honor.
+
+Tiempo estimado: una tanda de cambios + una pasada de CI (~25 min).
