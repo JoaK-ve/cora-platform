@@ -38,3 +38,15 @@ Solo afecta a **CORA Protegido**. Familia no se toca ni se recompila.
 - Luego, con tu sí, se compila **solo Protegido** (con versión visible nueva) y lo pruebas en el Honor.
 
 Tiempo estimado: una tanda de cambios + una pasada de CI (~25 min).
+
+## Añadido 2026-12-10 (noche): pantalla de Alertas de Familia
+Problema: hoy se muestran desplegadas las últimas 10 alertas con todos sus pasos y los intentos de aviso, también las ya resueltas o canceladas.
+
+**Plan propuesto (D)**
+- **Arriba, «Activas»:** solo las alertas abiertas (recibida / aceptada), desplegadas como ahora, con sus botones. Si no hay ninguna: «Todo tranquilo».
+- **Debajo, «Historial»:** las resueltas y canceladas en **una línea cada una** (persona · fecha y hora · «Resuelta por Joaquín» / «Cancelada: estaba bien»), agrupadas por día (Hoy, Ayer, fecha).
+- Tocar una línea la despliega con su detalle; tocar de nuevo la pliega.
+- Los intentos de aviso («enviado / recibido en N s») pasan a «Detalles» dentro de cada alerta, plegados por defecto.
+- Se cargan las 10 más recientes y un botón «Ver más» trae las siguientes.
+
+Esto cambia **CORA Familia**, así que al compilar entrarían las dos apps (Protegido por los puntos A–C y Familia por D). Se comprueba igual: tests, E2E en emulador con capturas, y compilación solo con tu sí.
