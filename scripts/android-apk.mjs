@@ -12,7 +12,7 @@
 // - Local (desarrollo): sin CORA_SUPABASE_URL la app llama a http://127.0.0.1:54321, extremo del
 //   túnel USB `adb reverse` hacia Supabase local (ver ANDROID.md).
 // Solo se incluye la clave pública (anon); nunca service_role.
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,12 +52,25 @@ if (process.env.CORA_SUPABASE_URL && !process.env.CORA_SUPABASE_ANON_KEY) {
 const key = localAnonKey(root);
 mkdirSync(out, { recursive: true });
 
+// Compilación visible en la app («Versión 0.1.0 · a1b2c3d · 10 dic 08:15»): commit y fecha.
+const commit = (process.env.GITHUB_SHA ?? '').slice(0, 7) || gitShort();
+const BUILD = `${commit} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
+function gitShort() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: root }).toString().trim();
+  } catch {
+    return 'local';
+  }
+}
+
 for (const name of apps) {
   console.log(`\n[CORA] Compilando CORA ${name === 'protegido' ? 'Protegido' : 'Familia'}…`);
   const env = {
     ...process.env,
     CORA_APP: name,
     EXPO_PUBLIC_CORA_APP: name,
+    EXPO_PUBLIC_CORA_BUILD: BUILD,
     EXPO_PUBLIC_SUPABASE_URL: API_URL,
     EXPO_PUBLIC_SUPABASE_KEY: key,
     EXPO_OFFLINE: '1',

@@ -19,6 +19,7 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 - CORA Protegido: widget SOS en la pantalla de inicio con cuenta atrás de 5 s y «Cancelar».
 - CORA Familia: el SOS aparece a pantalla completa, como una llamada, aunque el móvil esté bloqueado.
 - El aviso push pide visibilidad pública y prioridad máxima en la pantalla de bloqueo.
+- Versión visible en las dos apps (Protegido: abajo; Familia: pestaña Círculo) con el commit y la fecha de compilación.
 - El workflow Nube compila solo las apps listadas en `.github/nube-apks.txt`.
 
 ### Cambiado

@@ -8,6 +8,7 @@ import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
 import type { FamilyData } from './useFamily';
+import { versionLabel } from '../../../version';
 
 const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
 
@@ -168,6 +169,14 @@ export function CirculoLiveScreen({
           </View>
         )}
         <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
+        <AppText
+          variant="caption"
+          color={colors.textSubtle}
+          style={{ textAlign: 'center' }}
+          testID="app-version"
+        >
+          {versionLabel()}
+        </AppText>
         {onSwitchProfile && (
           <Button label="Cambiar de experiencia" kind="secondary" onPress={onSwitchProfile} />
         )}

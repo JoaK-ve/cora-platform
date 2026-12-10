@@ -30,6 +30,7 @@ import { SosButton } from '../../../ui/SosButton';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
 import { updateWidget } from '../../../widget/widget';
+import { versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 const PENDING_KEY = 'cora.demo.pendingSos';
@@ -412,6 +413,14 @@ function Home({
       <View style={{ paddingBottom: space.xl }}>
         <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
           CORA avisa a tu familia. En una emergencia grave, llama al 112.
+        </AppText>
+        <AppText
+          variant="caption"
+          color={colors.textSubtle}
+          style={{ textAlign: 'center', marginTop: space.xs }}
+          testID="app-version"
+        >
+          {versionLabel()}
         </AppText>
       </View>
       <DemoDialog content={dialog} onClose={() => setDialog(null)} />
