@@ -47,3 +47,38 @@ jobs:
           gitleaks version
       - name: Escanear todo el historial
         run: gitleaks git --redact --verbose --exit-code 1 .
+
+  android-preview:
+    name: APK Android instalable (CORA Familia)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME). setup-android@v3 fallaba
+      # al pedir el paquete obsoleto «tools» al sdkmanager.
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Generar proyecto Android
+        working-directory: apps/familia
+        run: pnpm exec expo prebuild --platform android --non-interactive
+      # Release: incluye el bundle JS (el debug lo pide a Metro y no arranca solo en el teléfono).
+      # La plantilla de Expo lo firma con la clave debug, así que se instala sin tienda.
+      - name: Compilar APK instalable (release firmado con clave debug)
+        working-directory: apps/familia/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Publicar APK instalable
+        uses: actions/upload-artifact@v4
+        with:
+          name: cora-familia-preview-apk
+          path: apps/familia/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
