@@ -29,9 +29,10 @@ name: Familia crea la familia y el código · Protegido se vincula
     timeout: 20000
 - tapOn:
     id: generate-code
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: pairing-code-value
+    direction: DOWN
     timeout: 20000
 - copyTextFrom:
     id: pairing-code-value
