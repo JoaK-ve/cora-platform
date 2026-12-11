@@ -4,6 +4,9 @@
   <uses-permission android:name="android.permission.VIBRATE" />
   <!-- Para pedir que Android no retrase los avisos SOS con el ahorro de batería (Doze). -->
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- «Mostrar sobre otras apps»: deja abrir la pantalla roja aunque el fabricante ignore el
+       fullScreenIntent (Honor/Xiaomi). Lo concede el usuario en Ajustes; la app solo lo pide. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <application>
     <!-- Pantalla nativa mínima sobre la pantalla de bloqueo: solo el texto del aviso. Para ver la
          alerta y el mapa hay que desbloquear el teléfono (no se muestran datos de la familia). -->

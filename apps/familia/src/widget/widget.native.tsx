@@ -44,3 +44,12 @@ export async function pinWidget(): Promise<boolean> {
     return false;
   }
 }
+
+/** Diagnóstico visible: lo que Android dice del widget (ids, marca propia y último dibujo). */
+export function widgetDiag(): string {
+  try {
+    return CoraAlarm.widgetDiag();
+  } catch {
+    return 'sin módulo nativo';
+  }
+}

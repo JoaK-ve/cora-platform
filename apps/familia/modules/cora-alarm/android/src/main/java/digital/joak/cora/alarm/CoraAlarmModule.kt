@@ -6,10 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+
+/** Acción que entiende el widget de Protegido para redibujarse (ver plugins/withSosWidget.cjs). */
+const val WIDGET_REFRESH = "digital.joak.cora.WIDGET_REFRESH"
 
 /** Puente JS → [SosAlarm] para CORA Familia. */
 class CoraAlarmModule : Module() {
@@ -28,6 +33,29 @@ class CoraAlarmModule : Module() {
     Function("dismiss") { alertId: String -> SosAlarm.dismiss(context, alertId) }
 
     Function("canFullScreen") { SosAlarm.canFullScreen(context) }
+
+    Function("canOverlay") { SosAlarm.canOverlay(context) }
+
+    Function("openOverlaySettings") {
+      context.startActivity(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    Function("alarmLog") { SosAlarm.lastLog(context) }
+
+    Function("note") { msg: String -> SosAlarm.log(context, msg) }
+
+    // Prueba sin servidor: la alarma salta a los N segundos (da tiempo a bloquear el teléfono).
+    Function("testAlarm") { seconds: Int ->
+      val app = context.applicationContext
+      SosAlarm.log(app, "prueba programada en $seconds s")
+      Handler(Looper.getMainLooper()).postDelayed(
+        { SosAlarm.show(app, "00000000-0000-4000-8000-000000000000", "🆘 Prueba de alarma", "Esto es una prueba de CORA") },
+        seconds * 1000L,
+      )
+    }
 
     Function("ignoresBatteryOptimizations") {
       context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
@@ -66,14 +94,15 @@ class CoraAlarmModule : Module() {
 
     Function("widgetSetStatus") { status: String ->
       context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE).edit().putString("status", status).apply()
-      val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(widgetComponent())
-      if (ids.isNotEmpty()) {
-        context.sendBroadcast(
-          Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-            .setComponent(widgetComponent())
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
-        )
-      }
+      // Aviso directo al widget (sin depender de que el lanzador devuelva sus ids).
+      context.sendBroadcast(Intent(WIDGET_REFRESH).setComponent(widgetComponent()))
+    }
+
+    Function("widgetDiag") {
+      val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(widgetComponent()).size
+      val prefs = context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE)
+      val drawn = prefs.getString("drawn_at", null) ?: "nunca"
+      "ids $ids · marca ${if (prefs.getBoolean("placed", false)) "sí" else "no"} · dibujado $drawn"
     }
 
     Function("manufacturer") { Build.MANUFACTURER.lowercase() }
@@ -84,6 +113,7 @@ class CoraAlarmModule : Module() {
         "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity",
+        "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
       )
       for ((pkg, cls) in candidates) {
         try {

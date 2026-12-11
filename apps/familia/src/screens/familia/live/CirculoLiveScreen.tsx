@@ -9,6 +9,7 @@ import { Button, ErrorText, Field } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
 import type { FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
+import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
 
 const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
 
@@ -169,6 +170,7 @@ export function CirculoLiveScreen({
           </View>
         )}
         <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
+        <AlarmDiagnostics />
         <AppText
           variant="caption"
           color={colors.textSubtle}

@@ -9,6 +9,10 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.provider.Settings
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Aviso SOS a pantalla completa en CORA Familia.
@@ -56,6 +60,20 @@ object SosAlarm {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
+  /** Registro del último intento (se ve en Familia → Círculo → Diagnóstico). */
+  fun log(context: Context, msg: String) {
+    val at = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date())
+    context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE).edit().putString("log", "$at $msg").apply()
+  }
+
+  fun lastLog(context: Context): String =
+    context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE).getString("log", null) ?: "sin intentos"
+
+  fun canOverlay(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+
+  private fun tag(alertId: String) = "alarm:$alertId"
+
   fun show(context: Context, alertId: String, title: String, body: String) {
     ensureChannel(context)
     val code = alertId.hashCode()
@@ -82,10 +100,31 @@ object SosAlarm {
       .setFullScreenIntent(fullPi, true)
       .apply { if (openPi != null) setContentIntent(openPi) }
       .build()
-    context.getSystemService(NotificationManager::class.java).notify(alertId, 0, n)
+    val nm = context.getSystemService(NotificationManager::class.java)
+    // Aviso NUEVO (etiqueta propia): actualizar el push ya visible no abre la pantalla completa.
+    nm.notify(tag(alertId), 0, n)
+    nm.cancel(alertId, 0)
+    // Con «Mostrar sobre otras apps» Android permite abrir la pantalla roja directamente
+    // (es lo que usan las apps de alarma; algunos fabricantes ignoran el fullScreenIntent).
+    var direct = "no"
+    if (canOverlay(context)) {
+      direct = try {
+        context.startActivity(full)
+        "sí"
+      } catch (e: Exception) {
+        "error ${e.javaClass.simpleName}"
+      }
+    }
+    log(
+      context,
+      "alarma mostrada · pantalla completa ${if (canFullScreen(context)) "permitida" else "NO permitida"}" +
+        " · sobre otras apps ${if (canOverlay(context)) "sí" else "no"} · apertura directa $direct",
+    )
   }
 
   fun dismiss(context: Context, alertId: String) {
-    context.getSystemService(NotificationManager::class.java).cancel(alertId, 0)
+    val nm = context.getSystemService(NotificationManager::class.java)
+    nm.cancel(tag(alertId), 0)
+    nm.cancel(alertId, 0)
   }
 }

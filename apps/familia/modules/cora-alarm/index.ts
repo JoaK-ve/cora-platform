@@ -16,6 +16,12 @@ type Native = {
   widgetPin(): boolean;
   widgetSetStatus(status: string): void;
   openAutostartSettings(): boolean;
+  canOverlay(): boolean;
+  openOverlaySettings(): void;
+  alarmLog(): string;
+  note(msg: string): void;
+  testAlarm(seconds: number): void;
+  widgetDiag(): string;
 };
 
 const native = requireOptionalNativeModule<Native>('CoraAlarm');
@@ -33,4 +39,10 @@ export const CoraAlarm = {
   widgetPin: () => native?.widgetPin() ?? false,
   widgetSetStatus: (status: string) => native?.widgetSetStatus(status),
   openAutostartSettings: () => native?.openAutostartSettings() ?? false,
+  canOverlay: () => native?.canOverlay() ?? true,
+  openOverlaySettings: () => native?.openOverlaySettings(),
+  alarmLog: () => native?.alarmLog() ?? 'módulo nativo no disponible',
+  note: (msg: string) => native?.note(msg),
+  testAlarm: (seconds: number) => native?.testAlarm(seconds),
+  widgetDiag: () => native?.widgetDiag() ?? 'módulo nativo no disponible',
 };

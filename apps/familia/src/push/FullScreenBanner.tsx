@@ -9,12 +9,14 @@ import { AppText } from '../ui/primitives';
 
 const AUTOSTART_KEY = 'cora.autostartDone';
 const needsAutostart = () =>
-  /honor|huawei/.test(CoraAlarm.manufacturer()) && !readJson<boolean>(AUTOSTART_KEY);
+  /honor|huawei|xiaomi|redmi|poco/.test(CoraAlarm.manufacturer()) &&
+  !readJson<boolean>(AUTOSTART_KEY);
 
 const check = () => ({
   fullScreen: CoraAlarm.canFullScreen(),
   battery: CoraAlarm.ignoresBatteryOptimizations(),
   autostart: !needsAutostart(),
+  overlay: CoraAlarm.canOverlay(),
 });
 
 /**
@@ -47,11 +49,12 @@ export function FullScreenBanner() {
       {!state.autostart && (
         <View style={styles.box} testID="autostart-banner">
           <AppText variant="heading" color={colors.sosText}>
-            Último paso en Honor
+            Permite que CORA se inicie sola
           </AppText>
           <AppText variant="caption" color={colors.sosText}>
-            Toca «Abrir», busca CORA Familia, quita «Gestionar automáticamente» y deja las tres
-            opciones activadas. Honor no deja que lo haga la app.
+            Toca «Abrir», busca CORA Familia y activa el inicio automático (en Honor: quita
+            «Gestionar automáticamente» y deja las tres opciones activadas). El teléfono no deja que
+            lo haga la app.
           </AppText>
           <Button label="Abrir" onPress={() => CoraAlarm.openAutostartSettings()} />
           <Button
@@ -62,6 +65,18 @@ export function FullScreenBanner() {
               setState(check());
             }}
           />
+        </View>
+      )}
+      {!state.overlay && (
+        <View style={styles.box} testID="overlay-banner">
+          <AppText variant="heading" color={colors.sosText}>
+            Que el SOS se abra en rojo
+          </AppText>
+          <AppText variant="caption" color={colors.sosText}>
+            Toca «Abrir» y activa «Mostrar sobre otras apps» para CORA Familia. Así la alarma se
+            abre a pantalla completa aunque el móvil esté bloqueado.
+          </AppText>
+          <Button label="Abrir" onPress={() => CoraAlarm.openOverlaySettings()} />
         </View>
       )}
       {!state.fullScreen && (
@@ -80,6 +95,12 @@ export function FullScreenBanner() {
 }
 
 const styles = StyleSheet.create({
+  diag: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.sm,
+  },
   box: {
     backgroundColor: colors.sosSoft,
     borderRadius: radius.lg,
@@ -87,3 +108,38 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
 });
+
+/** Diagnóstico visible de la alarma (Familia → Círculo) y botón para probarla sin un SOS real. */
+export function AlarmDiagnostics() {
+  const [, tick] = useState(0);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 2000);
+    return () => clearInterval(id);
+  }, []);
+  if (!CoraAlarm.available) return null;
+  const yes = (v: boolean) => (v ? 'sí' : 'NO');
+  return (
+    <View style={styles.diag} testID="alarm-diag">
+      <AppText variant="heading">Diagnóstico de la alarma</AppText>
+      <AppText variant="caption" color={colors.textMuted}>
+        Pantalla completa permitida: {yes(CoraAlarm.canFullScreen())} · Mostrar sobre otras apps:{' '}
+        {yes(CoraAlarm.canOverlay())} · Sin ahorro de batería:{' '}
+        {yes(CoraAlarm.ignoresBatteryOptimizations())}
+      </AppText>
+      <AppText variant="caption" color={colors.textMuted} testID="alarm-log">
+        Último intento: {CoraAlarm.alarmLog()}
+      </AppText>
+      <Button
+        label={armed ? 'Bloquea el móvil: suena en 10 s' : 'Probar alarma (10 s)'}
+        kind="secondary"
+        testID="test-alarm"
+        onPress={() => {
+          CoraAlarm.testAlarm(10);
+          setArmed(true);
+          setTimeout(() => setArmed(false), 12_000);
+        }}
+      />
+    </View>
+  );
+}

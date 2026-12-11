@@ -12,3 +12,7 @@ export async function hasWidget(): Promise<boolean> {
 export async function pinWidget(): Promise<boolean> {
   return false;
 }
+
+export function widgetDiag(): string {
+  return 'solo en Android';
+}

@@ -2,14 +2,14 @@
   "expo": {
     "name": "CORA",
     "slug": "cora-familia",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "platforms": ["android", "web"],
     "backgroundColor": "#F5F2EA",
     "android": {
       "package": "digital.joak.cora.familia.preview",
-      "versionCode": 200,
+      "versionCode": 201,
       "allowBackup": false,
       "permissions": [],
       "adaptiveIcon": {

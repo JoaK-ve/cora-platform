@@ -23,5 +23,9 @@ name: Protegido · «+ SOS en inicio» → el launcher lo coloca o la app explic
       visible: 'Botón SOS en la pantalla de inicio'
     commands:
       - takeScreenshot: 18-widget-instrucciones
+      - tapOn: 'Ya lo he puesto'
+      - assertNotVisible:
+          id: pin-widget
+      - takeScreenshot: 18b-widget-boton-oculto
 - pressKey: Home
 - takeScreenshot: 19-widget-en-inicio

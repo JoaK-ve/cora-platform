@@ -1,4 +1,4 @@
-/** Versión visible en las apps: «Versión 0.2.0 · a1b2c3d · 2026-12-10 08:15 UTC». */
+/** Versión visible en las apps: «Versión 0.2.1 · a1b2c3d · 2026-12-10 08:15 UTC». */
 import appJson from '../app.json';
 
 export const APP_VERSION = appJson.expo.version;

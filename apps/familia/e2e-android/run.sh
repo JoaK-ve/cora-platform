@@ -119,5 +119,31 @@ else
   grep -n "Widgets:" -A12 "$OUT/appwidget.txt" | head -30 || true
 fi
 
+step "Alarma a pantalla completa: «Probar alarma» y pantalla apagada"
+flow 17-familia-probar-alarma
+adb shell input keyevent KEYCODE_SLEEP
+sleep 15
+adb shell dumpsys activity activities > "$OUT/activities.txt" || true
+adb shell run-as "$FAM" cat shared_prefs/cora_alarm.xml 2>/dev/null | tee "$OUT/alarm-log.xml" || true
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+adb shell screencap -p /sdcard/alarma.png && adb pull /sdcard/alarma.png "$OUT/21-alarma-pantalla-completa.png" >/dev/null || true
+grep -q "SosAlarmActivity" "$OUT/activities.txt" \
+  || { echo "La alarma no abrió la pantalla roja (SosAlarmActivity)"; exit 1; }
+echo "Pantalla roja abierta con la pantalla apagada: OK"
+adb shell input keyevent KEYCODE_BACK || true
+
+step "Actualización encima de la versión instalada (mismos datos, widget avisado)"
+# Se borra la marca de dibujo para comprobar que la pone el aviso de actualización.
+adb shell am force-stop "$PROT"
+adb shell run-as "$PROT" sed -i '/drawn_at/d' shared_prefs/cora_widget.xml 2>/dev/null || true
+adb install -r -g ../dist-android/CORA-Protegido-debug.apk
+adb install -r -g ../dist-android/CORA-Familia-debug.apk
+sleep 5
+adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml 2>/dev/null | tee "$OUT/widget-prefs.xml" || true
+grep -q "drawn_at" "$OUT/widget-prefs.xml" \
+  || { echo "El widget no recibió el aviso de actualización (MY_PACKAGE_REPLACED)"; exit 1; }
+flow 03-persistencia -e OFFLINE=0
+
 step "Recorrido completo: OK"
 ls "$OUT"

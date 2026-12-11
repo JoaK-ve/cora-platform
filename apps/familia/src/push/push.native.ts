@@ -5,7 +5,6 @@
  */
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { AppState } from 'react-native';
 
 import { CoraAlarm } from '../../modules/cora-alarm';
 import { Client } from '../backend/api';
@@ -36,8 +35,9 @@ async function confirm(payload: unknown): Promise<void> {
  * SOS sustituye el aviso normal por uno que abre la pantalla roja (como una llamada entrante).
  */
 function maybeAlarm(payload: unknown): void {
-  if (process.env.EXPO_PUBLIC_CORA_APP !== 'familia' || AppState.currentState === 'active') return;
+  if (process.env.EXPO_PUBLIC_CORA_APP !== 'familia') return;
   const a = alarmFrom(payload);
+  // Siempre se dispara (también con la app abierta): el código nativo registra qué respondió Android.
   if (a) CoraAlarm.show(a.alertId, a.title, a.body);
 }
 

@@ -17,6 +17,7 @@ const kotlin = (pkg) => `package ${pkg}.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,8 +31,16 @@ import ${pkg}.R
  */
 class SosWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    if (ids.isNotEmpty()) prefs(context).edit().putBoolean("placed", true).apply()
-    for (id in ids) manager.updateAppWidget(id, views(context, isWide(manager, id)))
+    draw(context, manager, ids)
+  }
+
+  /** La app pide redibujar (nuevo estado) o se acaba de actualizar: se redibujan todos. */
+  override fun onReceive(context: Context, intent: Intent) {
+    super.onReceive(context, intent)
+    if (intent.action == REFRESH || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+      val manager = AppWidgetManager.getInstance(context)
+      draw(context, manager, manager.getAppWidgetIds(ComponentName(context, SosWidgetProvider::class.java)))
+    }
   }
 
   override fun onAppWidgetOptionsChanged(
@@ -45,6 +54,16 @@ class SosWidgetProvider : AppWidgetProvider() {
   }
 
   companion object {
+    const val REFRESH = "digital.joak.cora.WIDGET_REFRESH"
+
+    fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
+      val at = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.ROOT).format(java.util.Date())
+      val edit = prefs(context).edit().putString("drawn_at", "$at (\${ids.size})")
+      if (ids.isNotEmpty()) edit.putBoolean("placed", true)
+      edit.apply()
+      for (id in ids) manager.updateAppWidget(id, views(context, isWide(manager, id)))
+    }
+
     fun prefs(context: Context) = context.getSharedPreferences("cora_widget", Context.MODE_PRIVATE)
 
     fun isWide(manager: AppWidgetManager, id: Int): Boolean =
@@ -79,19 +98,19 @@ const LAYOUT = `<?xml version="1.0" encoding="utf-8"?>
     android:padding="8dp"
     android:contentDescription="SOS de CORA. Toca para avisar a tu familia.">
     <TextView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
         android:background="@drawable/cora_widget_circle"
         android:gravity="center"
         android:text="SOS"
         android:textColor="#FFFFFF"
-        android:textSize="24sp"
+        android:textSize="18sp"
         android:textStyle="bold" />
     <TextView
         android:id="@+id/cora_widget_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:gravity="center"
         android:maxLines="3"
         android:ellipsize="end"
@@ -223,7 +242,12 @@ module.exports = (config) => {
         'android:label': 'SOS de CORA',
       },
       'intent-filter': [
-        { action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] },
+        {
+          action: [
+            { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+            { $: { 'android:name': 'android.intent.action.MY_PACKAGE_REPLACED' } },
+          ],
+        },
       ],
       'meta-data': [
         {

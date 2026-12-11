@@ -6,6 +6,22 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.2.1] - 2026-12-11
+
+Arreglos tras la prueba de 0.2.0 en Honor. Lo marcado «por confirmar» solo se puede ver en un
+teléfono real (ver docs/testing/ANALISIS_WIDGET_ALARMA_2026-12-11.md).
+
+### Cambiado
+
+- Alarma de Familia: es un aviso nuevo (antes sustituía al push y Android no abría la pantalla
+  completa); con «Mostrar sobre otras apps» se abre directamente. Por confirmar en Honor y Xiaomi.
+- Familia: botón «Probar alarma (10 s)» y diagnóstico (permisos y último intento) en Círculo;
+  tarjeta para «Mostrar sobre otras apps»; inicio automático también en Xiaomi.
+- Widget: se redibuja al actualizar la app y recibe el estado directamente; «Ya lo he puesto»
+  esconde «+ SOS en inicio»; diagnóstico del widget junto a la versión. Por confirmar en Honor y
+  Xiaomi.
+- E2E: alarma con la pantalla apagada y actualización encima de la versión instalada.
+
 ## [0.2.0] - 2026-12-10
 
 Primer MVP en la nube: ubicación real, push real, widget SOS y aviso a pantalla completa.

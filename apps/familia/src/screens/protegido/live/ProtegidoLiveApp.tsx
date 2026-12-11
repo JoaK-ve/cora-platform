@@ -29,11 +29,13 @@ import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
-import { hasWidget, pinWidget, updateWidget } from '../../../widget/widget';
+import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/widget';
 import { versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 const PENDING_KEY = 'cora.demo.pendingSos';
+/** El usuario confirmó que ya puso el widget a mano (lanzadores que no avisan a la app). */
+const WIDGET_DONE_KEY = 'cora.widgetDone';
 /**
  * Código de lugar que exige `create_sos` (heredado de la demo). La posición real viaja aparte, con
  * `report_locations`, y la familia la ve en el mapa.
@@ -261,6 +263,9 @@ function Home({
 
   // Botón para poner el widget SOS en la pantalla de inicio sin buscarlo en los menús.
   const [widgetPlaced, setWidgetPlaced] = useState(true);
+  const [widgetDismissed, setWidgetDismissed] = useState(
+    () => readJson<boolean>(WIDGET_DONE_KEY) === true,
+  );
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const check = () => {
@@ -359,14 +364,20 @@ function Home({
       <Header
         onSwitchProfile={onSwitchProfile}
         onPinWidget={
-          widgetPlaced
+          widgetPlaced || widgetDismissed
             ? undefined
             : async () => {
                 const ok = await pinWidget();
                 if (!ok)
                   setDialog({
                     title: 'Botón SOS en la pantalla de inicio',
-                    body: 'Junta dos dedos sobre la pantalla de inicio, toca «Widgets», busca CORA Protegido y elige «SOS de CORA».',
+                    body: 'Junta dos dedos sobre la pantalla de inicio, toca «Widgets», busca CORA Protegido y elige «SOS de CORA». Cuando esté puesto, toca «Ya lo he puesto».',
+                    confirmLabel: 'Ya lo he puesto',
+                    onConfirm: () => {
+                      writeJson(WIDGET_DONE_KEY, true);
+                      setWidgetDismissed(true);
+                      setDialog(null);
+                    },
                     real: true,
                   });
               }
@@ -468,6 +479,16 @@ function Home({
           >
             {versionLabel()}
           </AppText>
+          {Platform.OS === 'android' && (
+            <AppText
+              variant="caption"
+              color={colors.textSubtle}
+              style={{ textAlign: 'center' }}
+              testID="widget-diag"
+            >
+              Widget: {widgetDiag()}
+            </AppText>
+          )}
         </View>
       </ScrollView>
       <DemoDialog content={dialog} onClose={() => setDialog(null)} />
