@@ -11,6 +11,15 @@ import type { FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
 
+function dateTimeOf(iso: string): string {
+  return new Date(iso).toLocaleString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
 
 export function CirculoLiveScreen({
@@ -30,6 +39,7 @@ export function CirculoLiveScreen({
   const [code, setCode] = useState<{ personId: string; code: string; expiresAt: string } | null>(
     null,
   );
+  const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isAdmin = family.me?.role === 'admin';
 
@@ -66,6 +76,42 @@ export function CirculoLiveScreen({
             </View>
           ))}
         </View>
+
+        {isAdmin && (
+          <View style={styles.card}>
+            <AppText variant="overline" color={colors.textMuted}>
+              INVITAR A UN FAMILIAR
+            </AppText>
+            <AppText variant="bodyRegular" color={colors.textMuted}>
+              La otra persona instala CORA Familia, entra con su correo, toca «Tengo un código» y lo
+              escribe. Recibirá los SOS igual que tú.
+            </AppText>
+            {invite && (
+              <View style={styles.codeBox} testID="invite-code">
+                <AppText variant="caption" color={colors.textMuted}>
+                  Código de invitación (un solo uso, caduca el {dateTimeOf(invite.expiresAt)})
+                </AppText>
+                <AppText variant="display" style={styles.code} testID="invite-code-value">
+                  {invite.code}
+                </AppText>
+              </View>
+            )}
+            <Button
+              label={invite ? 'Generar otro código' : 'Invitar a un familiar'}
+              kind="secondary"
+              testID="invite-member"
+              onPress={() =>
+                void act(async () => {
+                  const r = await client.rpc<{ code: string; expires_at: string }>(
+                    'create_member_invite',
+                    { p_workspace_id: family.workspace?.id },
+                  );
+                  setInvite({ code: r.code, expiresAt: r.expires_at });
+                })
+              }
+            />
+          </View>
+        )}
 
         {family.protectedPeople.map((p) => {
           const devices = family.devices.filter((d) => d.protected_person_id === p.id);

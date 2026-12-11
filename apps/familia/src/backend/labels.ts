@@ -60,6 +60,9 @@ export function errorMessage(e: unknown): string {
     if (e.status === 0)
       return 'Sin conexión. Comprueba los datos móviles o el wifi; se reintentará solo.';
     if (e.code === 'invalid_code') return 'El código no es válido, ya se usó o ha caducado.';
+    if (e.code === 'already_member') return 'Ya formas parte de esta familia.';
+    if (e.code === 'rate_limited') return 'Demasiados intentos. Espera unos minutos.';
+    if (e.code === 'limit_reached') return 'Se ha llegado al máximo permitido.';
     if (/otp|token|expired|invalid/i.test(e.code)) return 'El código no es correcto o ha caducado.';
     if (e.code === 'forbidden') return 'No tienes permiso para esta acción.';
     if (e.code === 'invalid_transition') return 'La alerta ya cambió de estado.';
