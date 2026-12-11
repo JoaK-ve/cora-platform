@@ -1,0 +1,66 @@
+name: Vigilancia del backend (cada 15 min)
+
+# DP-04 (aprobada por JoaK el 11/12/2026): monitor gratuito. Comprueba cada 15 minutos que el
+# backend de CORA responde y que los avisos SOS no se atascan. Si algo falla, el job falla y
+# GitHub manda un correo a la cuenta dueña del repositorio. Solo lectura: no cambia nada.
+#
+# GitHub solo ejecuta los «schedule» desde la rama principal (main). Al cambiar este archivo en
+# cualquier rama se ejecuta una vez, para comprobarlo.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/vigilancia.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilancia
+  cancel-in-progress: false
+
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  REF: ${{ secrets.SUPABASE_PROJECT_REF || 'oatankunuqsuvgibqvup' }}
+
+jobs:
+  vigilar:
+    name: Backend, enlaces de descarga y avisos SOS
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Servicios de Supabase (Auth, base de datos, API, Storage)
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Falta SUPABASE_ACCESS_TOKEN"; exit 1; }
+          out=$(curl -fsS --retry 2 --retry-delay 10 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$REF/health?services=auth&services=db&services=rest&services=storage")
+          echo "$out" | jq -r '.[] | "\(.name): \(.status)"'
+          bad=$(echo "$out" | jq -r '[.[] | select(.status != "ACTIVE_HEALTHY") | .name] | join(", ")')
+          [ -z "$bad" ] || { echo "::error::Servicios con problemas: $bad"; exit 1; }
+      - name: Enlaces de descarga de las apps
+        run: |
+          for app in Familia Protegido; do
+            url="https://$REF.supabase.co/storage/v1/object/public/descargas/CORA-$app.apk"
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I --retry 2 "$url")
+            echo "CORA-$app.apk: $code"
+            [ "$code" = 200 ] || { echo "::error::El enlace de CORA $app no funciona ($code)"; exit 1; }
+          done
+      - name: Avisos SOS atascados y tareas programadas con error
+        run: |
+          q() {
+            curl -fsS --retry 2 -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg q "$1" '{query: $q}')"
+          }
+          # Un aviso pendiente más de 2 minutos = el SOS no está saliendo hacia los teléfonos.
+          stuck=$(q "select count(*)::int as n from public.notification_outbox where status = 'pending' and created_at < now() - interval '2 minutes'" | jq -r '.[0].n')
+          echo "Avisos pendientes de más de 2 min: $stuck"
+          cron=$(q "select count(*)::int as n from cron.job_run_details where status = 'failed' and start_time > now() - interval '20 minutes'" | jq -r '.[0].n')
+          echo "Tareas programadas con error (últimos 20 min): $cron"
+          http=$(q "select count(*)::int as n from net._http_response where created > now() - interval '20 minutes' and (status_code is null or status_code >= 300)" | jq -r '.[0].n')
+          echo "Llamadas al envío de avisos con error (últimos 20 min): $http"
+          [ "$stuck" = 0 ] || { echo "::error::Hay $stuck avisos SOS atascados"; exit 1; }
+          [ "$cron" = 0 ] || { echo "::error::$cron tareas programadas fallaron"; exit 1; }
+          [ "$http" = 0 ] || { echo "::error::$http llamadas al envío de avisos fallaron"; exit 1; }
