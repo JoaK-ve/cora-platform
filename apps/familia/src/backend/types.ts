@@ -45,6 +45,20 @@ export type Member = {
   display_name: string;
 };
 
+export type Permission = {
+  member_id: string;
+  capability: 'receive_sos' | 'manage_members' | 'view_location';
+};
+
+/** Consentimiento de la persona protegida (DP-05), por teléfono vinculado. */
+export type Consent = {
+  device_id: string;
+  protected_person_id: string;
+  text_version: string;
+  accepted_at: string;
+  withdrawn_at: string | null;
+};
+
 export type ProtectedPerson = { id: string; workspace_id: string; display_name: string };
 
 export type Device = {

@@ -6,6 +6,27 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-12
+
+Decisiones DP-05 y DP-06, aprobadas por JoaK el 11/12/2026. Compatible con las apps 0.3.x
+mientras se actualizan: nadie pierde la vista de la ubicación ni deja de enviarla al actualizar el
+servidor.
+
+### Añadido
+
+- Consentimiento de la persona protegida (DP-05): al abrir CORA Protegido 0.4.0 aparece «Antes de
+  empezar» con qué se comparte, quién lo ve, cuánto se guarda y que CORA no llama al 112.
+  «Acepto» o «Solo el SOS, sin compartir mi ubicación». Se guarda en el servidor con fecha y
+  versión del texto (v1). «Dejar de compartir mi ubicación» lo retira: el teléfono deja de enviar
+  posiciones y el servidor no guarda ninguna más; el SOS sigue funcionando. Familia → Círculo
+  muestra el estado de cada persona protegida.
+- Permiso de ubicación por familiar (DP-06): el administrador la ve siempre; cada familiar solo
+  con permiso. Círculo → Miembros: «Dar ubicación» / «Quitar ubicación» (queda en la auditoría).
+  Los familiares que ya estaban lo conservan y los invitados nuevos lo reciben al unirse. Sin
+  permiso, el mapa lo explica.
+- Retención (DP-07), vigilancia cada 15 min (DP-04) y respaldo nocturno cifrado (DP-09): ver
+  docs/release/RESPALDO.md.
+
 ## [0.3.1] - 2026-12-11
 
 Solo CORA Familia. En la prueba de 0.2.1, «Probar alarma» abría la pantalla roja en Honor y Xiaomi,

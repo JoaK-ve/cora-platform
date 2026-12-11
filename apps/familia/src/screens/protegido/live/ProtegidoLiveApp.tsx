@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
 import { errorMessage, firstName, nameOf } from '../../../backend/labels';
 import { readJson, removeKey, writeJson } from '../../../backend/storage';
+import { CONSENT_VERSION, ConsentScreen } from './ConsentScreen';
 import {
   getTrackingStatus,
   reportNow,
@@ -33,6 +34,9 @@ import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/
 import { versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
+/** Consentimiento (DP-05) guardado en el teléfono: versión aceptada o «solo SOS». */
+const CONSENT_KEY = 'cora.consent';
+type ConsentState = { version: string; accepted: boolean };
 const PENDING_KEY = 'cora.demo.pendingSos';
 /** El usuario confirmó que ya puso el widget a mano (lanzadores que no avisan a la app). */
 const WIDGET_DONE_KEY = 'cora.widgetDone';
@@ -54,11 +58,17 @@ export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => 
     client.session ? readJson<Pairing>(PAIRING_KEY) : null,
   );
 
+  const [consent, setConsent] = useState<ConsentState | null>(() =>
+    readJson<ConsentState>(CONSENT_KEY),
+  );
+
   const unpair = useCallback(() => {
     void stopTracking();
     client.setSession(null);
     removeKey(PAIRING_KEY);
     removeKey(PENDING_KEY);
+    removeKey(CONSENT_KEY);
+    setConsent(null);
     setPairing(null);
   }, [client]);
 
@@ -74,8 +84,39 @@ export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => 
       />
     );
   }
+  if (!consent || (consent.accepted && consent.version !== CONSENT_VERSION)) {
+    return (
+      <ConsentScreen
+        client={client}
+        deviceId={pairing.device_id}
+        onDone={(accepted) => {
+          const c = { version: CONSENT_VERSION, accepted };
+          writeJson(CONSENT_KEY, c);
+          if (!accepted) void stopTracking();
+          setConsent(c);
+        }}
+      />
+    );
+  }
   return (
-    <Home client={client} pairing={pairing} onUnpaired={unpair} onSwitchProfile={onSwitchProfile} />
+    <Home
+      client={client}
+      pairing={pairing}
+      shareLocation={consent.accepted}
+      onWithdraw={async () => {
+        await client.rpc('withdraw_consent', { p_device_id: pairing.device_id });
+        await stopTracking();
+        const c = { version: CONSENT_VERSION, accepted: false };
+        writeJson(CONSENT_KEY, c);
+        setConsent(c);
+      }}
+      onReconsent={() => {
+        removeKey(CONSENT_KEY);
+        setConsent(null);
+      }}
+      onUnpaired={unpair}
+      onSwitchProfile={onSwitchProfile}
+    />
   );
 }
 
@@ -142,14 +183,21 @@ type View_ = {
 function Home({
   client,
   pairing,
+  shareLocation,
+  onWithdraw,
+  onReconsent,
   onUnpaired,
   onSwitchProfile,
 }: {
   client: Client;
   pairing: Pairing;
+  shareLocation: boolean;
+  onWithdraw: () => Promise<void>;
+  onReconsent: () => void;
   onUnpaired: () => void;
   onSwitchProfile?: () => void;
 }) {
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const load = useCallback(async (): Promise<View_> => {
     const [events, members, people] = await Promise.all([
       client.select<SosEvent>(
@@ -179,6 +227,13 @@ function Home({
   // Ubicación: al abrir, se pide permiso (la primera vez) y se arranca el seguimiento.
   useEffect(() => {
     let alive = true;
+    if (!shareLocation) {
+      // Consentimiento retirado o «solo SOS»: no se comparte la ubicación.
+      void stopTracking();
+      return () => {
+        alive = false;
+      };
+    }
     void startTracking()
       .then((t) => alive && setTracking(t))
       .then(() => reportNow());
@@ -190,7 +245,7 @@ function Home({
       alive = false;
       clearInterval(id);
     };
-  }, []);
+  }, [shareLocation]);
 
   // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
   useEffect(() => {
@@ -405,11 +460,20 @@ function Home({
           />
           <View style={styles.divider} />
           <Pressable
-            onPress={() => void startTracking().then(setTracking)}
+            onPress={() => (shareLocation ? void startTracking().then(setTracking) : onReconsent())}
             accessibilityRole="button"
             testID="location-status"
           >
-            <Line icon="pin" {...locationLine(tracking)} />
+            <Line
+              icon="pin"
+              {...(shareLocation
+                ? locationLine(tracking)
+                : {
+                    title: 'No compartes tu ubicación',
+                    detail: 'Toca aquí si quieres compartirla con tu familia',
+                    ok: false,
+                  })}
+            />
           </Pressable>
         </View>
 
@@ -471,6 +535,35 @@ function Home({
           <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
             CORA avisa a tu familia. En una emergencia grave, llama al 112.
           </AppText>
+          {shareLocation && !confirmWithdraw && (
+            <Button
+              label="Dejar de compartir mi ubicación"
+              kind="secondary"
+              testID="consent-withdraw"
+              onPress={() => setConfirmWithdraw(true)}
+            />
+          )}
+          {shareLocation && confirmWithdraw && (
+            <View style={{ gap: space.sm }}>
+              <AppText variant="bodyRegular" style={{ textAlign: 'center' }}>
+                Tu familia dejará de ver dónde estás. El botón SOS seguirá funcionando.
+              </AppText>
+              <Button
+                label="Sí, dejar de compartirla"
+                testID="consent-withdraw-confirm"
+                onPress={() =>
+                  void onWithdraw()
+                    .catch((e: unknown) => setSendError(errorMessage(e)))
+                    .finally(() => setConfirmWithdraw(false))
+                }
+              />
+              <Button
+                label="No, seguir compartiéndola"
+                kind="secondary"
+                onPress={() => setConfirmWithdraw(false)}
+              />
+            </View>
+          )}
           <AppText
             variant="caption"
             color={colors.textSubtle}

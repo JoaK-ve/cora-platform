@@ -11,7 +11,7 @@ import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
 import { AppText } from '../../../ui/primitives';
-import type { FamilyData } from './useFamily';
+import { canSeeLocation, type FamilyData } from './useFamily';
 
 export type LocationSample = {
   protected_person_id: string;
@@ -80,6 +80,13 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
           <View style={[styles.banner, shadow.card]}>
             <AppText variant="caption" color={colors.amberText}>
               Sin conexión: mostrando la última posición conocida.
+            </AppText>
+          </View>
+        ) : null}
+        {!canSeeLocation(family) ? (
+          <View style={[styles.banner, shadow.card]} testID="no-location-permission">
+            <AppText variant="caption" color={colors.amberText}>
+              No tienes permiso para ver la ubicación. Pídeselo al administrador de la familia.
             </AppText>
           </View>
         ) : null}

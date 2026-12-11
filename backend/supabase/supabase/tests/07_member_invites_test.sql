@@ -47,8 +47,8 @@ select is((select role::text from public.workspace_members where id = pg_temp.v(
 select is((select display_name from public.workspace_members where id = pg_temp.v('m')::uuid), 'Familiar B',
   'Nombre recortado');
 select is(
-  (select array_agg(capability::text) from public.member_permissions where member_id = pg_temp.v('m')::uuid),
-  array['receive_sos'], 'Recibe los SOS, no gestiona miembros');
+  (select array_agg(capability::text order by capability::text) from public.member_permissions where member_id = pg_temp.v('m')::uuid),
+  array['receive_sos', 'view_location'], 'Recibe los SOS y ve la ubicación, no gestiona miembros');
 select ok(
   '00000000-0000-0000-0000-0000000007b1'::uuid in (select private.sos_recipients(pg_temp.v('w')::uuid, false)),
   'Está entre los destinatarios del SOS');

@@ -164,6 +164,13 @@ flow 01-familia-otp -e EMAIL="$EMAIL"
 CODE=$(otp)
 flow 19-familiar-b-entra -e OTP="$CODE" -e INVITE="$INVITE"
 
+step "Consentimiento de la persona protegida: retirarlo y volver a darlo (queda en el servidor)"
+flow 20-protegido-consentimiento
+CONSENTS=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "select count(*) filter (where withdrawn_at is not null) || '/' || count(*) filter (where withdrawn_at is null) from public.protected_consents")
+echo "Consentimientos retirados/vigentes: $CONSENTS"
+[[ "$CONSENTS" == "1/1" ]] || { echo "El servidor no refleja aceptar → retirar → aceptar ($CONSENTS)"; exit 1; }
+
 step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
 # El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin
 # la app abierta y abre la pantalla roja. Aquí no hay simulación: el aviso sale de FCM.

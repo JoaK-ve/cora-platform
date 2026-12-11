@@ -7,7 +7,7 @@ import { errorMessage, statusLabel, timeOf } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
-import type { FamilyData } from './useFamily';
+import { canSeeLocation, type FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
 
@@ -18,6 +18,24 @@ function dateTimeOf(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+/** Consentimiento (DP-05) del teléfono más reciente de la persona protegida. */
+function ConsentLine({ consent }: { consent: FamilyData['consents'][number] | undefined }) {
+  const text = !consent
+    ? 'Consentimiento: pendiente (su teléfono aún no tiene la versión 0.4.0)'
+    : consent.withdrawn_at
+      ? `Consentimiento retirado el ${dateTimeOf(consent.withdrawn_at)}: no se guarda su ubicación`
+      : `Consentimiento aceptado el ${dateTimeOf(consent.accepted_at)} (texto ${consent.text_version})`;
+  return (
+    <AppText
+      variant="caption"
+      color={consent?.withdrawn_at ? colors.sosText : colors.textMuted}
+      testID="consent-status"
+    >
+      {text}
+    </AppText>
+  );
 }
 
 const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
@@ -65,14 +83,44 @@ export function CirculoLiveScreen({
             MIEMBROS
           </AppText>
           {family.members.map((m) => (
-            <View key={m.id} style={styles.row}>
-              <AppText variant="heading" style={{ flex: 1 }}>
-                {m.display_name}
-                {m.user_id === family.me?.user_id ? ' (tú)' : ''}
-              </AppText>
-              <AppText variant="caption" color={colors.textMuted}>
-                {roleLabel[m.role]}
-              </AppText>
+            <View key={m.id} style={{ gap: 2 }}>
+              <View style={styles.row}>
+                <AppText variant="heading" style={{ flex: 1 }}>
+                  {m.display_name}
+                  {m.user_id === family.me?.user_id ? ' (tú)' : ''}
+                </AppText>
+                <AppText variant="caption" color={colors.textMuted}>
+                  {roleLabel[m.role]}
+                </AppText>
+              </View>
+              {m.role === 'caregiver' && (isAdmin || m.id === family.me?.id) && (
+                <View style={styles.row}>
+                  <AppText
+                    variant="caption"
+                    color={colors.textMuted}
+                    style={{ flex: 1 }}
+                    testID={`location-permission-${m.display_name}`}
+                  >
+                    {canSeeLocation(family, m.id) ? 'Ve la ubicación' : 'No ve la ubicación'}
+                  </AppText>
+                  {isAdmin && (
+                    <Button
+                      label={canSeeLocation(family, m.id) ? 'Quitar ubicación' : 'Dar ubicación'}
+                      kind="secondary"
+                      testID={`toggle-location-${m.display_name}`}
+                      onPress={() =>
+                        void act(
+                          async () =>
+                            void (await client.rpc('set_member_location', {
+                              p_member_id: m.id,
+                              p_allowed: !canSeeLocation(family, m.id),
+                            })),
+                        )
+                      }
+                    />
+                  )}
+                </View>
+              )}
             </View>
           ))}
         </View>
@@ -84,7 +132,8 @@ export function CirculoLiveScreen({
             </AppText>
             <AppText variant="bodyRegular" color={colors.textMuted}>
               La otra persona instala CORA Familia, entra con su correo, toca «Tengo un código» y lo
-              escribe. Recibirá los SOS igual que tú.
+              escribe. Recibirá los SOS igual que tú y verá la ubicación (se la puedes quitar abajo,
+              en Miembros).
             </AppText>
             {invite && (
               <View style={styles.codeBox} testID="invite-code">
@@ -126,6 +175,7 @@ export function CirculoLiveScreen({
                 last={family.recentSos.find((e) => e.protected_person_id === p.id) ?? null}
                 family={family}
               />
+              <ConsentLine consent={family.consents.find((c) => c.protected_person_id === p.id)} />
               {devices.length === 0 && (
                 <AppText variant="bodyRegular" color={colors.textMuted}>
                   Sin teléfono vinculado.
