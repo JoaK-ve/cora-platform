@@ -121,6 +121,15 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | C-013 | «Notificación persistente» presentada como garantizada | Documentado que Android y el usuario pueden afectar a su visibilidad y que la interfaz debe mostrar el estado real del servicio | Corregida |
 | C-014 | Nombres personales reales de participantes en `FAMILY_PERMISSIONS.md` | Sustituidos por identificadores funcionales, sin tabla de correspondencia | Corregida en los documentos actuales; el historial Git conserva el texto anterior |
 
+## Riesgos de seguridad del entorno local (R-xx)
+
+Riesgos del backend local de pruebas (A-10). Un riesgo solo se marca «resuelto» tras una implementación **y** una validación real en el portátil de pruebas.
+
+| ID | Riesgo | Estado | Detalle |
+|---|---|---|---|
+| R2 | Docker publicaba los puertos de Supabase local (54321 API, 54322 Postgres, 54324 Mailpit) en todas las interfaces del portátil | **IMPLEMENTADO, PENDIENTE DE VALIDACIÓN EN PORTÁTIL** (2026-12-09) | La CLI de Supabase 3.5.0 crea los contenedores con `-p PUERTO:PUERTO` sin IP, y Docker escucha en `0.0.0.0`/`[::]`. Con las claves de demostración (R1) y la contraseña `postgres` por defecto, eso daba control total desde la LAN. Solución aprobada por el propietario: red Docker propia `cora_local` con `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`; `SUPABASE_NETWORK_ID=cora_local` y `--network-id cora_local` en todas las órdenes de la CLI (`scripts/supabase-local.mjs`); verificación automática tras cada arranque que para Supabase si algún puerto escucha fuera de `127.0.0.1` o algún contenedor está fuera de `cora_local`; la misma verificación y una prueba negativa en la CI. Descartadas como solución principal: `"ip"` en `daemon.json` (no afecta a las redes propias que usa Supabase), ajustes globales de Docker Desktop y reglas de cortafuegos. Validación pendiente: `docs/security/R2_VALIDACION_PORTATIL.md` (P-01…P-12). Límites: no protege frente a programas del propio portátil; no sustituye a R1 |
+| R2-b | El servidor web de Expo (`pnpm demo`, puerto 8081) escucha en todas las interfaces y sirve el bundle web con la clave anon local | **Pendiente, fuera del alcance de R2** | Comprobado en un entorno aislado (2026-12-09): el puerto 8081 responde por la IP no loopback. No se ha cambiado. Requiere decisión y encargo propios |
+
 ## Historial de cambios de documentación oficial
 
 | Fecha | Documento | Cambio | Motivo |
@@ -142,5 +151,6 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | 2026-12-05 | FAMILY_PERMISSIONS.md | Nombres personales sustituidos por identificadores funcionales | C-014 |
 | 2026-12-05 | PRODUCT.md, ARCHITECTURE.md, DATABASE.md, SECURITY.md, TESTING.md, ROADMAP.md, PHASE_1_CLOSURE.md, README.md, `apps/mobile/README.md` | Referencias cruzadas y terminología alineadas | C-007, C-008, C-011, C-012, C-013; A-04, A-05, A-14, A-17 |
 | 2026-12-05 | DECISIONS.md, ANDROID_TECHNICAL_TEST_PLAN.md, AGENTS.md y documentos relacionados | Segunda corrección: A-01, A-02, A-03, A-06, A-07, A-08 (diseño), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO; excepción A-04 en AGENTS.md; metadatos GPS permitidos y prohibidos; A-17 limitada a `PENDIENTE`; cancelación como propuesta pendiente; numeración PT-01…PT-16 | Revisión del CTO de la primera corrección |
+| 2026-12-09 | DECISIONS.md | Sección de riesgos del entorno local: R2 implementado (pendiente de validación en portátil) y R2-b | Encargo de implementación de R2 autorizado por el propietario |
 
 Las decisiones D-001 … D-015 no han cambiado.

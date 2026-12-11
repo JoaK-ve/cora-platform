@@ -20,7 +20,9 @@
     "test:backend": "vitest run --config backend/supabase/vitest.config.ts",
     "demo": "node scripts/demo.mjs",
     "demo:reloj": "node scripts/demo-reloj.mjs",
-    "demo:parar": "npx --yes supabase@3.5.0 stop --workdir backend/supabase",
+    "demo:parar": "node scripts/supabase-local.mjs stop",
+    "demo:reset": "node scripts/supabase-local.mjs reset",
+    "supabase:verificar": "node scripts/supabase-local.mjs verificar",
     "android:apk": "node scripts/android-apk.mjs",
     "android:prueba": "node scripts/android-prueba.mjs"
   },

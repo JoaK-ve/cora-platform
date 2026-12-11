@@ -1,7 +1,8 @@
 # backend/supabase
 
 Backend Supabase independiente y exclusivo de CORA (D-007, D-008). **Solo local** (A-10): nunca
-`supabase link` ni puertos expuestos fuera del equipo. Datos siempre ficticios.
+`supabase link` ni puertos expuestos fuera del equipo: la red Docker `cora_local` los limita a
+`127.0.0.1` (R2, `scripts/supabase-local.mjs`). Datos siempre ficticios.
 
 ## Estado: I1 del circuito SOS (aprobado por el CTO el 2026-12-08)
 
@@ -43,15 +44,17 @@ bloqueados por A-08), push (I6). Sin teléfonos, sin GPS, sin Firebase.
 
 ## Uso local
 
-Requiere Docker y Supabase CLI 3.5.0.
+Requiere Docker y Supabase CLI 3.5.0. **Siempre en la red `cora_local` (R2):** publica los puertos
+solo en `127.0.0.1`. Desde la raíz del repositorio:
 
 ```sh
-cd backend/supabase
-supabase start         # DB, API, Auth, Mailpit y Edge Functions
-supabase test db       # pgTAP
-supabase db lint
-cd ../..
-# Integración: exportar API_URL, ANON_KEY, SERVICE_ROLE_KEY y MAILPIT_URL de `supabase status -o env`
+node scripts/supabase-local.mjs start      # red cora_local + DB, API, Auth, Mailpit y Edge Functions + verificación de puertos
+node scripts/supabase-local.mjs test       # pgTAP (supabase test db --network-id cora_local)
+node scripts/supabase-local.mjs verificar  # ningún puerto fuera de 127.0.0.1 (si no, para Supabase)
+node scripts/supabase-local.mjs stop       # para (conserva los datos)
+node scripts/supabase-local.mjs reset      # BORRA los datos de prueba y vuelve a verificar
+(cd backend/supabase && SUPABASE_NETWORK_ID=cora_local supabase db lint)
+# Integración: exportar API_URL, ANON_KEY, SERVICE_ROLE_KEY y MAILPIT_URL de `node scripts/supabase-local.mjs status -o env`
 # como SUPABASE_API_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY y MAILPIT_URL.
 pnpm test:backend
 ```

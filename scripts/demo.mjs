@@ -7,10 +7,15 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  ErrorSupabaseLocal,
+  arrancarSupabase,
+  asegurarPlantillasOtp,
+  leerEstado,
+} from './supabase-local.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
-const SUPABASE = ['--yes', 'supabase@3.5.0'];
-const workdir = ['--workdir', join(root, 'backend', 'supabase')];
 
 function run(cmd, args, opts = {}) {
   return spawnSync(cmd, args, { cwd: root, shell: isWin, encoding: 'utf8', ...opts });
@@ -25,30 +30,19 @@ if (run('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
 }
 
 console.log(
-  '[CORA] 2/3 Arrancando Supabase local (la primera vez descarga imágenes: varios minutos)…',
+  '[CORA] 2/3 Arrancando Supabase local solo en 127.0.0.1 (la primera vez descarga imágenes: varios minutos)…',
 );
-const start = run('npx', [...SUPABASE, 'start', ...workdir], { stdio: 'inherit' });
-if (start.status !== 0) {
-  console.error('[CORA] Supabase no arrancó. Prueba: pnpm demo:parar  y después  pnpm demo');
+// Red cora_local + arranque + verificación de puertos (R2), antes de las plantillas OTP.
+try {
+  arrancarSupabase();
+  asegurarPlantillasOtp();
+} catch (e) {
+  if (!(e instanceof ErrorSupabaseLocal)) throw e;
+  console.error(`[CORA] ${e.message}`);
   process.exit(1);
 }
 
-// Auth puede arrancar antes que Kong y quedarse sin las plantillas del código OTP.
-if (
-  run('node', [join(root, 'scripts', 'supabase-auth-plantillas.mjs')], { stdio: 'inherit' })
-    .status !== 0
-) {
-  process.exit(1);
-}
-
-const status = run('npx', [...SUPABASE, 'status', '-o', 'env', ...workdir]);
-const env = Object.fromEntries(
-  (status.stdout ?? '')
-    .split(/\r?\n/)
-    .map((l) => /^([A-Z_]+)="?(.*?)"?$/.exec(l))
-    .filter(Boolean)
-    .map((m) => [m[1], m[2]]),
-);
+const env = leerEstado();
 if (!env.API_URL || !env.ANON_KEY) {
   console.error('[CORA] No pude leer la configuración local de Supabase.');
   process.exit(1);

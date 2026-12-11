@@ -54,11 +54,19 @@ envía al reconectar, sin duplicar la alerta.
 ## Seguridad de la conexión
 
 - Los teléfonos llaman a `127.0.0.1:54321`, que `adb reverse` lleva por el USB al portátil. No se
-  usa la Wi-Fi ni se abre ningún puerto; nada se expone a Internet (A-10).
+  usa la Wi-Fi y nada se expone a Internet (A-10).
+- **Supabase publica sus puertos solo en `127.0.0.1` del portátil (R2).** `pnpm android:prueba`
+  y `pnpm demo` arrancan Supabase en la red Docker `cora_local`, que obliga a Docker a escuchar
+  únicamente en loopback: 54321 (API), 54322 (Postgres) y 54324 (correos). Otro equipo o un
+  teléfono por Wi-Fi no puede llegar a ellos; el túnel `adb reverse` sí, porque termina en
+  `127.0.0.1` del portátil. Tras arrancar se comprueba solo; si algún puerto escuchara fuera de
+  `127.0.0.1`, Supabase se para y el script se detiene. Detalles en `DEMO.md`
+  («Supabase solo en 127.0.0.1»).
 - La app solo permite HTTP hacia 127.0.0.1; cualquier otro destino exige HTTPS.
 - Solo llevan la clave pública (anon) de Supabase local. RLS y Auth no cambian.
-- Pendiente (R2): Docker publica los puertos de Supabase en todas las interfaces del portátil;
-  mantén el cortafuegos de Windows activo y una red de confianza.
+- Estado de R2: **implementado, pendiente de validación en el portátil** (pruebas P-01…P-12 de
+  `docs/security/R2_VALIDACION_PORTATIL.md`). Mantén el cortafuegos de Windows activo como capa
+  adicional.
 
 ## Actualizar desde una prueba anterior
 
@@ -67,8 +75,11 @@ la corrección de `revoke_device` del PR #12). Si tu Supabase local ya tenía da
 anterior, reinícialo una vez (borra los datos de prueba locales):
 
 ```powershell
-npx --yes supabase@3.5.0 db reset --workdir backend/supabase
+pnpm demo:reset
 ```
+
+(Usa siempre `pnpm demo:reset`: reinicia la base de datos dentro de la red `cora_local` y vuelve a
+comprobar los puertos y las plantillas OTP.)
 
 ## Recompilar los APK
 

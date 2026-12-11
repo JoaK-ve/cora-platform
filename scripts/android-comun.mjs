@@ -1,8 +1,8 @@
 /* eslint-disable no-console -- script de terminal */
 /* global process, console, Buffer */
 // CORA — Utilidades compartidas por los scripts de Android.
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+
+import { leerEstado } from './supabase-local.mjs';
 
 /**
  * ¿Es la clave anon de serie de Supabase local? Es un JWT de demostración (emisor
@@ -18,33 +18,14 @@ export function isDefaultLocalAnonKey(key) {
   }
 }
 
-export function supabaseEnv(root) {
-  const r = spawnSync(
-    'npx',
-    [
-      '--yes',
-      'supabase@3.5.0',
-      'status',
-      '-o',
-      'env',
-      '--workdir',
-      join(root, 'backend', 'supabase'),
-    ],
-    { cwd: root, shell: process.platform === 'win32', encoding: 'utf8' },
-  );
-  if (r.status !== 0) return {};
-  return Object.fromEntries(
-    (r.stdout ?? '')
-      .split(/\r?\n/)
-      .map((l) => /^([A-Z_]+)="?(.*?)"?$/.exec(l))
-      .filter(Boolean)
-      .map((m) => [m[1], m[2]]),
-  );
+/** `supabase status -o env` en la red cora_local (R2). */
+export function supabaseEnv() {
+  return leerEstado();
 }
 
-export function localAnonKey(root) {
+export function localAnonKey() {
   if (process.env.CORA_SUPABASE_ANON_KEY) return process.env.CORA_SUPABASE_ANON_KEY;
-  const env = supabaseEnv(root);
+  const env = supabaseEnv();
   if (env.ANON_KEY) return env.ANON_KEY;
   console.error(
     '[CORA] Arranca antes Supabase local (pnpm android:prueba) para leer su clave anon.',
