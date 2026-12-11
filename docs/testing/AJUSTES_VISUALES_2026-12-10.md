@@ -13,7 +13,7 @@ Fuente: vídeo de JoaK (CORA Protegido d898da6 en Honor). Revisado a 1 fotograma
 3. **«+ SOS en inicio» sigue visible con el widget ya colocado.** Debería desaparecer; la detección del widget no lo ve.
 4. **El widget no muestra la línea de estado.** Siempre pone «Toca para avisar a tu familia»; falta «Ubicación activa · último SOS hh:mm».
 5. **El widget se ve estrecho y alto.** Ocupa una columna; conviene que por defecto ocupe 2×2 y que el texto no se corte.
-6. **Nombre completo del familiar en Protegido.** «Familiar Apellido Apellido está en ello» ocupa dos líneas; mejor solo el nombre («Joaquín está en ello»).
+6. **Nombre completo del familiar en Protegido.** «Nombre Apellido Apellido está en ello» ocupa dos líneas; mejor solo el nombre («Familiar está en ello»).
 7. **Cuenta atrás:** el «112.» queda solo en la última línea; ajustar el ancho del texto.
 
 ## Plan concreto (pendiente del sí de JoaK)
@@ -30,7 +30,7 @@ Solo afecta a **CORA Protegido**. Familia no se toca ni se recompila.
 - 5: diseño que se adapta al ancho: estrecho = círculo SOS con el texto debajo; ancho (2 columnas) = círculo a la izquierda y texto a la derecha, sin cortes. Se mantiene el tamaño mínimo pequeño para que MagicOS no vuelva a decir «no hay espacio»; el usuario lo puede estirar.
 
 **C. Textos (6, 7)**
-- «Joaquín está en ello»: solo el primer nombre del familiar.
+- «Familiar está en ello»: solo el primer nombre del familiar.
 - Cuenta atrás: frase reequilibrada para que «112.» no quede sola («Avisaremos a tu familia y verán dónde estás. CORA no llama al 112.» con ancho ajustado).
 
 **Cómo se comprueba antes de compilar**
@@ -44,7 +44,7 @@ Problema: hoy se muestran desplegadas las últimas 10 alertas con todos sus paso
 
 **Plan propuesto (D)**
 - **Arriba, «Activas»:** solo las alertas abiertas (recibida / aceptada), desplegadas como ahora, con sus botones. Si no hay ninguna: «Todo tranquilo».
-- **Debajo, «Historial»:** las resueltas y canceladas en **una línea cada una** (persona · fecha y hora · «Resuelta por Joaquín» / «Cancelada: estaba bien»), agrupadas por día (Hoy, Ayer, fecha).
+- **Debajo, «Historial»:** las resueltas y canceladas en **una línea cada una** (persona · fecha y hora · «Resuelta por Familiar» / «Cancelada: estaba bien»), agrupadas por día (Hoy, Ayer, fecha).
 - Tocar una línea la despliega con su detalle; tocar de nuevo la pliega.
 - Los intentos de aviso («enviado / recibido en N s») pasan a «Detalles» dentro de cada alerta, plegados por defecto.
 - Se cargan las 10 más recientes y un botón «Ver más» trae las siguientes.

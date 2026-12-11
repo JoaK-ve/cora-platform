@@ -13,7 +13,7 @@ Primer MVP en la nube: ubicación real, push real, widget SOS y aviso a pantalla
 ### Cambiado (ajustes visuales tras la prueba del widget)
 
 - CORA Protegido: la pantalla se desplaza y, con una alerta abierta, el botón SOS es más pequeño y va debajo de la tarjeta de estado; ya no tapa «Cancelar: estoy bien» ni el texto del 112.
-- CORA Protegido: «Joaquín está en ello» (solo el nombre); la cuenta atrás reparte el texto en tres líneas.
+- CORA Protegido: «Familiar está en ello» (solo el nombre); la cuenta atrás reparte el texto en tres líneas.
 - Widget SOS: recibe siempre su línea de estado; en 2 columnas se dibuja en horizontal; «+ SOS en inicio» se oculta cuando ya está puesto.
 - CORA Familia, Alertas: arriba solo las activas («Todo tranquilo» si no hay), debajo el historial en una línea por alerta agrupado por día (se despliega al tocar), los avisos push en «Detalles» y «Ver más» de 10 en 10.
 
