@@ -6,6 +6,25 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.3.1] - 2026-12-11
+
+Solo CORA Familia. En la prueba de 0.2.1, «Probar alarma» abría la pantalla roja en Honor y Xiaomi,
+pero el SOS real llegaba como aviso normal: la alarma dependía del JavaScript de la app al recibir
+el aviso y ese camino nunca se había probado con un aviso real de Google.
+
+### Cambiado
+
+- La alarma del SOS la abre el código nativo (CoraMessagingService) en cuanto Google entrega el
+  aviso, sin esperar a la app. «Último intento» dice quién la abrió y con qué prioridad llegó el
+  aviso (si Android la rebajó, sale «NORMAL»).
+- Inicio automático: también OPPO, realme, OnePlus, vivo e iQOO.
+
+### Pruebas
+
+- E2E con un aviso REAL de Google (FCM) a la Familia del emulador, con la app cerrada y la pantalla
+  apagada: debe abrirse la pantalla roja y debe abrirla el servicio nativo. Los mensajes salen del
+  mismo código que usa el servidor (functions/_shared/fcm-mensajes.ts).
+
 ## [0.3.0] - 2026-12-11
 
 ### Añadido

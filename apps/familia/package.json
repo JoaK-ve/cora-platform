@@ -1,6 +1,6 @@
 {
   "name": "@cora/familia",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "CORA Familia y CORA Protegido — base visual del MVP con datos simulados (sin backend ni ubicación real).",
   "main": "index.ts",

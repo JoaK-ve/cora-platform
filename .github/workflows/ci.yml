@@ -152,7 +152,14 @@ jobs:
         run: node scripts/supabase-auth-plantillas.mjs
       - name: Compilar los dos APK debug (CORA Protegido y CORA Familia)
         if: steps.changes.outputs.build == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          # Firebase en los APK de prueba: la Familia del emulador recibe avisos reales de Google.
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/familia/google-services.json
+            export CORA_GOOGLE_SERVICES_FILE=./google-services.json
+          fi
           eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(ANON_KEY|MAILPIT_URL)=')"
           node -e "import('./scripts/android-comun.mjs').then(m=>{if(!m.isDefaultLocalAnonKey(process.argv[1])){console.error('La clave anon local no es la de serie');process.exit(1)}})" "$ANON_KEY"
           # Cuenta atrás del widget más larga solo en estos APK de prueba: el emulador de CI es
@@ -188,6 +195,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           MAILPIT_URL: http://127.0.0.1:54324
+          # Prueba con un aviso real de Google (FCM) a la Familia del emulador.
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           E2E_OUT: ${{ github.workspace }}/e2e-out
         with:
           api-level: 34

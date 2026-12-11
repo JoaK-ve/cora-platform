@@ -13,3 +13,9 @@ android {
     versionName '0.1.0'
   }
 }
+
+dependencies {
+  // Servicio de avisos propio (CoraMessagingService) que amplía el de expo-notifications.
+  implementation project(':expo-notifications')
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+}

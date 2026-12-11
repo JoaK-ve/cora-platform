@@ -52,7 +52,7 @@ class CoraAlarmModule : Module() {
       val app = context.applicationContext
       SosAlarm.log(app, "prueba programada en $seconds s")
       Handler(Looper.getMainLooper()).postDelayed(
-        { SosAlarm.show(app, "00000000-0000-4000-8000-000000000000", "🆘 Prueba de alarma", "Esto es una prueba de CORA") },
+        { SosAlarm.show(app, "00000000-0000-4000-8000-000000000000", "🆘 Prueba de alarma", "Esto es una prueba de CORA", via = "prueba") },
         seconds * 1000L,
       )
     }
@@ -107,13 +107,21 @@ class CoraAlarmModule : Module() {
 
     Function("manufacturer") { Build.MANUFACTURER.lowercase() }
 
-    // Pantalla «Inicio de aplicaciones» de Honor/Huawei (no se puede activar desde la app; solo abrirla).
+    // Pantalla de inicio automático de cada marca (Honor, Huawei, Xiaomi, OPPO, OnePlus, vivo; no se puede activar desde la app; solo abrirla).
     Function("openAutostartSettings") {
       val candidates = listOf(
         "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity",
         "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+        // OPPO, realme y OnePlus (ColorOS / OxygenOS).
+        "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+        "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+        "com.oplus.safecenter" to "com.oplus.safecenter.permission.startup.StartupAppListActivity",
+        "com.oneplus.security" to "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+        // vivo e iQOO.
+        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+        "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
       )
       for ((pkg, cls) in candidates) {
         try {

@@ -64,5 +64,40 @@ const withEmbeddedBundle = (config) =>
     return c;
   });
 
+const EXPO_FCM = 'expo.modules.notifications.service.ExpoFirebaseMessagingService';
+const CORA_FCM = 'digital.joak.cora.alarm.CoraMessagingService';
+
+/**
+ * Solo CORA Familia: los avisos de Firebase los recibe CoraMessagingService (módulo cora-alarm),
+ * que abre la alarma SOS en código nativo y luego hace lo mismo que el servicio de
+ * expo-notifications, al que sustituye (dos servicios con MESSAGING_EVENT serían ambiguos).
+ * @type {import('expo/config-plugins').ConfigPlugin}
+ */
+const withSosMessaging = (config) =>
+  withAndroidManifest(config, (c) => {
+    if (c.android?.package !== 'digital.joak.cora.familia.preview') return c;
+    const manifest = c.modResults.manifest;
+    manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+    const app = manifest.application?.[0];
+    if (!app) throw new Error('withCoraAndroid: manifiesto sin <application>');
+    const others = (app.service ?? []).filter(
+      (s) => ![EXPO_FCM, CORA_FCM].includes(s.$['android:name']),
+    );
+    app.service = [
+      ...others,
+      { $: { 'android:name': EXPO_FCM, 'tools:node': 'remove' } },
+      {
+        $: { 'android:name': CORA_FCM, 'android:exported': 'false' },
+        'intent-filter': [
+          {
+            $: { 'android:priority': '-1' },
+            action: [{ $: { 'android:name': 'com.google.firebase.MESSAGING_EVENT' } }],
+          },
+        ],
+      },
+    ];
+    return c;
+  });
+
 /** @type {import('expo/config-plugins').ConfigPlugin} */
-module.exports = (config) => withEmbeddedBundle(withNetworkSecurity(config));
+module.exports = (config) => withSosMessaging(withEmbeddedBundle(withNetworkSecurity(config)));

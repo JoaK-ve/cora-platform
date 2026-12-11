@@ -9,7 +9,7 @@ import { AppText } from '../ui/primitives';
 
 const AUTOSTART_KEY = 'cora.autostartDone';
 const needsAutostart = () =>
-  /honor|huawei|xiaomi|redmi|poco/.test(CoraAlarm.manufacturer()) &&
+  /honor|huawei|xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo/.test(CoraAlarm.manufacturer()) &&
   !readJson<boolean>(AUTOSTART_KEY);
 
 const check = () => ({

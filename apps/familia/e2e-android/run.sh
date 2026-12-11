@@ -164,5 +164,45 @@ flow 01-familia-otp -e EMAIL="$EMAIL"
 CODE=$(otp)
 flow 19-familiar-b-entra -e OTP="$CODE" -e INVITE="$INVITE"
 
+step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
+# El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin
+# la app abierta y abre la pantalla roja. Aquí no hay simulación: el aviso sale de FCM.
+[[ -n "${FCM_SERVICE_ACCOUNT:-}" ]] || { echo "Falta el secreto FCM_SERVICE_ACCOUNT: prueba NO VERIFICABLE"; exit 1; }
+adb shell dumpsys package "$FAM" | grep -q "CoraMessagingService" \
+  || { echo "Familia no registra CoraMessagingService en el manifiesto"; exit 1; }
+TOKEN=""
+for _ in $(seq 1 30); do
+  TOKEN=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+    "select token from public.push_tokens order by updated_at desc limit 1" 2>/dev/null || true)
+  [[ -n "$TOKEN" ]] && break
+  sleep 2
+done
+[[ -n "$TOKEN" ]] || { echo "Familia no registró ningún token FCM"; exit 1; }
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell am kill "$FAM" || true
+echo "Proceso de Familia tras cerrarlo: $(adb shell pidof "$FAM" || echo 'ninguno')"
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell dumpsys activity activities | grep -q "SosAlarmActivity" \
+  && { echo "Ya había una pantalla roja abierta antes del aviso"; exit 1; }
+node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" | tee "$OUT/fcm-real.txt"
+ALERT=$(sed -n 's/^alert_id //p' "$OUT/fcm-real.txt")
+ok=""
+for _ in $(seq 1 30); do
+  sleep 2
+  adb shell dumpsys activity activities > "$OUT/activities-fcm.txt" || true
+  if grep -q "SosAlarmActivity" "$OUT/activities-fcm.txt"; then ok=1; break; fi
+done
+adb shell run-as "$FAM" cat shared_prefs/cora_alarm.xml 2>/dev/null | tee "$OUT/alarm-log-fcm.xml" || true
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+adb shell screencap -p /sdcard/alarma-fcm.png && adb pull /sdcard/alarma-fcm.png "$OUT/22-alarma-fcm-real.png" >/dev/null || true
+[[ -n "$ok" ]] || { echo "El aviso real de Google no abrió la pantalla roja"; exit 1; }
+grep -q "$ALERT" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no es la de este aviso"; exit 1; }
+grep -q "aviso nativo" "$OUT/alarm-log-fcm.xml" || { echo "La alarma no la abrió el servicio nativo"; exit 1; }
+echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada: OK"
+adb shell input keyevent KEYCODE_BACK || true
+
 step "Recorrido completo: OK"
 ls "$OUT"

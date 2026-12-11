@@ -9,35 +9,16 @@
 //   FCM_SERVICE_ACCOUNT_B64  JSON de la cuenta de servicio de Firebase, en base64
 // Nunca registra tokens ni credenciales.
 
+import { type Aviso, receiptMessage, TEXTS, visibleMessage } from '../_shared/fcm-mensajes.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const DISPATCH_SECRET = Deno.env.get('CORA_DISPATCH_SECRET') ?? '';
 const B64 = Deno.env.get('FCM_SERVICE_ACCOUNT_B64') ?? '';
 const SERVICE_ACCOUNT = Deno.env.get('FCM_SERVICE_ACCOUNT') ?? (B64 ? atob(B64) : '');
 
-type Item = {
-  outbox_id: string;
-  alert_id: string;
-  reason: 'sos_created' | 'escalation_first' | 'escalation_admin';
-  person: string;
-  tokens: string[];
-};
+type Item = Aviso & { tokens: string[] };
 type Account = { project_id: string; client_email: string; private_key: string };
-
-const TEXTS: Record<Item['reason'], (p: string) => { title: string; body: string }> = {
-  sos_created: (p) => ({
-    title: `🆘 ${p} ha pedido ayuda`,
-    body: 'Abre CORA para ver dónde está.',
-  }),
-  escalation_first: (p) => ({
-    title: `🆘 ${p} sigue esperando`,
-    body: 'Nadie ha confirmado todavía. Abre CORA.',
-  }),
-  escalation_admin: (p) => ({
-    title: `🆘 Nadie atiende a ${p}`,
-    body: 'Han pasado 5 minutos sin respuesta. Abre CORA.',
-  }),
-};
 
 function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length || a.length === 0) return false;
@@ -117,26 +98,7 @@ async function send(acc: Account, access: string, item: Item, token: string) {
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: text,
-          data: { alert_id: item.alert_id, reason: item.reason, outbox_id: item.outbox_id },
-          android: {
-            priority: 'high',
-            ttl: '600s',
-            notification: {
-              channel_id: 'sos',
-              sound: 'default',
-              tag: item.alert_id,
-              default_vibrate_timings: true,
-              // Visible y con prioridad máxima también con la pantalla bloqueada.
-              visibility: 'PUBLIC',
-              notification_priority: 'PRIORITY_MAX',
-            },
-          },
-        },
-      }),
+      body: JSON.stringify(visibleMessage(token, item, text)),
     },
   );
   if (res.ok) {
@@ -146,20 +108,7 @@ async function send(acc: Account, access: string, item: Item, token: string) {
     await fetch(`https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
-      body: JSON.stringify({
-        message: {
-          token,
-          data: {
-            outbox_id: item.outbox_id,
-            cora_receipt: '1',
-            alert_id: item.alert_id,
-            reason: item.reason,
-            title: text.title,
-            body: text.body,
-          },
-          android: { priority: 'high', ttl: '600s' },
-        },
-      }),
+      body: JSON.stringify(receiptMessage(token, item, text)),
     }).catch(() => undefined);
     return { ok: true, invalid: false, detail: '' };
   }
