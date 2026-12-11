@@ -1,0 +1,9 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · recibe la alerta
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: alert-received
+    timeout: 30000
+- takeScreenshot: 06-familia-alerta

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, Client, pairDevice, type Pairing } from '../../../backend/api';
@@ -14,6 +15,7 @@ import {
   type SosUpdate,
 } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
+import { connectionState } from '../../../backend/connection';
 import { colors, radius, shadow, space, type } from '../../../theme/tokens';
 import { DemoDialog, type DemoDialogContent } from '../../../ui/DemoDialog';
 import { Button, ErrorText, Field } from '../../../ui/forms';
@@ -29,7 +31,7 @@ const SIM_LOCATION: SimLocation = 'SIM-01';
 type Pending = { key: string; createdAt: string };
 
 /** CORA Protegido conectado a Supabase local. */
-export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
   const client = useMemo(() => new Client('protegido'), []);
   const [pairing, setPairing] = useState<Pairing | null>(() =>
     client.session ? readJson<Pairing>(PAIRING_KEY) : null,
@@ -64,7 +66,7 @@ function PairingScreen({
   onSwitchProfile,
 }: {
   onPaired: (p: Pairing, s: NonNullable<Client['session']>) => void;
-  onSwitchProfile: () => void;
+  onSwitchProfile?: () => void;
 }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +96,10 @@ function PairingScreen({
             setBusy(true);
             setError(null);
             try {
-              const r = await pairDevice(code.trim(), 'Navegador de demo');
+              const r = await pairDevice(
+                code.trim(),
+                Platform.OS === 'android' ? 'Teléfono Android' : 'Navegador de demo',
+              );
               onPaired(r.pairing, r.session);
             } catch (e) {
               setError(errorMessage(e));
@@ -125,7 +130,7 @@ function Home({
   client: Client;
   pairing: Pairing;
   onUnpaired: () => void;
-  onSwitchProfile: () => void;
+  onSwitchProfile?: () => void;
 }) {
   const load = useCallback(async (): Promise<View_> => {
     const [events, members, people] = await Promise.all([
@@ -198,7 +203,7 @@ function Home({
   }, [flush]);
 
   const sendSos = () => {
-    const p: Pending = { key: globalThis.crypto.randomUUID(), createdAt: new Date().toISOString() };
+    const p: Pending = { key: randomUUID(), createdAt: new Date().toISOString() };
     writeJson(PENDING_KEY, p);
     setPending(p);
     setDialog(null);
@@ -217,7 +222,8 @@ function Home({
   const event = data?.event ?? null;
   const active = event && (event.status === 'received' || event.status === 'accepted');
   const escalated = data?.updates.some((u) => u.event_type === 'escalated_first');
-  const connected = !error;
+  const seenByFamily = data?.updates.some((u) => u.event_type === 'seen') ?? false;
+  const connection = connectionState(data !== null, error);
 
   let state: { title: string; detail: string; tone: 'urgent' | 'attention' | 'ok' } | null = null;
   if (pending)
@@ -234,7 +240,7 @@ function Home({
           tone: 'urgent',
         }
       : {
-          title: 'Aviso enviado a tu familia',
+          title: seenByFamily ? 'Tu familia ha recibido el aviso' : 'Aviso enviado a tu familia',
           detail: 'Esperando a que alguien confirme',
           tone: 'urgent',
         };
@@ -275,9 +281,22 @@ function Home({
       <View style={[styles.card, shadow.card]}>
         <Line
           icon="signal"
-          title={connected ? 'Conectado' : 'Sin conexión'}
-          detail={connected ? 'Con el servidor local de la demo' : 'Se reintentará automáticamente'}
-          ok={connected}
+          title={
+            { checking: 'Comprobando conexión…', online: 'Conectado', offline: 'Sin conexión' }[
+              connection
+            ]
+          }
+          detail={
+            connection === 'checking'
+              ? 'Consultando el servidor'
+              : connection === 'online'
+                ? Platform.OS === 'web'
+                  ? 'Con el servidor local de la demo'
+                  : 'Con el servidor de pruebas (cable USB)'
+                : 'Se reintentará automáticamente'
+          }
+          ok={connection === 'online' ? true : connection === 'offline' ? false : 'pending'}
+          testID={`connection-${connection}`}
         />
         <View style={styles.divider} />
         <Line
@@ -299,6 +318,22 @@ function Home({
             {state.detail}
             {event && active && event.press_count > 1 ? ` · ${event.press_count} pulsaciones` : ''}
           </AppText>
+          <SosSteps
+            reached={
+              pending
+                ? 0
+                : event?.status === 'resolved'
+                  ? 4
+                  : event?.status === 'accepted'
+                    ? 3
+                    : seenByFamily
+                      ? 2
+                      : event?.status === 'received'
+                        ? 1
+                        : -1
+            }
+            color={toneFg[state.tone]}
+          />
           {event?.status === 'received' && !pending && (
             <Button
               label="Cancelar: estoy bien"
@@ -331,20 +366,55 @@ function Home({
   );
 }
 
-function Header({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+function Header({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
   return (
     <View style={styles.header}>
       <Wordmark size={20} />
       <View style={{ flex: 1 }} />
       <DemoBadge label="SOS DE PRUEBA" />
-      <Pressable
-        onPress={onSwitchProfile}
-        style={styles.headerBtn}
-        accessibilityRole="button"
-        accessibilityLabel="Cambiar de experiencia"
-      >
-        <Icon name="swap" size={20} color={colors.textMuted} />
-      </Pressable>
+      {onSwitchProfile && (
+        <Pressable
+          onPress={onSwitchProfile}
+          style={styles.headerBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Cambiar de experiencia"
+        >
+          <Icon name="swap" size={20} color={colors.textMuted} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const STEPS = ['Enviada', 'Recibida', 'Aceptada', 'Resuelta'] as const;
+
+/** Progreso visible de la alerta: enviada → recibida por la familia → aceptada → resuelta. */
+function SosSteps({ reached, color }: { reached: number; color: string }) {
+  if (reached < 0) return null;
+  return (
+    <View style={styles.steps} testID={`sos-steps-${reached}`}>
+      {STEPS.map((label, i) => {
+        const done = i < reached;
+        return (
+          <View
+            key={label}
+            style={styles.step}
+            accessibilityLabel={`${label}: ${done ? 'sí' : 'todavía no'}`}
+          >
+            <View
+              style={[
+                styles.stepDot,
+                { borderColor: color, backgroundColor: done ? color : 'transparent' },
+              ]}
+            >
+              {done && <Icon name="check" size={14} color={colors.surface} strokeWidth={3} />}
+            </View>
+            <AppText variant="caption" color={color} style={{ opacity: done ? 1 : 0.6 }}>
+              {label}
+            </AppText>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -354,14 +424,16 @@ function Line({
   title,
   detail,
   ok,
+  testID,
 }: {
   icon: 'signal' | 'pin';
   title: string;
   detail: string;
-  ok: boolean;
+  ok: boolean | 'pending';
+  testID?: string;
 }) {
   return (
-    <View style={styles.line}>
+    <View style={styles.line} testID={testID}>
       <View style={styles.lineIcon}>
         <Icon name={icon} size={22} color={colors.turquoiseText} strokeWidth={2.4} />
       </View>
@@ -371,7 +443,15 @@ function Line({
           {detail}
         </AppText>
       </View>
-      <View style={[styles.dot, { backgroundColor: ok ? colors.turquoise : colors.offline }]} />
+      <View
+        style={[
+          styles.dot,
+          {
+            backgroundColor:
+              ok === 'pending' ? colors.amber : ok ? colors.turquoise : colors.offline,
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -406,4 +486,14 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7 },
   divider: { height: 1, backgroundColor: colors.divider },
   state: { marginTop: space.lg, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  steps: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: space.xs },
+  step: { alignItems: 'center', gap: 4, flex: 1 },
+  stepDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

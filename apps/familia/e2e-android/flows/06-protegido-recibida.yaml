@@ -1,0 +1,10 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · la familia la ha recibido
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Tu familia ha recibido el aviso
+    timeout: 30000
+- assertVisible:
+    id: sos-steps-2
+- takeScreenshot: 07-protegido-recibida

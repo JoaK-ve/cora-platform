@@ -86,40 +86,41 @@ jobs:
         if: failure()
         run: docker logs supabase_auth_cora-mvp 2>&1 | grep -iE 'templatemailer|mail|smtp' | tail -50
 
-  # El job se ejecuta siempre (y termina en verde) para no bloquear checks obligatorios, pero solo
-  # compila cuando cambian archivos que afectan al APK o cuando se lanza a mano (workflow_dispatch).
-  android-preview:
-    name: APK Android instalable (CORA Familia)
+  # El job se ejecuta siempre (y termina en verde si no hay nada que compilar), pero solo compila
+  # y recorre el E2E cuando cambian archivos que afectan a los APK o al backend, o a mano
+  # (workflow_dispatch).
+  android-e2e:
+    name: APK Android (Protegido y Familia) + recorrido E2E en emulador
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Detectar cambios que afectan al APK
+      - name: Detectar cambios que afectan a los APK
         id: changes
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          # Rutas que intervienen en la compilación del APK de apps/familia.
-          PATTERN='^(apps/familia/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|\.nvmrc$|\.github/workflows/ci\.yml$)'
+          # Rutas que intervienen en los APK de apps/familia y en su recorrido contra el backend.
+          PATTERN='^(apps/familia/|backend/supabase/|scripts/(android-|supabase-)|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|\.nvmrc$|\.github/workflows/ci\.yml$)'
           case "$EVENT_NAME" in
-            workflow_dispatch) echo "Ejecución manual: se compila el APK."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            workflow_dispatch) echo "Ejecución manual: se compila."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             pull_request) BASE="$PR_BASE_SHA" ;;
             *) BASE="$PUSH_BEFORE_SHA" ;;
           esac
           # Si no hay base válida (rama nueva, historial reescrito), se compila por seguridad.
           if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
-            echo "Sin base comparable: se compila el APK."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "Sin base comparable: se compila."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           CHANGED="$(git diff --name-only "$BASE" HEAD)"
           echo "Archivos cambiados:"; echo "$CHANGED"
           if echo "$CHANGED" | grep -qE "$PATTERN"; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Ningún cambio afecta al APK: compilación omitida (job en verde)."
+            echo "Ningún cambio afecta a los APK: compilación omitida (job en verde)."
             echo "build=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: pnpm/action-setup@v4
@@ -134,24 +135,70 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME). setup-android@v3 fallaba
-      # al pedir el paquete obsoleto «tools» al sdkmanager.
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME).
       - name: Instalar dependencias
         if: steps.changes.outputs.build == 'true'
         run: pnpm install --frozen-lockfile
-      - name: Generar proyecto Android
+      - uses: supabase/setup-cli@v1
         if: steps.changes.outputs.build == 'true'
-        working-directory: apps/familia
-        run: pnpm exec expo prebuild --platform android --non-interactive
-      - name: Compilar APK debug
+        with:
+          version: 3.5.0
+      - name: Arrancar Supabase local
         if: steps.changes.outputs.build == 'true'
-        working-directory: apps/familia/android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Publicar APK instalable
+        working-directory: backend/supabase
+        run: supabase start
+      - name: Plantillas OTP cargadas en Auth
+        if: steps.changes.outputs.build == 'true'
+        run: node scripts/supabase-auth-plantillas.mjs
+      - name: Compilar los dos APK debug (CORA Protegido y CORA Familia)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(ANON_KEY|MAILPIT_URL)=')"
+          node -e "import('./scripts/android-comun.mjs').then(m=>{if(!m.isDefaultLocalAnonKey(process.argv[1])){console.error('La clave anon local no es la de serie');process.exit(1)}})" "$ANON_KEY"
+          CORA_SUPABASE_ANON_KEY="$ANON_KEY" node scripts/android-apk.mjs
+      - name: Publicar los APK instalables
         if: steps.changes.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cora-familia-debug-apk
-          path: apps/familia/android/app/build/outputs/apk/debug/app-debug.apk
+          name: cora-android-debug-apks
+          path: apps/familia/dist-android/*.apk
           if-no-files-found: error
+          retention-days: 14
+      - name: Liberar disco para el emulador (proyecto Android y cachés ya no necesarios)
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          rm -rf apps/familia/android ~/.gradle/caches
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
+      - name: Habilitar KVM para el emulador
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instalar Maestro
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Recorrido vincular → SOS → recibir → aceptar → resolver (emulador)
+        if: steps.changes.outputs.build == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MAILPIT_URL: http://127.0.0.1:54324
+          E2E_OUT: ${{ github.workspace }}/e2e-out
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash apps/familia/e2e-android/run.sh
+      - name: Publicar capturas y resultados del recorrido
+        if: always() && steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cora-android-e2e
+          path: e2e-out
+          if-no-files-found: warn
           retention-days: 14

@@ -1,0 +1,15 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · una sola alerta abierta con 2 pulsaciones
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: alert-received
+    timeout: 30000
+- assertNotVisible:
+    id: alert-received
+    index: 1
+- extendedWaitUntil:
+    visible: '.*Pulsaciones: 2.*'
+    timeout: 20000
+- takeScreenshot: 14-familia-una-alerta

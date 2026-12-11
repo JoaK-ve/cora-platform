@@ -20,6 +20,7 @@ type TextProps = {
   color?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  testID?: string;
 };
 
 export function AppText({
@@ -28,9 +29,10 @@ export function AppText({
   color = colors.text,
   style,
   numberOfLines,
+  testID,
 }: TextProps) {
   return (
-    <Text style={[type[variant], { color }, style]} numberOfLines={numberOfLines}>
+    <Text style={[type[variant], { color }, style]} numberOfLines={numberOfLines} testID={testID}>
       {children}
     </Text>
   );

@@ -1,0 +1,17 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · cerrar y abrir conserva la vinculación
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: sos-button
+    timeout: 30000
+- assertNotVisible: Vincular este teléfono
+- runFlow:
+    when:
+      true: ${OFFLINE != '1'}
+    commands:
+      - extendedWaitUntil:
+          visible: Conectado
+          timeout: 20000

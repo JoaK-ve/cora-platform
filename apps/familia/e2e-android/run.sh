@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# CORA — Recorrido E2E de los dos APK en un emulador Android contra Supabase local (CI).
+#
+# vincular → cerrar y abrir (persistencia) → SOS → recibida → aceptar → resolver
+# → SOS sin conexión (cola persistente y reintento) → segunda pulsación sin duplicar la alerta.
+#
+# Requisitos: emulador arrancado, Supabase local en marcha, maestro en el PATH y los APK en
+# apps/familia/dist-android/. Las dos apps están en el mismo emulador (paquetes distintos);
+# hablan con el backend igual que los teléfonos: http://127.0.0.1:54321 vía `adb reverse`.
+set -euo pipefail
+cd "$(dirname "$0")"
+OUT="${E2E_OUT:-$PWD/out}"
+mkdir -p "$OUT"
+MAILPIT="${MAILPIT_URL:-http://127.0.0.1:54324}"
+EMAIL="familiar-a+$(date +%s)@ejemplo.test"
+PROT=digital.joak.cora.protegido.preview
+FAM=digital.joak.cora.familia.preview
+
+step() { echo; echo "=== $* ==="; }
+# Si un paso falla, deja en el registro de la CI lo que había en pantalla y los errores de la app.
+diagnose() {
+  echo "--- Diagnóstico: actividad en primer plano"
+  adb shell dumpsys activity activities | grep -m3 -E "mResumedActivity|topResumedActivity" || true
+  echo "--- Diagnóstico: textos en pantalla"
+  adb shell uiautomator dump /sdcard/diag.xml >/dev/null 2>&1 &&
+    adb exec-out cat /sdcard/diag.xml | grep -o 'text="[^"]\+"' | head -40 || true
+  echo "--- Diagnóstico: errores (logcat)"
+  adb logcat -d -t 400 | grep -E "AndroidRuntime|ReactNative|ReactNativeJS|FATAL|E/unknown" | tail -60 || true
+}
+flow() {
+  maestro test --format junit --output "$OUT/$1.xml" --test-output-dir "$OUT" "${@:2}" "flows/$1.yaml" ||
+    { diagnose; exit 1; }
+}
+shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
+
+# Mantiene pulsado el botón SOS 4,5 s. Lo localiza por su testID en la jerarquía que da Maestro
+# (uiautomator dump falla mientras el botón tiene animación).
+press_sos() {
+  local b=""
+  for _ in 1 2 3 4 5; do
+    b=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
+      jq -r '[.. | objects | select(.attributes?["resource-id"] == "sos-button") | .attributes.bounds] | first // empty' || true)
+    [[ -n "$b" ]] && break
+    sleep 2
+  done
+  [[ -n "$b" ]] || { echo "No encuentro el botón SOS"; shot fallo-sos; exit 1; }
+  # «[x1,y1][x2,y2]» → cuatro números (el here-string añade el salto de línea que espera read).
+  read -r x1 y1 x2 y2 <<<"$(echo "$b" | grep -o '[0-9]\+' | tr '\n' ' ')"
+  local x=$(((x1 + x2) / 2)) y=$(((y1 + y2) / 2))
+  echo "SOS en ($x, $y), pulsación de 4,5 s"
+  adb shell input swipe "$x" "$y" "$x" "$y" 4500
+}
+
+otp() {
+  for _ in $(seq 1 30); do
+    local id
+    id=$(curl -s "$MAILPIT/api/v1/search?query=to:$(printf %s "$EMAIL" | jq -sRr @uri)" | jq -r '.messages[0].ID // empty')
+    if [[ -n "$id" ]]; then
+      curl -s "$MAILPIT/api/v1/message/$id" | jq -r .Text | grep -oE '\b[0-9]{6}\b' | head -1
+      return
+    fi
+    sleep 1
+  done
+  echo "No llegó el correo OTP" >&2
+  exit 1
+}
+
+step "Instalar los dos APK y abrir el túnel USB simulado (adb reverse)"
+adb install -r ../dist-android/CORA-Protegido-debug.apk
+adb install -r ../dist-android/CORA-Familia-debug.apk
+adb reverse tcp:54321 tcp:54321
+
+step "Familia: acceso con OTP"
+flow 01-familia-otp -e EMAIL="$EMAIL"
+CODE=$(otp)
+step "Familia: crear familia, persona protegida y código · Protegido: vincular"
+flow 02-crear-y-vincular -e OTP="$CODE"
+
+step "Protegido: cerrar y abrir sigue vinculado · SOS"
+flow 03-persistencia -e OFFLINE=0
+press_sos
+flow 04-confirmar-sos
+
+step "Familia recibe la alerta · Protegido ve «recibida»"
+flow 05-familia-recibe
+flow 06-protegido-recibida
+step "Familia acepta · Protegido lo refleja"
+flow 07-familia-acepta
+flow 08-protegido-aceptada
+step "Familia resuelve · Protegido lo refleja"
+flow 09-familia-resuelve
+flow 10-protegido-resuelta
+
+step "Sin conexión: el SOS queda en cola, sobrevive al cierre de la app y se envía al volver"
+adb reverse --remove tcp:54321
+flow 03-persistencia -e OFFLINE=1
+press_sos
+flow 11-sos-sin-conexion
+adb shell am force-stop "$PROT"
+adb reverse tcp:54321 tcp:54321
+flow 12-cola-enviada
+step "Segunda pulsación con la alerta abierta: no crea otra alerta"
+press_sos
+flow 04-confirmar-sos
+flow 13-familia-una-alerta
+
+step "Recorrido completo: OK"
+ls "$OUT"

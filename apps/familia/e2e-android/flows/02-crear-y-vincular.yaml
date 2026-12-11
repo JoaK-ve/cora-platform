@@ -1,0 +1,55 @@
+appId: digital.joak.cora.familia.preview
+name: Familia crea la familia y el código · Protegido se vincula
+---
+- tapOn:
+    id: otp
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn:
+    id: verify
+- extendedWaitUntil:
+    visible:
+      id: create-family
+    timeout: 20000
+- tapOn:
+    id: create-family
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 20000
+- tapOn: Círculo
+- extendedWaitUntil:
+    visible:
+      id: add-person
+    timeout: 20000
+- tapOn:
+    id: add-person
+- extendedWaitUntil:
+    visible:
+      id: generate-code
+    timeout: 20000
+- tapOn:
+    id: generate-code
+- extendedWaitUntil:
+    visible:
+      id: pairing-code-value
+    timeout: 20000
+- copyTextFrom:
+    id: pairing-code-value
+- takeScreenshot: 02-familia-codigo
+- launchApp:
+    appId: digital.joak.cora.protegido.preview
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: pairing-input
+    timeout: 30000
+- tapOn:
+    id: pairing-input
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn:
+    id: pair
+- extendedWaitUntil:
+    visible: Conectado
+    timeout: 20000
+- takeScreenshot: 03-protegido-vinculado

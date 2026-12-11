@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Client } from '../../../backend/api';
-import { errorMessage, timeOf } from '../../../backend/labels';
+import { errorMessage, statusLabel, timeOf } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
 import { AppText, DemoBadge } from '../../../ui/primitives';
@@ -22,7 +22,7 @@ export function CirculoLiveScreen({
   family: FamilyData;
   refresh: () => Promise<void>;
   onLogout: () => void;
-  onSwitchProfile: () => void;
+  onSwitchProfile?: () => void;
 }) {
   const [newPerson, setNewPerson] = useState('Persona protegida');
   const [code, setCode] = useState<{ personId: string; code: string; expiresAt: string } | null>(
@@ -74,6 +74,11 @@ export function CirculoLiveScreen({
                 PERSONA PROTEGIDA
               </AppText>
               <AppText variant="title">{p.display_name}</AppText>
+              <PersonStatus
+                linked={devices.some((d) => !d.revoked_at)}
+                last={family.recentSos.find((e) => e.protected_person_id === p.id) ?? null}
+                family={family}
+              />
               {devices.length === 0 && (
                 <AppText variant="bodyRegular" color={colors.textMuted}>
                   Sin teléfono vinculado.
@@ -109,7 +114,7 @@ export function CirculoLiveScreen({
                     Código para vincular su teléfono (un solo uso, caduca a las{' '}
                     {timeOf(code.expiresAt)})
                   </AppText>
-                  <AppText variant="display" style={styles.code}>
+                  <AppText variant="display" style={styles.code} testID="pairing-code-value">
                     {code.code}
                   </AppText>
                 </View>
@@ -164,9 +169,40 @@ export function CirculoLiveScreen({
           </View>
         )}
         <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
-        <Button label="Cambiar de experiencia (demo)" kind="secondary" onPress={onSwitchProfile} />
+        {onSwitchProfile && (
+          <Button
+            label="Cambiar de experiencia (demo)"
+            kind="secondary"
+            onPress={onSwitchProfile}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Estado del protegido: teléfono vinculado y su última alerta. */
+function PersonStatus({
+  linked,
+  last,
+  family,
+}: {
+  linked: boolean;
+  last: FamilyData['recentSos'][number] | null;
+  family: FamilyData;
+}) {
+  const st = last ? statusLabel(last, family.members) : null;
+  return (
+    <View style={{ gap: 2 }} testID="person-status">
+      <AppText variant="body" color={linked ? colors.turquoiseText : colors.textMuted}>
+        {linked ? '● Teléfono vinculado' : '○ Sin teléfono activo'}
+      </AppText>
+      <AppText variant="body" color={colors.textMuted}>
+        {last && st
+          ? `Última alerta: ${st.text} · ${timeOf(last.received_at)}`
+          : 'Sin alertas registradas'}
+      </AppText>
+    </View>
   );
 }
 

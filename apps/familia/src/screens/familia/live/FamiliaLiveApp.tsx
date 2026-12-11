@@ -13,7 +13,7 @@ import { useFamily } from './useFamily';
 type Tab = 'alertas' | 'circulo';
 
 /** CORA Familia conectada a Supabase local. */
-export function FamiliaLiveApp({ onSwitchProfile }: { onSwitchProfile: () => void }) {
+export function FamiliaLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
   const client = useMemo(() => new Client('familia'), []);
   const [, setVersion] = useState(0);
   const rerender = () => setVersion((v) => v + 1);
@@ -38,7 +38,7 @@ function SignedIn({
 }: {
   client: Client;
   onLogout: () => void;
-  onSwitchProfile: () => void;
+  onSwitchProfile?: () => void;
 }) {
   const { data, error, refresh } = useFamily(client);
   const [tab, setTab] = useState<Tab>('alertas');
