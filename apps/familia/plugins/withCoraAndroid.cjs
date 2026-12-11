@@ -87,7 +87,13 @@ const withSosMessaging = (config) =>
       ...others,
       { $: { 'android:name': EXPO_FCM, 'tools:node': 'remove' } },
       {
-        $: { 'android:name': CORA_FCM, 'android:exported': 'false' },
+        // Lint del release no ve la clase base (expo-notifications es solo de compilación en el
+        // módulo) y cree que no es un Service. Sí lo es: el E2E lo usa con un aviso real de Google.
+        $: {
+          'android:name': CORA_FCM,
+          'android:exported': 'false',
+          'tools:ignore': 'Instantiatable',
+        },
         'intent-filter': [
           {
             $: { 'android:priority': '-1' },
