@@ -29,6 +29,9 @@ press_sos() {
     b=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
       jq -r '[.. | objects | select(.attributes?["resource-id"] == "sos-button") | .attributes.bounds] | first // empty' || true)
     [[ -n "$b" ]] && break
+    # Con una alerta abierta el botón queda debajo de la tarjeta de estado: se desplaza la pantalla.
+    read -r w h <<<"$(adb shell wm size | grep -o '[0-9]\+x[0-9]\+' | tail -1 | tr x ' ')"
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
     sleep 2
   done
   [[ -n "$b" ]] || { echo "No encuentro el botón SOS"; shot fallo-sos; exit 1; }
