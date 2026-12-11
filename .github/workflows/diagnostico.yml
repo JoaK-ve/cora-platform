@@ -15,10 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Avisos de las últimas 2 h (tiempos servidor y teléfono)
         run: |
-          node scripts/nube-sql.mjs "select o.reason, to_char(o.created_at,'HH24:MI:SS') creado, round(extract(epoch from o.processed_at - o.created_at)::numeric,1) seg_a_fcm, round(extract(epoch from o.delivered_at - o.created_at)::numeric,1) seg_al_movil, a.result, a.detail from public.notification_outbox o left join public.notification_attempts a on a.outbox_id = o.id where o.created_at > now() - interval '3 hours' order by o.created_at"
+          node scripts/nube-sql.mjs "select o.reason, to_char(o.created_at,'HH24:MI:SS') creado, round(extract(epoch from o.processed_at - o.created_at)::numeric,1) seg_a_fcm, round(extract(epoch from o.delivered_at - o.created_at)::numeric,1) seg_al_movil, a.result, a.detail from public.notification_outbox o left join public.notification_attempts a on a.outbox_id = o.id where o.created_at > now() - interval '1 hour' order by o.created_at"
       - name: Pulsaciones SOS
         run: |
-          node scripts/nube-sql.mjs "select received_at, rate_limited, sos_event_id is not null as con_alerta from public.sos_presses order by received_at"
+          node scripts/nube-sql.mjs "select received_at, rate_limited, sos_event_id is not null as con_alerta from public.sos_presses where received_at > now() - interval '1 hour' order by received_at"
       - name: Ajustes, tokens y cron
         run: |
           node scripts/nube-sql.mjs "select (select value from private.settings where key='push_mode') push_mode, (select count(*) from public.push_tokens) tokens, (select count(*) from private.config) config"
