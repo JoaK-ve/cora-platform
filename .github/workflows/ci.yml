@@ -49,20 +49,32 @@ jobs:
         run: gitleaks git --redact --verbose --exit-code 1 .
 
   database:
-    name: Base de datos (Supabase local + pgTAP)
+    name: Base de datos y Auth (Supabase local + pgTAP + integración)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend/supabase
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      - name: Arrancar solo PostgreSQL local y aplicar migraciones
-        run: supabase db start
+      - name: Arrancar Supabase local (DB, API, Auth, correo de pruebas, Edge Functions)
+        working-directory: backend/supabase
+        run: supabase start
       - name: Lint del esquema
+        working-directory: backend/supabase
         run: supabase db lint --fail-on error
-      - name: Tests pgTAP (aislamiento, autorización, idempotencia, estados, sin coordenadas)
+      - name: Tests pgTAP (aislamiento, autorización, idempotencia, estados, emparejamiento)
+        working-directory: backend/supabase
         run: supabase test db
+      - name: Tests de integración (OTP, emparejamiento, sesiones, revocación)
+        run: |
+          eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL)=')"
+          REQUIRE_BACKEND=1 SUPABASE_API_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" MAILPIT_URL="$MAILPIT_URL" \
+          pnpm test:backend
