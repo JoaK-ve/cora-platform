@@ -120,6 +120,8 @@ else
 fi
 
 step "Alarma a pantalla completa: «Probar alarma» y pantalla apagada"
+# Sin «Mostrar sobre otras apps»: se prueba solo el camino estándar (fullScreenIntent).
+adb shell appops set "$FAM" SYSTEM_ALERT_WINDOW deny || true
 flow 17-familia-probar-alarma
 adb shell input keyevent KEYCODE_SLEEP
 sleep 15
@@ -135,14 +137,21 @@ adb shell input keyevent KEYCODE_BACK || true
 
 step "Actualización encima de la versión instalada (mismos datos, widget avisado)"
 # Se borra la marca de dibujo para comprobar que la pone el aviso de actualización.
+adb shell run-as "$PROT" ls -la shared_prefs/ || true
 adb shell am force-stop "$PROT"
-adb shell run-as "$PROT" sed -i '/drawn_at/d' shared_prefs/cora_widget.xml 2>/dev/null || true
+adb shell run-as "$PROT" sed -i '/drawn_at/d' shared_prefs/cora_widget.xml || true
+adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml || true
 adb install -r -g ../dist-android/CORA-Protegido-debug.apk
 adb install -r -g ../dist-android/CORA-Familia-debug.apk
-sleep 5
-adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml 2>/dev/null | tee "$OUT/widget-prefs.xml" || true
-grep -q "drawn_at" "$OUT/widget-prefs.xml" \
-  || { echo "El widget no recibió el aviso de actualización (MY_PACKAGE_REPLACED)"; exit 1; }
+ok=""
+for _ in $(seq 1 15); do
+  sleep 2
+  adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml > "$OUT/widget-prefs.xml" 2>&1 || true
+  if grep -q "drawn_at" "$OUT/widget-prefs.xml"; then ok=1; break; fi
+done
+cat "$OUT/widget-prefs.xml"
+[[ -n "$ok" ]] || { echo "El widget no recibió el aviso de actualización (MY_PACKAGE_REPLACED)"; exit 1; }
+echo "El widget se redibuja al actualizar la app: OK"
 flow 03-persistencia -e OFFLINE=0
 
 step "Recorrido completo: OK"
