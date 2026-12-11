@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Modo A (A-05): solo ubicación «mientras se usa». ACCESS_BACKGROUND_LOCATION no se declara
+       y además está bloqueado en app.json. -->
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <application>
+    <!-- Servicio en primer plano de tipo location, iniciado solo por acción explícita del
+         usuario con la app visible. No exportado. -->
+    <service
+      android:name=".capture.LocationCaptureService"
+      android:exported="false"
+      android:foregroundServiceType="location" />
+  </application>
+</manifest>

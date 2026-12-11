@@ -1,0 +1,24 @@
+{
+  "name": "@cora/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CORA — app de diagnóstico de la prueba técnica Android (no es un producto).",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "prebuild": "expo prebuild --platform android --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "~58.1.1",
+    "expo-dev-client": "~58.0.22",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  },
+  "devDependencies": {
+    "@types/node": "~22.19.21",
+    "@types/react": "~19.3.0",
+    "typescript": "6.0.3"
+  }
+}

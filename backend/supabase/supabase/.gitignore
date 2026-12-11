@@ -1,0 +1,8 @@
+# Supabase CLI (local)
+.branches
+.temp
+.env
+.env.*
+# Claves de firma JWT locales: nunca en Git.
+signing_keys.json
+*.pem
