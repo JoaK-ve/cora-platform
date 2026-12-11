@@ -1,0 +1,34 @@
+appId: digital.joak.cora.familia.preview
+name: Familiar B · entra con su correo y se une con el código
+---
+- tapOn:
+    id: otp
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn:
+    id: verify
+- extendedWaitUntil:
+    visible:
+      id: have-invite
+    timeout: 20000
+- tapOn:
+    id: have-invite
+- tapOn:
+    id: invite-input
+- inputText: ${INVITE}
+- hideKeyboard
+- tapOn:
+    id: join-name
+- eraseText
+- inputText: Familiar B
+- hideKeyboard
+- tapOn:
+    id: join-family
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 20000
+- tapOn: Círculo
+- extendedWaitUntil:
+    visible: '.*Familiar B.*\(tú\).*'
+    timeout: 20000
+- takeScreenshot: 23-familiar-b-dentro

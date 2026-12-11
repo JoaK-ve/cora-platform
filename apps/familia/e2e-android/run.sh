@@ -154,5 +154,15 @@ cat "$OUT/widget-prefs.xml"
 echo "El widget se redibuja al actualizar la app: OK"
 flow 03-persistencia -e OFFLINE=0
 
+step "Círculo familiar: segunda persona protegida, invitar y unirse con otra cuenta"
+flow 18-familia-invitar
+INVITE=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
+  jq -r '[.. | objects | select(.attributes?["resource-id"] == "invite-code-value") | .attributes.text] | first // empty')
+[[ "$INVITE" =~ ^[0-9A-Z]{4}-[0-9A-Z]{4}$ ]] || { echo "No leo el código de invitación ($INVITE)"; exit 1; }
+EMAIL="familiar-b+$(date +%s)@ejemplo.test"
+flow 01-familia-otp -e EMAIL="$EMAIL"
+CODE=$(otp)
+flow 19-familiar-b-entra -e OTP="$CODE" -e INVITE="$INVITE"
+
 step "Recorrido completo: OK"
 ls "$OUT"

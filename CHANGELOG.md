@@ -6,6 +6,15 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-11
+
+### Añadido
+
+- Círculo familiar: el administrador genera un código «Invitar a un familiar» (un solo uso, 24 h);
+  la otra persona entra con su propio correo, toca «Tengo un código de invitación» y queda como
+  familiar que recibe los SOS. Límite de intentos fallidos y de miembros por familia.
+- E2E: segunda persona protegida en la misma familia e invitación con otra cuenta.
+
 ## [0.2.1] - 2026-12-11
 
 Arreglos tras la prueba de 0.2.0 en Honor. Lo marcado «por confirmar» solo se puede ver en un
