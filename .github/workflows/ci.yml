@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Ejecución manual desde la pestaña Actions: compila siempre el APK.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -66,6 +68,8 @@ jobs:
       - name: Arrancar Supabase local (DB, API, Auth, correo de pruebas, Edge Functions)
         working-directory: backend/supabase
         run: supabase start
+      - name: Plantillas OTP cargadas en Auth (Auth arranca antes que Kong)
+        run: node scripts/supabase-auth-plantillas.mjs
       - name: Lint del esquema
         working-directory: backend/supabase
         run: supabase db lint --fail-on error
@@ -78,3 +82,76 @@ jobs:
           REQUIRE_BACKEND=1 SUPABASE_DB_URL="$DB_URL" SUPABASE_API_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" MAILPIT_URL="$MAILPIT_URL" \
           pnpm test:backend
+      - name: Registro de Auth si fallan los tests
+        if: failure()
+        run: docker logs supabase_auth_cora-mvp 2>&1 | grep -iE 'templatemailer|mail|smtp' | tail -50
+
+  # El job se ejecuta siempre (y termina en verde) para no bloquear checks obligatorios, pero solo
+  # compila cuando cambian archivos que afectan al APK o cuando se lanza a mano (workflow_dispatch).
+  android-preview:
+    name: APK Android instalable (CORA Familia)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detectar cambios que afectan al APK
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          # Rutas que intervienen en la compilación del APK de apps/familia.
+          PATTERN='^(apps/familia/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|\.nvmrc$|\.github/workflows/ci\.yml$)'
+          case "$EVENT_NAME" in
+            workflow_dispatch) echo "Ejecución manual: se compila el APK."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            pull_request) BASE="$PR_BASE_SHA" ;;
+            *) BASE="$PUSH_BEFORE_SHA" ;;
+          esac
+          # Si no hay base válida (rama nueva, historial reescrito), se compila por seguridad.
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "Sin base comparable: se compila el APK."; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD)"
+          echo "Archivos cambiados:"; echo "$CHANGED"
+          if echo "$CHANGED" | grep -qE "$PATTERN"; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Ningún cambio afecta al APK: compilación omitida (job en verde)."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.changes.outputs.build == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.build == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        if: steps.changes.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      # El runner ubuntu-latest ya trae el Android SDK (ANDROID_HOME). setup-android@v3 fallaba
+      # al pedir el paquete obsoleto «tools» al sdkmanager.
+      - name: Instalar dependencias
+        if: steps.changes.outputs.build == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Generar proyecto Android
+        if: steps.changes.outputs.build == 'true'
+        working-directory: apps/familia
+        run: pnpm exec expo prebuild --platform android --non-interactive
+      - name: Compilar APK debug
+        if: steps.changes.outputs.build == 'true'
+        working-directory: apps/familia/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Publicar APK instalable
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cora-familia-debug-apk
+          path: apps/familia/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

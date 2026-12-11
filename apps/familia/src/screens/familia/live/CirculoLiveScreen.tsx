@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { Client } from '../../../backend/api';
+import { errorMessage, timeOf } from '../../../backend/labels';
+import { colors, radius, space } from '../../../theme/tokens';
+import { Button, ErrorText, Field } from '../../../ui/forms';
+import { AppText, DemoBadge } from '../../../ui/primitives';
+import type { FamilyData } from './useFamily';
+
+const roleLabel = { admin: 'Administrador', caregiver: 'Familiar', protected: 'Persona protegida' };
+
+export function CirculoLiveScreen({
+  client,
+  family,
+  refresh,
+  onLogout,
+  onSwitchProfile,
+}: {
+  client: Client;
+  family: FamilyData;
+  refresh: () => Promise<void>;
+  onLogout: () => void;
+  onSwitchProfile: () => void;
+}) {
+  const [newPerson, setNewPerson] = useState('Persona protegida');
+  const [code, setCode] = useState<{ personId: string; code: string; expiresAt: string } | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const isAdmin = family.me?.role === 'admin';
+
+  const act = async (fn: () => Promise<void>) => {
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    await refresh();
+  };
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <View style={styles.header}>
+        <AppText variant="display">{family.workspace?.name ?? 'Familia'}</AppText>
+        <DemoBadge label="DEMO LOCAL" />
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <ErrorText>{error}</ErrorText>
+        <View style={styles.card}>
+          <AppText variant="overline" color={colors.textMuted}>
+            MIEMBROS
+          </AppText>
+          {family.members.map((m) => (
+            <View key={m.id} style={styles.row}>
+              <AppText variant="heading" style={{ flex: 1 }}>
+                {m.display_name}
+                {m.user_id === family.me?.user_id ? ' (tú)' : ''}
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                {roleLabel[m.role]}
+              </AppText>
+            </View>
+          ))}
+        </View>
+
+        {family.protectedPeople.map((p) => {
+          const devices = family.devices.filter((d) => d.protected_person_id === p.id);
+          return (
+            <View key={p.id} style={styles.card}>
+              <AppText variant="overline" color={colors.textMuted}>
+                PERSONA PROTEGIDA
+              </AppText>
+              <AppText variant="title">{p.display_name}</AppText>
+              {devices.length === 0 && (
+                <AppText variant="bodyRegular" color={colors.textMuted}>
+                  Sin teléfono vinculado.
+                </AppText>
+              )}
+              {devices.map((d) => (
+                <View key={d.id} style={styles.row}>
+                  <AppText
+                    variant="body"
+                    style={{ flex: 1 }}
+                    color={d.revoked_at ? colors.textSubtle : colors.text}
+                  >
+                    {d.label ?? 'Teléfono'} ·{' '}
+                    {d.revoked_at ? 'revocado' : `vinculado ${timeOf(d.paired_at)}`}
+                  </AppText>
+                  {isAdmin && !d.revoked_at && (
+                    <Button
+                      label="Revocar"
+                      kind="secondary"
+                      onPress={() =>
+                        void act(
+                          async () =>
+                            void (await client.rpc('revoke_device', { p_device_id: d.id })),
+                        )
+                      }
+                    />
+                  )}
+                </View>
+              ))}
+              {code?.personId === p.id && (
+                <View style={styles.codeBox} testID="pairing-code">
+                  <AppText variant="caption" color={colors.textMuted}>
+                    Código para vincular su teléfono (un solo uso, caduca a las{' '}
+                    {timeOf(code.expiresAt)})
+                  </AppText>
+                  <AppText variant="display" style={styles.code}>
+                    {code.code}
+                  </AppText>
+                </View>
+              )}
+              {isAdmin && (
+                <Button
+                  label="Generar código de vinculación"
+                  testID="generate-code"
+                  onPress={() =>
+                    void act(async () => {
+                      const r = await client.rpc<{ code: string; expires_at: string }>(
+                        'create_pairing_code',
+                        {
+                          p_protected_person_id: p.id,
+                        },
+                      );
+                      setCode({ personId: p.id, code: r.code, expiresAt: r.expires_at });
+                    })
+                  }
+                />
+              )}
+            </View>
+          );
+        })}
+
+        {isAdmin && (
+          <View style={styles.card}>
+            <AppText variant="overline" color={colors.textMuted}>
+              AÑADIR PERSONA PROTEGIDA
+            </AppText>
+            <Field
+              label="Nombre visible (ficticio)"
+              value={newPerson}
+              onChangeText={setNewPerson}
+              autoCapitalize="words"
+              testID="person-name"
+            />
+            <Button
+              label="Añadir"
+              kind="secondary"
+              disabled={!newPerson.trim()}
+              testID="add-person"
+              onPress={() =>
+                void act(async () => {
+                  await client.rpc('create_protected_person', {
+                    p_workspace_id: family.workspace?.id,
+                    p_display_name: newPerson.trim(),
+                  });
+                })
+              }
+            />
+          </View>
+        )}
+        <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
+        <Button label="Cambiar de experiencia (demo)" kind="secondary" onPress={onSwitchProfile} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.ivory },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.xl,
+    paddingTop: space.lg,
+  },
+  content: { padding: space.lg, gap: space.md },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.sm,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 },
+  codeBox: {
+    backgroundColor: colors.turquoiseSoft,
+    borderRadius: radius.md,
+    padding: space.md,
+    alignItems: 'center',
+    gap: space.xs,
+  },
+  code: { letterSpacing: 6, color: colors.deepBlue },
+});
