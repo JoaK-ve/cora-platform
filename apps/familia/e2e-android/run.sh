@@ -20,6 +20,9 @@ FAM=digital.joak.cora.familia.preview
 step() { echo; echo "=== $* ==="; }
 flow() { maestro test --format junit --output "$OUT/$1.xml" --test-output-dir "$OUT" "${@:2}" "flows/$1.yaml"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
+# Pantalla encendida, sin bloqueo y en el inicio: tras apagar la pantalla o colocar el widget puede
+# quedar el bloqueo o un diálogo del launcher encima y el flujo siguiente no ve la app.
+despertar() { adb shell input keyevent KEYCODE_WAKEUP || true; adb shell wm dismiss-keyguard || true; adb shell input keyevent KEYCODE_HOME || true; sleep 1; }
 
 # Mantiene pulsado el botón SOS 4,5 s. Lo localiza por su testID en la jerarquía que da Maestro
 # (uiautomator dump falla mientras el botón tiene animación).
@@ -122,6 +125,7 @@ fi
 step "Alarma a pantalla completa: «Probar alarma» y pantalla apagada"
 # Sin «Mostrar sobre otras apps»: se prueba solo el camino estándar (fullScreenIntent).
 adb shell appops set "$FAM" SYSTEM_ALERT_WINDOW deny || true
+despertar
 flow 17-familia-probar-alarma
 adb shell input keyevent KEYCODE_SLEEP
 sleep 15
@@ -152,6 +156,7 @@ done
 cat "$OUT/widget-prefs.xml"
 [[ -n "$ok" ]] || { echo "El widget no recibió el aviso de actualización (MY_PACKAGE_REPLACED)"; exit 1; }
 echo "El widget se redibuja al actualizar la app: OK"
+despertar
 flow 03-persistencia -e OFFLINE=0
 
 step "Círculo familiar: segunda persona protegida, invitar y unirse con otra cuenta"
