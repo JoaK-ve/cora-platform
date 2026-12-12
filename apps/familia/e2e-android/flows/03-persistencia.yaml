@@ -14,6 +14,9 @@ name: Protegido · cerrar y abrir conserva la vinculación
     when:
       true: ${OFFLINE != '1'}
     commands:
-      - extendedWaitUntil:
-          visible: Conectado
+      # «Conectado» está encima del botón SOS: si se desplazó hasta el botón, se vuelve arriba.
+      - scrollUntilVisible:
+          element:
+            text: Conectado
+          direction: UP
           timeout: 20000
