@@ -66,7 +66,9 @@ async function request<T>(
   const data: unknown = text ? JSON.parse(text) : null;
   if (!res.ok) {
     const d = (data ?? {}) as Record<string, unknown>;
-    const code = String(d.message ?? d.error ?? d.error_code ?? d.msg ?? `http_${res.status}`);
+    // Auth devuelve los rechazos del filtro de registro como {error_code: 'unknown', msg: '…'}.
+    const authCode = d.error_code && d.error_code !== 'unknown' ? d.error_code : undefined;
+    const code = String(d.message ?? d.error ?? authCode ?? d.msg ?? `http_${res.status}`);
     throw new ApiError(res.status, code);
   }
   return data as T;
@@ -74,6 +76,21 @@ async function request<T>(
 
 export async function sendOtp(email: string): Promise<void> {
   await request('/auth/v1/otp', { body: { email, create_user: true } });
+}
+
+/** Tipo de código aceptado al autorizar un correo nuevo (DP-02). */
+export type SignupKind = 'invite' | 'alta';
+
+/**
+ * DP-02: autoriza un correo nuevo con un código de invitación o de alta (sin sesión, clave
+ * pública). Sin esto, Supabase no crea la cuenta y no envía el código OTP.
+ */
+export async function reserveSignup(email: string, code: string): Promise<SignupKind> {
+  const r = await request<{ kind?: SignupKind; error?: string }>('/rest/v1/rpc/reserve_signup', {
+    body: { p_email: email, p_code: code },
+  });
+  if (!r.kind) throw new ApiError(400, r.error ?? 'invalid_code');
+  return r.kind;
 }
 
 export async function verifyOtp(email: string, token: string): Promise<Session> {

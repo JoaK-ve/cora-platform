@@ -197,6 +197,10 @@ jobs:
           MAILPIT_URL: http://127.0.0.1:54324
           # Prueba con un aviso real de Google (FCM) a la Familia del emulador.
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          # DP-01: comprueba que un APK con la clave propia (rotada) se instala encima del de la debug.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           E2E_OUT: ${{ github.workspace }}/e2e-out
         with:
           api-level: 34

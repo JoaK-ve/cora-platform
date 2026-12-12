@@ -1,0 +1,41 @@
+appId: digital.joak.cora.familia.preview
+name: Familiar B · «Mi perfil» (parentesco y teléfono) y «Llamar» a la persona protegida
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 30000
+- tapOn: Círculo
+- extendedWaitUntil:
+    visible:
+      id: me-edit
+    timeout: 20000
+- tapOn:
+    id: me-edit
+- tapOn:
+    id: me-input-relation
+- inputText: Hija
+- hideKeyboard
+- tapOn:
+    id: me-input-phone
+- inputText: '600112233'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: me-save
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: me-save
+- scrollUntilVisible:
+    element:
+      text: '.*Hija · 600112233.*'
+    direction: UP
+    timeout: 20000
+- takeScreenshot: 24-mi-perfil
+- scrollUntilVisible:
+    element:
+      id: 'protected-Persona protegida-call'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 25-llamar-persona-protegida

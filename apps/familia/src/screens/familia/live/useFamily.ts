@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import type { Client } from '../../../backend/api';
 import type {
+  AvatarMeta,
   Consent,
   Device,
   Member,
@@ -24,7 +25,36 @@ export type FamilyData = {
   permissions: Permission[];
   /** Consentimientos de las personas protegidas, del más reciente al más antiguo. */
   consents: Consent[];
+  /** Fotos (JPEG base64) por «m:<miembro>» o «p:<persona protegida>» (0.5.0). */
+  avatars: Record<string, string>;
 };
+
+// Las fotos pesan (~30 KB): se descargan solo cuando cambian, no en cada sondeo de 4 s.
+const avatarCache = new Map<string, { updatedAt: string; b64: string }>();
+
+async function loadAvatars(client: Client, workspaceId: string): Promise<Record<string, string>> {
+  const metas = await client
+    .select<AvatarMeta>(
+      'avatars',
+      `workspace_id=eq.${workspaceId}&select=id,member_id,protected_person_id,updated_at`,
+    )
+    .catch(() => [] as AvatarMeta[]);
+  const stale = metas.filter((m) => avatarCache.get(m.id)?.updatedAt !== m.updated_at);
+  if (stale.length > 0) {
+    const rows = await client.select<{ id: string; image_b64: string; updated_at: string }>(
+      'avatars',
+      `id=in.(${stale.map((m) => m.id).join(',')})&select=id,image_b64,updated_at`,
+    );
+    for (const r of rows) avatarCache.set(r.id, { updatedAt: r.updated_at, b64: r.image_b64 });
+  }
+  const out: Record<string, string> = {};
+  for (const m of metas) {
+    const b64 = avatarCache.get(m.id)?.b64;
+    if (!b64) continue;
+    out[m.member_id ? `m:${m.member_id}` : `p:${m.protected_person_id}`] = b64;
+  }
+  return out;
+}
 
 /** El administrador ve siempre la ubicación; un familiar, solo con el permiso (DP-06). */
 export function canSeeLocation(family: FamilyData, memberId = family.me?.id): boolean {
@@ -53,19 +83,22 @@ export function useFamily(client: Client) {
         recentSos: [],
         permissions: [],
         consents: [],
+        avatars: {},
       };
     const ws = `workspace_id=eq.${me.workspace_id}`;
-    const [workspaces, members, protectedPeople, devices, recentSos, consents] = await Promise.all([
-      client.select<Workspace>('workspaces', `id=eq.${me.workspace_id}`),
-      client.select<Member>('workspace_members', `${ws}&order=joined_at.asc`),
-      client.select<ProtectedPerson>('protected_people', `${ws}&order=created_at.asc`),
-      client.select<Device>('devices', `${ws}&order=paired_at.asc`),
-      client.select<SosEvent>('sos_events', `${ws}&order=received_at.desc&limit=20`),
-      // Tabla nueva en 0.4.0: si el servidor aún no la tiene, la app sigue funcionando.
-      client
-        .select<Consent>('protected_consents', `${ws}&order=accepted_at.desc&limit=50`)
-        .catch(() => [] as Consent[]),
-    ]);
+    const [workspaces, members, protectedPeople, devices, recentSos, consents, avatars] =
+      await Promise.all([
+        client.select<Workspace>('workspaces', `id=eq.${me.workspace_id}`),
+        client.select<Member>('workspace_members', `${ws}&order=joined_at.asc`),
+        client.select<ProtectedPerson>('protected_people', `${ws}&order=created_at.asc`),
+        client.select<Device>('devices', `${ws}&order=paired_at.asc`),
+        client.select<SosEvent>('sos_events', `${ws}&order=received_at.desc&limit=20`),
+        // Tabla nueva en 0.4.0: si el servidor aún no la tiene, la app sigue funcionando.
+        client
+          .select<Consent>('protected_consents', `${ws}&order=accepted_at.desc&limit=50`)
+          .catch(() => [] as Consent[]),
+        loadAvatars(client, me.workspace_id),
+      ]);
     const ids = members.map((m) => m.id).join(',');
     const permissions = ids
       ? await client.select<Permission>('member_permissions', `member_id=in.(${ids})`)
@@ -79,6 +112,7 @@ export function useFamily(client: Client) {
       recentSos,
       permissions,
       consents,
+      avatars,
     };
   }, [client]);
   return usePolling(load, 4000);

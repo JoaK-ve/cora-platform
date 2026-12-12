@@ -47,7 +47,7 @@ select ok(
   not has_table_privilege('authenticated', 'private.settings', 'select'),
   'Los ajustes privados no son legibles por los clientes');
 
-select is((select count(*)::int from private.settings), 15, 'Ajustes de escalado, límite, emparejamiento, familias, ubicación, push, invitaciones y retención presentes');
+select is((select count(*)::int from private.settings), 19, 'Ajustes de escalado, límite, emparejamiento, familias, ubicación, push, invitaciones, retención y registro presentes');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

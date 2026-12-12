@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,7 +6,10 @@ import type { Client } from '../../../backend/api';
 import { errorMessage, statusLabel, timeOf } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
-import { AppText } from '../../../ui/primitives';
+import { AppText, Avatar } from '../../../ui/primitives';
+import { initialsOf } from '../../../domain/names';
+import { photoUri } from '../../../media/pickPhoto';
+import { ProfileEditor } from './ProfileEditor';
 import { canSeeLocation, type FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
@@ -53,13 +56,38 @@ export function CirculoLiveScreen({
   onLogout: () => void;
   onSwitchProfile?: () => void;
 }) {
-  const [newPerson, setNewPerson] = useState('Persona protegida');
+  const [newPerson, setNewPerson] = useState('');
   const [code, setCode] = useState<{ personId: string; code: string; expiresAt: string } | null>(
     null,
   );
   const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [owner, setOwner] = useState(false);
+  const [alta, setAlta] = useState<{ code: string; expiresAt: string } | null>(null);
   const isAdmin = family.me?.role === 'admin';
+
+  // Propietario de la plataforma (DP-02): puede generar códigos de alta para familias nuevas.
+  useEffect(() => {
+    client
+      .rpc<boolean>('is_platform_admin', {})
+      .then((v) => setOwner(v === true))
+      .catch(() => setOwner(false));
+  }, [client]);
+
+  const saveMember =
+    (memberId: string) => async (v: { name: string; relation: string; phone: string }) => {
+      await client.rpc('update_member_profile', {
+        p_member_id: memberId,
+        p_display_name: v.name,
+        p_relation: v.relation || null,
+        p_phone: v.phone || null,
+      });
+      await refresh();
+    };
+  const savePhoto = (kind: 'member' | 'protected', id: string) => async (b64: string | null) => {
+    await client.rpc('set_avatar', { p_kind: kind, p_id: id, p_image_b64: b64 });
+    await refresh();
+  };
 
   const act = async (fn: () => Promise<void>) => {
     setError(null);
@@ -78,6 +106,27 @@ export function CirculoLiveScreen({
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <ErrorText>{error}</ErrorText>
+        {family.me && (
+          <View style={styles.card} testID="my-profile">
+            <AppText variant="overline" color={colors.textMuted}>
+              MI PERFIL
+            </AppText>
+            <ProfileEditor
+              testPrefix="me"
+              values={{
+                name: family.me.display_name,
+                relation: family.me.relation ?? '',
+                phone: family.me.phone ?? '',
+              }}
+              photo={family.avatars[`m:${family.me.id}`]}
+              showRelation
+              editable
+              editLabel="Editar mi perfil"
+              onSave={saveMember(family.me.id)}
+              onPhoto={savePhoto('member', family.me.id)}
+            />
+          </View>
+        )}
         <View style={styles.card}>
           <AppText variant="overline" color={colors.textMuted}>
             MIEMBROS
@@ -85,10 +134,23 @@ export function CirculoLiveScreen({
           {family.members.map((m) => (
             <View key={m.id} style={{ gap: 2 }}>
               <View style={styles.row}>
-                <AppText variant="heading" style={{ flex: 1 }}>
-                  {m.display_name}
-                  {m.user_id === family.me?.user_id ? ' (tú)' : ''}
-                </AppText>
+                <Avatar
+                  initials={initialsOf(m.display_name)}
+                  tint={colors.deepBlue}
+                  size={36}
+                  uri={photoUri(family.avatars[`m:${m.id}`])}
+                />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="heading" testID={`member-${m.display_name}`}>
+                    {m.display_name}
+                    {m.user_id === family.me?.user_id ? ' (tú)' : ''}
+                  </AppText>
+                  {m.relation ? (
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {m.relation}
+                    </AppText>
+                  ) : null}
+                </View>
                 <AppText variant="caption" color={colors.textMuted}>
                   {roleLabel[m.role]}
                 </AppText>
@@ -169,7 +231,23 @@ export function CirculoLiveScreen({
               <AppText variant="overline" color={colors.textMuted}>
                 PERSONA PROTEGIDA
               </AppText>
-              <AppText variant="title">{p.display_name}</AppText>
+              <ProfileEditor
+                testPrefix={`protected-${p.display_name}`}
+                values={{ name: p.display_name, relation: '', phone: p.phone ?? '' }}
+                photo={family.avatars[`p:${p.id}`]}
+                showRelation={false}
+                editable={isAdmin}
+                tint={colors.sos}
+                onSave={async (v) => {
+                  await client.rpc('update_protected_profile', {
+                    p_protected_person_id: p.id,
+                    p_display_name: v.name,
+                    p_phone: v.phone || null,
+                  });
+                  await refresh();
+                }}
+                onPhoto={savePhoto('protected', p.id)}
+              />
               <PersonStatus
                 linked={devices.some((d) => !d.revoked_at)}
                 last={family.recentSos.find((e) => e.protected_person_id === p.id) ?? null}
@@ -260,6 +338,41 @@ export function CirculoLiveScreen({
                     p_workspace_id: family.workspace?.id,
                     p_display_name: newPerson.trim(),
                   });
+                })
+              }
+            />
+          </View>
+        )}
+        {owner && (
+          <View style={styles.card} testID="alta-card">
+            <AppText variant="overline" color={colors.textMuted}>
+              CÓDIGO DE ALTA (FAMILIAS NUEVAS)
+            </AppText>
+            <AppText variant="bodyRegular" color={colors.textMuted}>
+              Solo lo ves tú. Dáselo a quien vaya a crear una familia nueva en CORA: lo escribe al
+              entrar con su correo. Sirve una vez y caduca a los 7 días.
+            </AppText>
+            {alta && (
+              <View style={styles.codeBox}>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Código de alta (caduca el {dateTimeOf(alta.expiresAt)})
+                </AppText>
+                <AppText variant="display" style={styles.code} testID="alta-code-value">
+                  {alta.code}
+                </AppText>
+              </View>
+            )}
+            <Button
+              label={alta ? 'Generar otro código de alta' : 'Crear código de alta'}
+              kind="secondary"
+              testID="create-alta"
+              onPress={() =>
+                void act(async () => {
+                  const r = await client.rpc<{ code: string; expires_at: string }>(
+                    'create_signup_code',
+                    {},
+                  );
+                  setAlta({ code: r.code, expiresAt: r.expires_at });
                 })
               }
             />

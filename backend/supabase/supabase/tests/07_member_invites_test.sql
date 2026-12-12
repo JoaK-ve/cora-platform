@@ -9,6 +9,7 @@ insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('00000000-0000-0000-0000-0000000007b1', 'familiar-7b@ejemplo.test', 'authenticated', 'authenticated', '{}'),
   ('00000000-0000-0000-0000-0000000007c1', 'intruso-7@ejemplo.test', 'authenticated', 'authenticated', '{}'),
   ('00000000-0000-0000-0000-0000000007d1', 'device-7@devices.cora.invalid', 'authenticated', 'authenticated', '{"cora_kind":"device"}');
+insert into private.platform_admins (user_id) values ('00000000-0000-0000-0000-0000000007a1');
 
 create function pg_temp.login(p_user uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);

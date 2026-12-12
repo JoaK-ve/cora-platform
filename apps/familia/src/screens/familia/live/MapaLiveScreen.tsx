@@ -10,7 +10,9 @@ import type { MapData } from '../../../map/mapHtml';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
-import { AppText } from '../../../ui/primitives';
+import { AppText, Avatar } from '../../../ui/primitives';
+import { initialsOf } from '../../../domain/names';
+import { photoUri } from '../../../media/pickPhoto';
 import { canSeeLocation, type FamilyData } from './useFamily';
 
 export type LocationSample = {
@@ -110,6 +112,12 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
                         : colors.offline,
                   },
                 ]}
+              />
+              <Avatar
+                initials={initialsOf(person.display_name)}
+                tint={colors.sos}
+                size={32}
+                uri={photoUri(family.avatars[`p:${person.id}`])}
               />
               <AppText variant="heading" style={{ flex: 1 }}>
                 {person.display_name}

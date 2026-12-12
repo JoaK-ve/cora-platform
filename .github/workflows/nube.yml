@@ -151,6 +151,12 @@ jobs:
           CORA_BUILD: release
           CORA_SUPABASE_URL: https://${{ env.SUPABASE_PROJECT_REF }}.supabase.co
           CORA_SUPABASE_ANON_KEY: ${{ steps.keys.outputs.anon }}
+          # DP-01: firma propia (rotación desde la clave debug). Sin secretos, la compilación falla:
+          # no se publica nunca un APK sin la clave propia.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CORA_FIRMA_OBLIGATORIA: '1'
         run: node scripts/android-apk.mjs ${{ steps.which.outputs.apps }}
       - name: Guardar los APK en GitHub
         if: steps.which.outputs.apps != ''

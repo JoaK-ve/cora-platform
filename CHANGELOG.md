@@ -6,6 +6,27 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-12
+
+Aprobado por JoaK el 12/12/2026 («go con foto»).
+
+### Añadido
+- **Registro solo con invitación o código de alta (DP-02).** Supabase pregunta a la base de datos
+  antes de crear cada cuenta (`hook_before_user_created`) y la rechaza si el correo no se autorizó
+  antes con una invitación vigente o un código de alta (`reserve_signup`). Las cuentas que ya
+  existen y los teléfonos de Protegido no cambian. Crear una familia exige un código de alta o ser
+  el propietario de la plataforma, que los genera desde Círculo (`create_signup_code`).
+- **Perfil.** «Mi perfil» con nombre, parentesco, teléfono y foto; el administrador cambia el
+  nombre, el teléfono y la foto de la persona protegida. Botón «Llamar» en las alertas y en
+  Círculo. Fotos (JPEG 256 px) en la base de datos, visibles solo para la familia. Todo cambio
+  queda en la auditoría.
+- **Firma propia de los APK (DP-01)** con rotación de clave (APK Signature Scheme v3) desde la clave
+  debug: los teléfonos actualizan sin desinstalar y la clave debug ya no puede publicar encima.
+
+### Cambiado
+- Los nombres al crear la familia, unirse o añadir una persona protegida vienen en blanco y son
+  obligatorios (antes «Familiar A» / «Persona protegida» se guardaban tal cual).
+
 ## [0.4.0] - 2026-12-12
 
 Decisiones DP-05 y DP-06, aprobadas por JoaK el 11/12/2026. Compatible con las apps 0.3.x

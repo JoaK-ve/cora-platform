@@ -43,6 +43,10 @@ export type Member = {
   role: 'admin' | 'caregiver' | 'protected';
   status: 'active' | 'revoked';
   display_name: string;
+  /** Parentesco (0.5.0), p. ej. «Hija». */
+  relation?: string | null;
+  /** Teléfono para llamar (0.5.0). */
+  phone?: string | null;
 };
 
 export type Permission = {
@@ -59,7 +63,21 @@ export type Consent = {
   withdrawn_at: string | null;
 };
 
-export type ProtectedPerson = { id: string; workspace_id: string; display_name: string };
+export type ProtectedPerson = {
+  id: string;
+  workspace_id: string;
+  display_name: string;
+  /** Teléfono para llamarla desde las alertas (0.5.0). */
+  phone?: string | null;
+};
+
+/** Foto de un familiar o de una persona protegida (0.5.0), sin la imagen. */
+export type AvatarMeta = {
+  id: string;
+  member_id: string | null;
+  protected_person_id: string | null;
+  updated_at: string;
+};
 
 export type Device = {
   id: string;

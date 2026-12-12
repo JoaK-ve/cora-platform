@@ -55,6 +55,17 @@ const base = await patch(
 );
 if (!base) process.exit(1);
 
+// DP-02 (0.5.0): Auth pregunta a la base de datos antes de crear cada cuenta; sin invitación o
+// código de alta, la rechaza. Si no se puede activar, el registro quedaría abierto: se falla.
+const hook = await patch(
+  {
+    hook_before_user_created_enabled: true,
+    hook_before_user_created_uri: 'pg-functions://postgres/public/hook_before_user_created',
+  },
+  'registro solo con invitación o código de alta',
+);
+if (!hook) process.exit(1);
+
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SENDER } = process.env;
 if (SMTP_HOST && SMTP_USER && SMTP_PASS && SMTP_SENDER) {
   const ok = await patch(

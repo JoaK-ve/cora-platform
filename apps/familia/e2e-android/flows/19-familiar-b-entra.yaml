@@ -7,16 +7,12 @@ name: Familiar B · entra con su correo y se une con el código
 - hideKeyboard
 - tapOn:
     id: verify
+# 0.5.0: entró con la invitación, así que la app abre «Unirme» con el código ya puesto.
 - extendedWaitUntil:
     visible:
-      id: have-invite
+      id: join-family
     timeout: 20000
-- tapOn:
-    id: have-invite
-- tapOn:
-    id: invite-input
-- inputText: ${INVITE}
-- hideKeyboard
+- assertVisible: ${INVITE}
 - tapOn:
     id: join-name
 - eraseText

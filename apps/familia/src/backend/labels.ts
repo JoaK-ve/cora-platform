@@ -60,6 +60,10 @@ export function errorMessage(e: unknown): string {
     if (e.status === 0)
       return 'Sin conexión. Comprueba los datos móviles o el wifi; se reintentará solo.';
     if (e.code === 'invalid_code') return 'El código no es válido, ya se usó o ha caducado.';
+    if (e.code === 'signup_requires_code')
+      return 'Este correo aún no tiene cuenta: escribe el código que te dieron.';
+    if (e.code === 'signup_code_required')
+      return 'Para crear una familia nueva hace falta un código de alta.';
     if (e.code === 'already_member') return 'Ya formas parte de esta familia.';
     if (e.code === 'rate_limited') return 'Demasiados intentos. Espera unos minutos.';
     if (e.code === 'limit_reached') return 'Se ha llegado al máximo permitido.';

@@ -65,8 +65,20 @@ adb install -r -g ../dist-android/CORA-Familia-debug.apk
 adb shell pm grant digital.joak.cora.protegido.preview android.permission.ACCESS_BACKGROUND_LOCATION || true
 adb reverse tcp:54321 tcp:54321
 
-step "Familia: acceso con OTP"
-flow 01-familia-otp -e EMAIL="$EMAIL"
+step "Registro solo con código (DP-02): código de alta para la primera familia"
+# Código de alta creado directamente en la base local (en la nube lo genera el propietario desde
+# Círculo). El creador es una cuenta técnica insertada a mano, como en las pruebas de integración.
+ALTA="E2E$(date +%s | tail -c 6)"
+docker exec supabase_db_cora-mvp psql -U postgres -v ON_ERROR_STOP=1 -At -c "
+  with u as (insert into auth.users (id, email, aud, role, raw_app_meta_data)
+             values (gen_random_uuid(), 'device-e2e-alta@devices.cora.invalid', 'authenticated', 'authenticated', '{\"cora_kind\":\"device\"}')
+             returning id)
+  insert into public.signup_codes (code_hash, created_by, expires_at)
+  select private.pairing_code_hash('$ALTA'), u.id, now() + interval '1 day' from u;"
+echo "Código de alta de prueba: $ALTA"
+
+step "Familia: acceso con OTP (correo nuevo → pide el código)"
+flow 01-familia-otp -e EMAIL="$EMAIL" -e SIGNUP="$ALTA"
 CODE=$(otp)
 step "Familia: crear familia, persona protegida y código · Protegido: vincular"
 flow 02-crear-y-vincular -e OTP="$CODE"
@@ -145,8 +157,19 @@ adb shell run-as "$PROT" ls -la shared_prefs/ || true
 adb shell am force-stop "$PROT"
 adb shell run-as "$PROT" sed -i '/drawn_at/d' shared_prefs/cora_widget.xml || true
 adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml || true
+# DP-01: si hay clave propia, la «versión nueva» se firma con ella rotando desde la debug, como
+# los APK publicados. Que `adb install -r` funcione prueba que los teléfonos actualizan sin
+# desinstalar.
+if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+  CORA_FIRMA_OBLIGATORIA=1 node ../../../scripts/android-firmar.mjs \
+    ../dist-android/CORA-Protegido-debug.apk ../dist-android/CORA-Familia-debug.apk
+  echo "APK firmados con la clave propia (rotación desde la debug)"
+else
+  echo "AVISO: sin la clave propia (secretos ANDROID_KEYSTORE_*): no se prueba la rotación."
+fi
 adb install -r -g ../dist-android/CORA-Protegido-debug.apk
 adb install -r -g ../dist-android/CORA-Familia-debug.apk
+echo "Actualización encima sin desinstalar: OK"
 ok=""
 for _ in $(seq 1 15); do
   sleep 2
@@ -165,7 +188,7 @@ INVITE=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
   jq -r '[.. | objects | select(.attributes?["resource-id"] == "invite-code-value") | .attributes.text] | first // empty')
 [[ "$INVITE" =~ ^[0-9A-Z]{4}-[0-9A-Z]{4}$ ]] || { echo "No leo el código de invitación ($INVITE)"; exit 1; }
 EMAIL="familiar-b+$(date +%s)@ejemplo.test"
-flow 01-familia-otp -e EMAIL="$EMAIL"
+flow 01-familia-otp -e EMAIL="$EMAIL" -e SIGNUP="$INVITE"
 CODE=$(otp)
 flow 19-familiar-b-entra -e OTP="$CODE" -e INVITE="$INVITE"
 
@@ -175,6 +198,17 @@ CONSENTS=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
   "select count(*) filter (where withdrawn_at is not null) || '/' || count(*) filter (where withdrawn_at is null) from public.protected_consents")
 echo "Consentimientos retirados/vigentes: $CONSENTS"
 [[ "$CONSENTS" == "1/1" ]] || { echo "El servidor no refleja aceptar → retirar → aceptar ($CONSENTS)"; exit 1; }
+
+step "Perfil (0.5.0): el familiar pone su parentesco y teléfono · «Llamar» a la persona protegida"
+# El teléfono de la persona protegida lo pone el administrador (probado en pgTAP); aquí se fija en
+# la base para comprobar el botón «Llamar» en la app del familiar.
+docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "update public.protected_people set phone = '611223344' where display_name = 'Persona protegida'"
+flow 21-perfil
+PROFILE=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "select count(*) from public.workspace_members where display_name = 'Familiar B' and relation = 'Hija' and phone = '600112233'")
+echo "Perfil guardado en el servidor: $PROFILE"
+[[ "$PROFILE" == "1" ]] || { echo "El servidor no guardó el perfil ($PROFILE)"; exit 1; }
 
 step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
 # El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin

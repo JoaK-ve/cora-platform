@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiError, type Client } from '../../../backend/api';
+import { ApiError, type Client, type SignupKind } from '../../../backend/api';
+import { readJson, removeKey } from '../../../backend/storage';
+import { PENDING_SIGNUP_KEY } from './LoginScreen';
 import { errorMessage } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
@@ -17,12 +19,20 @@ export function CreateFamilyScreen({
   onDone: () => void;
   onLogout: () => void;
 }) {
-  const [family, setFamily] = useState('Mi familia');
-  const [name, setName] = useState('Familiar A');
+  // Código con el que se autorizó el correo al entrar (DP-02): invitación o alta.
+  const [pending] = useState(() =>
+    readJson<{ kind: SignupKind; code: string }>(PENDING_SIGNUP_KEY),
+  );
+  const [family, setFamily] = useState('');
+  // Nombre en blanco y obligatorio (0.5.0): antes venía «Familiar A» y se guardaba tal cual.
+  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<'create' | 'join'>('create');
-  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<'create' | 'join'>(
+    pending?.kind === 'invite' ? 'join' : 'create',
+  );
+  const [code, setCode] = useState(pending?.kind === 'invite' ? pending.code : '');
+  const [alta, setAlta] = useState(pending?.kind === 'alta' ? pending.code : '');
 
   if (mode === 'join')
     return (
@@ -44,9 +54,10 @@ export function CreateFamilyScreen({
             testID="invite-input"
           />
           <Field
-            label="Tu nombre visible"
+            label="Tu nombre (así te verá la familia)"
             value={name}
             onChangeText={setName}
+            placeholder="Por ejemplo, Ana"
             autoCapitalize="words"
             testID="join-name"
           />
@@ -63,7 +74,10 @@ export function CreateFamilyScreen({
                   p_display_name: name.trim(),
                 });
                 if (r?.error) setError(errorMessage(new ApiError(400, r.error)));
-                else onDone();
+                else {
+                  removeKey(PENDING_SIGNUP_KEY);
+                  onDone();
+                }
               } catch (e) {
                 setError(errorMessage(e));
               } finally {
@@ -85,22 +99,33 @@ export function CreateFamilyScreen({
       <View style={styles.card}>
         <AppText variant="title">Crea tu familia</AppText>
         <AppText variant="bodyRegular" color={colors.textMuted}>
-          Serás el administrador: podrás añadir a la persona protegida y vincular su teléfono. Usa
-          nombres ficticios.
+          Serás el administrador: podrás añadir a la persona protegida y vincular su teléfono. Para
+          una familia nueva hace falta un código de alta; si te han invitado, toca «Tengo un código
+          de invitación».
         </AppText>
         <Field
           label="Nombre de la familia"
           value={family}
           onChangeText={setFamily}
+          placeholder="Por ejemplo, Casa de mamá"
           autoCapitalize="sentences"
           testID="family-name"
         />
         <Field
-          label="Tu nombre visible"
+          label="Tu nombre (así te verá la familia)"
           value={name}
           onChangeText={setName}
+          placeholder="Por ejemplo, Ana"
           autoCapitalize="words"
           testID="admin-name"
+        />
+        <Field
+          label="Código de alta (te lo da CORA)"
+          value={alta}
+          onChangeText={(v) => setAlta(v.toUpperCase())}
+          placeholder="XXXX-XXXX"
+          autoCapitalize="characters"
+          testID="alta-code"
         />
         <Button
           label="Crear familia"
@@ -110,10 +135,18 @@ export function CreateFamilyScreen({
             setBusy(true);
             setError(null);
             try {
+              if (alta.trim()) {
+                const r = await client.rpc<{ kind?: string; error?: string }>('reserve_signup', {
+                  p_email: null,
+                  p_code: alta.trim(),
+                });
+                if (r?.kind !== 'alta') throw new ApiError(400, r?.error ?? 'invalid_code');
+              }
               await client.rpc('create_workspace', {
                 p_name: family.trim(),
                 p_admin_display_name: name.trim(),
               });
+              removeKey(PENDING_SIGNUP_KEY);
               onDone();
             } catch (e) {
               setError(errorMessage(e));
