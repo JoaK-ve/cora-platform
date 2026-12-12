@@ -1,0 +1,42 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · segunda persona protegida e «Invitar a un familiar»
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 30000
+- tapOn: Círculo
+- scrollUntilVisible:
+    element:
+      id: person-name
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: person-name
+- inputText: Persona protegida B
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: add-person
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: add-person
+- scrollUntilVisible:
+    element:
+      text: 'PERSONA PROTEGIDA'
+      index: 1
+    direction: UP
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: invite-member
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: invite-member
+- extendedWaitUntil:
+    visible:
+      id: invite-code-value
+    timeout: 20000
+- takeScreenshot: 22-familia-codigo-invitacion

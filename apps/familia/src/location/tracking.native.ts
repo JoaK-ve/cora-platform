@@ -1,0 +1,149 @@
+/**
+ * Ubicación real de la persona protegida (CORA Protegido, Android).
+ *
+ * - Segundo plano: expo-location + expo-task-manager con un servicio en primer plano (aviso fijo
+ *   «CORA está activo»), así Android no lo detiene con la pantalla apagada.
+ * - Cada posición se guarda en una cola local y se envía en lote con `report_locations`. Sin
+ *   conexión se conservan las más recientes y se envían al volver la red.
+ * - En un SOS se manda además una posición precisa al momento.
+ */
+import * as Battery from 'expo-battery';
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
+
+import { Client, type Pairing } from '../backend/api';
+import { readJson, writeJson } from '../backend/storage';
+import { enqueue, round, toRpcPoints, type Point } from './queue';
+
+export const LOCATION_TASK = 'cora-location';
+const PAIRING_KEY = 'cora.demo.pairing';
+const QUEUE_KEY = 'cora.location.queue';
+const LAST_SENT_KEY = 'cora.location.lastSent';
+
+export type TrackingStatus = {
+  permission: 'none' | 'foreground' | 'background';
+  running: boolean;
+  lastSentAt: string | null;
+};
+
+async function battery(): Promise<number | null> {
+  try {
+    const level = await Battery.getBatteryLevelAsync();
+    return level >= 0 ? Math.round(level * 100) : null;
+  } catch {
+    return null;
+  }
+}
+
+function toPoint(l: Location.LocationObject, bat: number | null): Point {
+  return [
+    round(l.coords.latitude, 6),
+    round(l.coords.longitude, 6),
+    l.coords.accuracy == null ? null : Math.round(l.coords.accuracy),
+    bat,
+    l.timestamp,
+  ];
+}
+
+let flushing = false;
+
+/** Envía la cola. Devuelve true si quedó vacía. */
+export async function flushLocations(): Promise<boolean> {
+  const pairing = readJson<Pairing>(PAIRING_KEY);
+  const queue = readJson<Point[]>(QUEUE_KEY) ?? [];
+  if (!pairing || queue.length === 0) return queue.length === 0;
+  if (flushing) return false;
+  flushing = true;
+  try {
+    await new Client('protegido').rpc('report_locations', {
+      p_device_id: pairing.device_id,
+      p_points: toRpcPoints(queue),
+    });
+    // Solo se quitan las enviadas: pudieron llegar otras mientras tanto.
+    const sent = new Set(queue.map((p) => p[4]));
+    writeJson(
+      QUEUE_KEY,
+      (readJson<Point[]>(QUEUE_KEY) ?? []).filter((p) => !sent.has(p[4])),
+    );
+    writeJson(LAST_SENT_KEY, new Date().toISOString());
+    return true;
+  } catch {
+    return false;
+  } finally {
+    flushing = false;
+  }
+}
+
+async function store(locations: Location.LocationObject[]): Promise<void> {
+  if (locations.length === 0) return;
+  const bat = await battery();
+  const points = locations.map((l) => toPoint(l, bat));
+  writeJson(QUEUE_KEY, enqueue(readJson<Point[]>(QUEUE_KEY) ?? [], points));
+  await flushLocations();
+}
+
+// La tarea se define al cargar el módulo (index.ts lo importa), también cuando Android despierta
+// la app solo para entregar posiciones.
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
+  LOCATION_TASK,
+  async ({ data, error }) => {
+    if (error || !data) return;
+    await store(data.locations ?? []);
+  },
+);
+
+export async function getTrackingStatus(): Promise<TrackingStatus> {
+  const fg = await Location.getForegroundPermissionsAsync();
+  const bg = await Location.getBackgroundPermissionsAsync();
+  const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false);
+  return {
+    permission: bg.granted ? 'background' : fg.granted ? 'foreground' : 'none',
+    running,
+    lastSentAt: readJson<string>(LAST_SENT_KEY),
+  };
+}
+
+/**
+ * Pide permisos (primero «mientras se usa», después «todo el tiempo») y arranca el seguimiento.
+ * Con solo el permiso de primer plano también funciona, pero se para al cerrar la app.
+ */
+export async function startTracking(): Promise<TrackingStatus> {
+  const fg = await Location.requestForegroundPermissionsAsync();
+  if (!fg.granted) return getTrackingStatus();
+  await Location.requestBackgroundPermissionsAsync().catch(() => undefined);
+  if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 3 * 60_000,
+      distanceInterval: 50,
+      pausesUpdatesAutomatically: false,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: 'CORA está activo',
+        notificationBody: 'Tu familia puede ver dónde estás si necesitas ayuda.',
+        notificationColor: '#2A9D8F',
+        killServiceOnDestroy: false,
+      },
+    });
+  }
+  return getTrackingStatus();
+}
+
+export async function stopTracking(): Promise<void> {
+  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  }
+  writeJson(QUEUE_KEY, []);
+}
+
+/** Posición precisa al momento (al pulsar SOS o al abrir la app). */
+export async function reportNow(): Promise<void> {
+  const fg = await Location.getForegroundPermissionsAsync();
+  if (!fg.granted) return;
+  try {
+    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    await store([l]);
+  } catch {
+    // Sin señal: queda la última posición enviada.
+  }
+}

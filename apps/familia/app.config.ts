@@ -28,11 +28,44 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (key && !variant) throw new Error(`CORA_APP desconocido: ${key}`);
   const base = { ...config, name: config.name ?? 'CORA', slug: config.slug ?? 'cora-familia' };
   if (!variant) return base;
+  // Protegido: ubicación real también en segundo plano (servicio en primer plano con aviso fijo).
+  // Familia: sin ubicación; recibe avisos push (FCM) si hay google-services.json.
+  const location: ExpoConfig['plugins'] = [
+    [
+      'expo-location',
+      {
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+  ];
+  const googleServicesFile = process.env.CORA_GOOGLE_SERVICES_FILE;
+  const push: ExpoConfig['plugins'] = [
+    ['expo-notifications', { color: '#F5F2EA', defaultChannel: 'sos' }],
+  ];
+  const blocked = [
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_BACKGROUND_LOCATION',
+  ];
   return {
     ...base,
     name: variant.name,
     slug: variant.slug,
-    android: { ...base.android, package: variant.package },
-    plugins: [...(base.plugins ?? []), './plugins/withCoraAndroid.cjs'],
+    ...(key === 'protegido' ? { scheme: 'cora-protegido' } : {}),
+    android: {
+      ...base.android,
+      package: variant.package,
+      ...(key === 'familia'
+        ? { blockedPermissions: blocked }
+        : { blockedPermissions: ['android.permission.USE_FULL_SCREEN_INTENT'] }),
+      ...(googleServicesFile ? { googleServicesFile } : {}),
+    },
+    plugins: [
+      ...(base.plugins ?? []),
+      ...(key === 'protegido' ? [...location, './plugins/withSosWidget.cjs'] : []),
+      ...push,
+      './plugins/withCoraAndroid.cjs',
+    ],
   };
 };

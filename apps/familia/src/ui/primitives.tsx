@@ -70,13 +70,34 @@ export function Avatar({
   size = 44,
   ring,
   dimmed,
+  uri,
+  testID,
 }: {
   initials: string;
   tint: string;
   size?: number;
   ring?: string;
   dimmed?: boolean;
+  /** Foto de perfil (data URI); sin ella, círculo con las iniciales. */
+  uri?: string;
+  testID?: string;
 }) {
+  if (uri)
+    return (
+      <Image
+        source={{ uri }}
+        testID={testID}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: ring ? 3 : 0,
+          borderColor: ring ?? 'transparent',
+          opacity: dimmed ? 0.5 : 1,
+        }}
+        accessibilityElementsHidden
+      />
+    );
   return (
     <View
       style={{
@@ -89,6 +110,7 @@ export function Avatar({
         borderWidth: ring ? 3 : 0,
         borderColor: ring ?? 'transparent',
       }}
+      testID={testID}
       accessibilityElementsHidden
     >
       <Text style={{ fontFamily: font.extrabold, fontSize: size * 0.36, color: '#FFFFFF' }}>

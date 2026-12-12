@@ -121,6 +121,24 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | C-013 | «Notificación persistente» presentada como garantizada | Documentado que Android y el usuario pueden afectar a su visibilidad y que la interfaz debe mostrar el estado real del servicio | Corregida |
 | C-014 | Nombres personales reales de participantes en `FAMILY_PERMISSIONS.md` | Sustituidos por identificadores funcionales, sin tabla de correspondencia | Corregida en los documentos actuales; el historial Git conserva el texto anterior |
 
+## Decisiones del propietario: MVP en la nube (D-001 … D-007)
+
+Tomadas por el propietario el 2026-12-09. Sustituyen las decisiones anteriores que contradicen.
+
+| ID | Decisión | Sustituye | Notas |
+|---|---|---|---|
+| D-001 | Sin CTO externo. El propietario decide producto, costes y autorizaciones; Claude dirige y ejecuta lo técnico. Menos informes, más producto | Ciclo de aprobaciones CTO | Nada de pagos, fusiones en `main` ni borrados sin permiso del propietario |
+| D-002 | Supabase Cloud (proyecto `oatankunuqsuvgibqvup`) es el backend de producción. El entorno local queda solo para desarrollo | A-10 (USB / `adb reverse`) | Despliegue con el workflow `Nube`; ver `docs/release/NUBE.md` |
+| D-003 | Ubicación GPS real de la persona protegida, guardada en la nube | A-04 | `location_samples`: RLS por familia, escritura solo con `report_locations`, historial de 7 días. Por ahora la ven todos los administradores y cuidadores activos: falta un permiso por miembro (principio 8 del README) |
+| D-004 | Seguimiento en segundo plano con servicio en primer plano y aviso fijo | A-05 | Android y el ahorro de batería del fabricante pueden pararlo: la app muestra el estado real |
+| D-005 | Avisos push reales con Firebase Cloud Messaging | Proveedor simulado (I3/I6) | `provider_accepted` = FCM lo aceptó, no que se haya entregado ni visto. En local sigue el simulado (`push_mode = 1`) |
+| D-006 | APK descargables desde un enlace público (Storage `descargas`), firmados con la clave debug de la plantilla | Instalación por USB | Solo para los teléfonos de la familia; publicar en tienda requiere una firma propia |
+| D-007 | Correo del código OTP a través de SMTP propio (Gmail con contraseña de aplicación) | Correo de serie de Supabase | Los proyectos gratuitos nuevos no permiten cambiar la plantilla sin SMTP |
+| D-008 | Vista satélite con Esri World Imagery (sin clave) para el MVP familiar no comercial | Google Maps, Mapbox | Antes de un lanzamiento comercial hace falta licencia o cuenta de desarrollador de Esri (u otro proveedor) |
+| D-009 | Aviso push inmediato por trigger y confirmación de recepción desde CORA Familia | Solo pg_cron cada 10 s; considerar «aceptado por FCM» como entregado | El retraso real estaba entre FCM y el teléfono; la confirmación permite medirlo sin confundir enviado con recibido |
+| D-010 | Widget SOS: un toque abre una cuenta atrás de 5 s con «Cancelar» (elegido por el propietario) | Doble toque sin abrir la app; envío directo con un toque | Fácil para una persona mayor, evita disparos por error y confirma en pantalla que el SOS salió |
+| D-011 | SOS a pantalla completa en CORA Familia con un módulo nativo propio (Kotlin) y una pantalla roja que solo muestra el texto del aviso | Abrir la app completa sobre la pantalla de bloqueo; librerías de terceros | No expone el mapa ni datos sin desbloquear; si falla, queda el aviso push normal |
+
 ## Versiones (V-001)
 
 | ID | Propuesta | Estado | Motivo |
@@ -150,3 +168,4 @@ Detectadas en el informe técnico de la prueba Android. Las correcciones son sol
 | 2026-12-05 | DECISIONS.md, ANDROID_TECHNICAL_TEST_PLAN.md, AGENTS.md y documentos relacionados | Segunda corrección: A-01, A-02, A-03, A-06, A-07, A-08 (diseño), A-09, A-11, A-12, A-16 y A-18 aprobadas por el CTO; excepción A-04 en AGENTS.md; metadatos GPS permitidos y prohibidos; A-17 limitada a `PENDIENTE`; cancelación como propuesta pendiente; numeración PT-01…PT-16 | Revisión del CTO de la primera corrección |
 
 Las decisiones D-001 … D-015 no han cambiado.
+| 2026-12-09 | DECISIONS.md, AGENTS.md, README.md, docs/release/NUBE.md | Decisiones D-001…D-007 y guía de la nube | Giro del propietario al MVP en la nube |

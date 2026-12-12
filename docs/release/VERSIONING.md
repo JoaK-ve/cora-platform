@@ -34,3 +34,7 @@ Si alguna vez hiciera falta distribuir dos compilaciones distintas con la misma 
 2. Al cerrar la versión: mover esas notas a `## [X.Y.Z] - AAAA-MM-DD` y actualizar los campos de la tabla.
 3. Tras la aprobación del CTO y la integración: etiqueta Git `vX.Y.Z` sobre el commit integrado. Solo el propietario o quien él autorice crea etiquetas y releases.
 4. Los informes de compilación e instalación citan la versión, el `versionCode` y el commit.
+
+## Versión visible en las apps
+
+CORA Protegido (pie de la pantalla) y CORA Familia (pestaña Círculo) muestran «Versión X.Y.Z · commit · fecha UTC». `scripts/android-apk.mjs` pasa el commit y la fecha en `EXPO_PUBLIC_CORA_BUILD`; así se distinguen dos compilaciones de la misma versión.

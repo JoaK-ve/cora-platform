@@ -1,0 +1,94 @@
+name: Respaldo nocturno cifrado
+
+# DP-09 (aprobada por JoaK el 11/12/2026). El plan gratuito de Supabase no guarda copias que se
+# puedan descargar. Cada noche este job vuelca la base de datos de la nube (roles, esquema y
+# datos), la CIFRA (AES-256 con la frase del secreto BACKUP_PASSPHRASE) y la guarda 30 días como
+# artefacto de Actions.
+#
+# Cifrar es obligatorio: el repositorio es público y cualquiera con cuenta de GitHub puede bajar
+# los artefactos; la copia contiene ubicaciones y correos. Solo quien conoce la frase (JoaK la
+# elige, la guarda en su gestor de contraseñas y la pone como secreto) la puede abrir.
+# Restaurar: docs/release/RESPALDO.md.
+#
+# GitHub solo ejecuta los «schedule» desde la rama principal (main). Al cambiar este archivo en
+# cualquier rama se ejecuta una vez, para comprobarlo.
+
+on:
+  schedule:
+    - cron: '40 2 * * *' # 03:40 en Madrid (invierno)
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/respaldo.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  REF: ${{ secrets.SUPABASE_PROJECT_REF || 'oatankunuqsuvgibqvup' }}
+
+jobs:
+  respaldo:
+    name: Volcar, cifrar y guardar 30 días
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Frase de cifrado
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::Falta el secreto BACKUP_PASSPHRASE (mínimo 16 caracteres). Sin él no se hace respaldo."
+            exit 1
+          fi
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Volcado de la base de datos (roles, esquema y datos)
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$DB_PASSWORD" ] || { echo "::error::Faltan secretos"; exit 1; }
+          # Conexión por el pooler de Supabase en modo sesión (los runners de GitHub no tienen IPv6).
+          pooler=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$REF/config/database/pooler")
+          host=$(echo "$pooler" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
+          user=$(echo "$pooler" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
+          [ -n "$host" ] && [ "$host" != null ] || { echo "::error::No encuentro el pooler"; exit 1; }
+          pw=$(jq -rn --arg p "$DB_PASSWORD" '$p|@uri')
+          echo "::add-mask::$pw"
+          url="postgresql://$user:$pw@$host:5432/postgres"
+          mkdir -p "$RUNNER_TEMP/dump"
+          cd "$RUNNER_TEMP/dump"
+          supabase db dump --db-url "$url" --role-only -f roles.sql
+          supabase db dump --db-url "$url" -f schema.sql
+          supabase db dump --db-url "$url" --data-only --use-copy -f data.sql
+          ls -la
+          for f in roles.sql schema.sql data.sql; do [ -s "$f" ] || { echo "::error::$f vacío"; exit 1; }; done
+          grep -q "location_samples" schema.sql || { echo "::error::El esquema no tiene las tablas de CORA"; exit 1; }
+      - name: Cifrar (sin dejar nada en claro)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="cora-respaldo-$(date -u +%Y%m%d-%H%M)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -C "$RUNNER_TEMP/dump" -czf - roles.sql schema.sql data.sql \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE \
+              -out "$RUNNER_TEMP/out/$name.tar.gz.enc"
+          shred -u "$RUNNER_TEMP"/dump/*.sql
+          ls -la "$RUNNER_TEMP/out"
+          # Comprobación: lo guardado no es legible sin la clave.
+          ! head -c 2000 "$RUNNER_TEMP/out/$name.tar.gz.enc" | grep -aq "location_samples"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}/out/*.enc
+          if-no-files-found: error
+          retention-days: 30

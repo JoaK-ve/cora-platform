@@ -8,13 +8,23 @@ import { AppText } from './primitives';
 export const SOS_HOLD_MS = 3000;
 const TICK_MS = 50;
 
-/** Botón SOS con pulsación mantenida de 3 s y progreso visible. Común a la vista previa y la demo. */
+/**
+ * Botón SOS. Por defecto, pulsación mantenida de 3 s con progreso visible (vista previa). Con
+ * `tap` (0.5.0, CORA Protegido): un toque, y la app abre la cuenta atrás de 5 s cancelable, igual
+ * que el widget.
+ */
 export function SosButton({
   onComplete,
   accessibilityLabel,
+  compact = false,
+  tap = false,
 }: {
   onComplete: () => void;
   accessibilityLabel: string;
+  /** Más pequeño (con una alerta abierta) para no tapar la tarjeta de estado. */
+  compact?: boolean;
+  /** Un toque basta (la cuenta atrás evita los toques sin querer). */
+  tap?: boolean;
 }) {
   const [progress, setProgress] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
@@ -52,25 +62,30 @@ export function SosButton({
   const holding = progress > 0;
 
   return (
-    <View style={styles.area}>
+    <View style={[styles.area, compact && styles.areaCompact]}>
       <Pressable
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
+        onPressIn={tap ? undefined : onPressIn}
+        onPressOut={tap ? undefined : onPressOut}
+        onPress={tap ? onComplete : undefined}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityActions={[{ name: 'activate', label: 'Activar SOS' }]}
         onAccessibilityAction={onComplete}
-        style={[styles.outer, holding && styles.outerPressed]}
+        style={[styles.outer, compact && styles.outerCompact, holding && styles.outerPressed]}
         testID="sos-button"
       >
-        <View style={styles.button}>
+        <View style={[styles.button, compact && styles.buttonCompact]}>
           <View
             style={[styles.fill, { height: `${Math.round(progress * 100)}%` }]}
             pointerEvents="none"
           />
-          <Text style={styles.text}>SOS</Text>
-          <Text style={styles.hint}>
-            {holding ? `Sigue pulsando… ${secondsLeft} s` : 'Mantén pulsado 3 s'}
+          <Text style={[styles.text, compact && styles.textCompact]}>SOS</Text>
+          <Text style={[styles.hint, compact && styles.hintCompact]}>
+            {tap
+              ? 'Toca para avisar'
+              : holding
+                ? `Sigue pulsando… ${secondsLeft} s`
+                : 'Mantén pulsado 3 s'}
           </Text>
         </View>
       </Pressable>
@@ -86,9 +101,16 @@ export function SosButton({
 }
 
 const SOS_SIZE = 208;
+const SOS_COMPACT = 140;
 
 const styles = StyleSheet.create({
-  area: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },
+  area: {
+    flex: 1,
+    minHeight: SOS_SIZE + 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+  },
   outer: {
     width: SOS_SIZE + 36,
     height: SOS_SIZE + 36,
@@ -97,6 +119,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  areaCompact: { flex: 0, paddingVertical: space.lg },
+  outerCompact: {
+    width: SOS_COMPACT + 24,
+    height: SOS_COMPACT + 24,
+    borderRadius: (SOS_COMPACT + 24) / 2,
+  },
+  buttonCompact: { width: SOS_COMPACT, height: SOS_COMPACT, borderRadius: SOS_COMPACT / 2 },
+  textCompact: { fontSize: 40, lineHeight: 46, letterSpacing: 2 },
+  hintCompact: { fontSize: 13 },
   outerPressed: { transform: [{ scale: 0.98 }] },
   button: {
     width: SOS_SIZE,

@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'digital.joak.cora'
+version = '0.1.0'
+
+android {
+  namespace "digital.joak.cora.alarm"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+// Servicio de avisos propio (CoraMessagingService) que amplía el de expo-notifications. Expo lo
+// enlaza como proyecto o, si trae el módulo ya compilado (local-maven-repo), como artefacto Maven:
+// se admiten los dos. Solo hace falta para compilar; la app ya incluye ambas librerías.
+def expoNotificationsVersion = providers.exec {
+  workingDir projectDir
+  commandLine 'node', '--print', "require(require.resolve('expo-notifications/package.json')).version"
+}.standardOutput.asText.get().trim()
+
+dependencies {
+  def notifications = rootProject.findProject(':expo-notifications')
+  if (notifications != null) {
+    compileOnly notifications
+  } else {
+    compileOnly "host.exp.exponent:expo.modules.notifications:${expoNotificationsVersion}"
+  }
+  compileOnly 'com.google.firebase:firebase-messaging:25.0.1'
+}

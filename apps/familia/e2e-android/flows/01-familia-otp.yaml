@@ -13,6 +13,18 @@ name: Familia · pedir código OTP
 - hideKeyboard
 - tapOn:
     id: send-code
+# DP-02 (0.5.0): un correo nuevo no recibe el código hasta dar una invitación o un código de alta.
+- extendedWaitUntil:
+    visible:
+      id: signup-code
+    timeout: 20000
+- takeScreenshot: 01a-familia-pide-codigo
+- tapOn:
+    id: signup-code
+- inputText: ${SIGNUP}
+- hideKeyboard
+- tapOn:
+    id: send-code
 - extendedWaitUntil:
     visible:
       id: otp

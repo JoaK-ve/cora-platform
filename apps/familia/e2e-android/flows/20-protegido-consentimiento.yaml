@@ -1,0 +1,35 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · retirar el consentimiento y volver a darlo
+---
+- launchApp
+- scrollUntilVisible:
+    element:
+      id: consent-withdraw
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: consent-withdraw
+- tapOn:
+    id: consent-withdraw-confirm
+- scrollUntilVisible:
+    element:
+      text: 'No compartes tu ubicación'
+    direction: UP
+    timeout: 20000
+- takeScreenshot: 23-protegido-sin-ubicacion
+- tapOn: 'No compartes tu ubicación'
+- extendedWaitUntil:
+    visible:
+      id: consent-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: consent-accept
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: consent-accept
+- extendedWaitUntil:
+    visible: Conectado
+    timeout: 20000
+- assertNotVisible: 'No compartes tu ubicación'

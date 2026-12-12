@@ -2,17 +2,26 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { sendOtp, verifyOtp, type Client } from '../../../backend/api';
+import { ApiError, reserveSignup, sendOtp, verifyOtp, type Client } from '../../../backend/api';
+import { writeJson } from '../../../backend/storage';
 import { errorMessage } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
-import { AppText, DemoBadge, Wordmark } from '../../../ui/primitives';
+import { AppText, Wordmark } from '../../../ui/primitives';
 
-/** Acceso de familiares con código de 6 cifras por correo (en local se lee en Mailpit). */
+/** Código con el que se autorizó un correo nuevo: lo usa la pantalla siguiente (DP-02). */
+export const PENDING_SIGNUP_KEY = 'cora.signup.pending';
+
+/**
+ * Acceso de familiares con código de 6 cifras por correo. Desde 0.5.0 (DP-02) un correo nuevo solo
+ * recibe el código si antes se da una invitación de la familia o un código de alta.
+ */
 export function LoginScreen({ client, onDone }: { client: Client; onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [signupCode, setSignupCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,14 +41,15 @@ export function LoginScreen({ client, onDone }: { client: Client; onDone: () => 
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
         <Wordmark size={20} />
-        <DemoBadge label="DEMO LOCAL" />
       </View>
       <View style={styles.card}>
         <AppText variant="title">CORA Familia</AppText>
         <AppText variant="bodyRegular" color={colors.textMuted}>
           {sent
-            ? `Te hemos enviado un código de 6 cifras a ${email}. En la demo local, ábrelo en Mailpit (http://127.0.0.1:54324).`
-            : 'Entra con tu correo. No hay contraseñas: recibirás un código de un solo uso.'}
+            ? `Te hemos enviado un código de 6 cifras a ${email}. Mira también en spam.`
+            : needsCode
+              ? 'Este correo aún no tiene cuenta. Escribe el código que te dieron: la invitación de tu familia o el código de alta.'
+              : 'Entra con tu correo. No hay contraseñas: recibirás un código de un solo uso.'}
         </AppText>
         {!sent ? (
           <>
@@ -51,12 +61,38 @@ export function LoginScreen({ client, onDone }: { client: Client; onDone: () => 
               keyboardType="email-address"
               testID="email"
             />
+            {needsCode && (
+              <Field
+                label="Código de invitación o de alta"
+                value={signupCode}
+                onChangeText={(v) => setSignupCode(v.toUpperCase())}
+                placeholder="XXXX-XXXX"
+                autoCapitalize="characters"
+                testID="signup-code"
+              />
+            )}
             <Button
               label="Enviar código"
-              disabled={busy || !email.includes('@')}
+              disabled={
+                busy ||
+                !email.includes('@') ||
+                (needsCode && signupCode.replace(/[^0-9A-Z]/g, '').length !== 8)
+              }
               onPress={() =>
                 void run(async () => {
-                  await sendOtp(email.trim());
+                  if (needsCode) {
+                    const kind = await reserveSignup(email.trim(), signupCode.trim());
+                    writeJson(PENDING_SIGNUP_KEY, { kind, code: signupCode.trim() });
+                  }
+                  try {
+                    await sendOtp(email.trim());
+                  } catch (e) {
+                    if (e instanceof ApiError && e.code === 'signup_requires_code' && !needsCode) {
+                      setNeedsCode(true);
+                      return;
+                    }
+                    throw e;
+                  }
                   setSent(true);
                 })
               }
@@ -85,7 +121,14 @@ export function LoginScreen({ client, onDone }: { client: Client; onDone: () => 
               }
               testID="verify"
             />
-            <Button label="Usar otro correo" kind="secondary" onPress={() => setSent(false)} />
+            <Button
+              label="Usar otro correo"
+              kind="secondary"
+              onPress={() => {
+                setSent(false);
+                setNeedsCode(false);
+              }}
+            />
           </>
         )}
         <ErrorText>{error}</ErrorText>

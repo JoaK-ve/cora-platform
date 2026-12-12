@@ -43,9 +43,41 @@ export type Member = {
   role: 'admin' | 'caregiver' | 'protected';
   status: 'active' | 'revoked';
   display_name: string;
+  /** Parentesco (0.5.0), p. ej. «Hija». */
+  relation?: string | null;
+  /** Teléfono para llamar (0.5.0). */
+  phone?: string | null;
 };
 
-export type ProtectedPerson = { id: string; workspace_id: string; display_name: string };
+export type Permission = {
+  member_id: string;
+  capability: 'receive_sos' | 'manage_members' | 'view_location';
+};
+
+/** Consentimiento de la persona protegida (DP-05), por teléfono vinculado. */
+export type Consent = {
+  device_id: string;
+  protected_person_id: string;
+  text_version: string;
+  accepted_at: string;
+  withdrawn_at: string | null;
+};
+
+export type ProtectedPerson = {
+  id: string;
+  workspace_id: string;
+  display_name: string;
+  /** Teléfono para llamarla desde las alertas (0.5.0). */
+  phone?: string | null;
+};
+
+/** Foto de un familiar o de una persona protegida (0.5.0), sin la imagen. */
+export type AvatarMeta = {
+  id: string;
+  member_id: string | null;
+  protected_person_id: string | null;
+  updated_at: string;
+};
 
 export type Device = {
   id: string;
@@ -64,6 +96,8 @@ export type InboxItem = {
   reason: 'sos_created' | 'escalation_first' | 'escalation_admin';
   status: 'pending' | 'processed';
   created_at: string;
+  /** El teléfono confirmó que recibió el aviso (null = sin confirmar, no implica que no llegara). */
+  delivered_at: string | null;
   notification_attempts: { result: string; attempted_at: string }[];
 };
 

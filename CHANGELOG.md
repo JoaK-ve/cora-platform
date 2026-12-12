@@ -6,6 +6,128 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-12
+
+Aprobado por JoaK el 12/12/2026 («go con foto»).
+
+### Añadido
+- **Registro solo con invitación o código de alta (DP-02).** Supabase pregunta a la base de datos
+  antes de crear cada cuenta (`hook_before_user_created`) y la rechaza si el correo no se autorizó
+  antes con una invitación vigente o un código de alta (`reserve_signup`). Las cuentas que ya
+  existen y los teléfonos de Protegido no cambian. Crear una familia exige un código de alta o ser
+  el propietario de la plataforma, que los genera desde Círculo (`create_signup_code`).
+- **Perfil.** «Mi perfil» con nombre, parentesco, teléfono y foto; el administrador cambia el
+  nombre, el teléfono y la foto de la persona protegida. Botón «Llamar» en las alertas y en
+  Círculo. Fotos (JPEG 256 px) en la base de datos, visibles solo para la familia. Todo cambio
+  queda en la auditoría.
+- **Firma propia de los APK (DP-01)** con rotación de clave (APK Signature Scheme v3) desde la clave
+  debug: los teléfonos actualizan sin desinstalar y la clave debug ya no puede publicar encima.
+
+### Cambiado
+- **Botón SOS de Protegido: un toque** abre la cuenta atrás de 5 s con «Cancelar», igual que el
+  widget (antes había que mantenerlo pulsado 3 s y confirmar). Pedido por JoaK.
+- Los nombres al crear la familia, unirse o añadir una persona protegida vienen en blanco y son
+  obligatorios (antes «Familiar A» / «Persona protegida» se guardaban tal cual).
+
+## [0.4.0] - 2026-12-12
+
+Decisiones DP-05 y DP-06, aprobadas por JoaK el 11/12/2026. Compatible con las apps 0.3.x
+mientras se actualizan: nadie pierde la vista de la ubicación ni deja de enviarla al actualizar el
+servidor.
+
+### Añadido
+
+- Consentimiento de la persona protegida (DP-05): al abrir CORA Protegido 0.4.0 aparece «Antes de
+  empezar» con qué se comparte, quién lo ve, cuánto se guarda y que CORA no llama al 112.
+  «Acepto» o «Solo el SOS, sin compartir mi ubicación». Se guarda en el servidor con fecha y
+  versión del texto (v1). «Dejar de compartir mi ubicación» lo retira: el teléfono deja de enviar
+  posiciones y el servidor no guarda ninguna más; el SOS sigue funcionando. Familia → Círculo
+  muestra el estado de cada persona protegida.
+- Permiso de ubicación por familiar (DP-06): el administrador la ve siempre; cada familiar solo
+  con permiso. Círculo → Miembros: «Dar ubicación» / «Quitar ubicación» (queda en la auditoría).
+  Los familiares que ya estaban lo conservan y los invitados nuevos lo reciben al unirse. Sin
+  permiso, el mapa lo explica.
+- Retención (DP-07), vigilancia cada 15 min (DP-04) y respaldo nocturno cifrado (DP-09): ver
+  docs/release/RESPALDO.md.
+
+## [0.3.1] - 2026-12-11
+
+Solo CORA Familia. En la prueba de 0.2.1, «Probar alarma» abría la pantalla roja en Honor y Xiaomi,
+pero el SOS real llegaba como aviso normal: la alarma dependía del JavaScript de la app al recibir
+el aviso y ese camino nunca se había probado con un aviso real de Google.
+
+### Cambiado
+
+- La alarma del SOS la abre el código nativo (CoraMessagingService) en cuanto Google entrega el
+  aviso, sin esperar a la app. «Último intento» dice quién la abrió y con qué prioridad llegó el
+  aviso (si Android la rebajó, sale «NORMAL»).
+- Inicio automático: también OPPO, realme, OnePlus, vivo e iQOO.
+
+### Pruebas
+
+- E2E con un aviso REAL de Google (FCM) a la Familia del emulador, con la app cerrada y la pantalla
+  apagada: debe abrirse la pantalla roja y debe abrirla el servicio nativo. Los mensajes salen del
+  mismo código que usa el servidor (functions/_shared/fcm-mensajes.ts).
+
+## [0.3.0] - 2026-12-11
+
+### Añadido
+
+- Círculo familiar: el administrador genera un código «Invitar a un familiar» (un solo uso, 24 h);
+  la otra persona entra con su propio correo, toca «Tengo un código de invitación» y queda como
+  familiar que recibe los SOS. Límite de intentos fallidos y de miembros por familia.
+- E2E: segunda persona protegida en la misma familia e invitación con otra cuenta.
+
+## [0.2.1] - 2026-12-11
+
+Arreglos tras la prueba de 0.2.0 en Honor. Lo marcado «por confirmar» solo se puede ver en un
+teléfono real (ver docs/testing/ANALISIS_WIDGET_ALARMA_2026-12-11.md).
+
+### Cambiado
+
+- Alarma de Familia: es un aviso nuevo (antes sustituía al push y Android no abría la pantalla
+  completa); con «Mostrar sobre otras apps» se abre directamente. Por confirmar en Honor y Xiaomi.
+- Familia: botón «Probar alarma (10 s)» y diagnóstico (permisos y último intento) en Círculo;
+  tarjeta para «Mostrar sobre otras apps»; inicio automático también en Xiaomi.
+- Widget: se redibuja al actualizar la app y recibe el estado directamente; «Ya lo he puesto»
+  esconde «+ SOS en inicio»; diagnóstico del widget junto a la versión. Por confirmar en Honor y
+  Xiaomi.
+- E2E: alarma con la pantalla apagada y actualización encima de la versión instalada.
+
+## [0.2.0] - 2026-12-10
+
+Primer MVP en la nube: ubicación real, push real, widget SOS y aviso a pantalla completa.
+
+### Cambiado (ajustes visuales tras la prueba del widget)
+
+- CORA Protegido: la pantalla se desplaza y, con una alerta abierta, el botón SOS es más pequeño y va debajo de la tarjeta de estado; ya no tapa «Cancelar: estoy bien» ni el texto del 112.
+- CORA Protegido: «Familiar está en ello» (solo el nombre); la cuenta atrás reparte el texto en tres líneas.
+- Widget SOS: recibe siempre su línea de estado; en 2 columnas se dibuja en horizontal; «+ SOS en inicio» se oculta cuando ya está puesto.
+- CORA Familia, Alertas: arriba solo las activas («Todo tranquilo» si no hay), debajo el historial en una línea por alerta agrupado por día (se despliega al tocar), los avisos push en «Detalles» y «Ver más» de 10 en 10.
+
+### Añadido
+
+- Producción en Supabase Cloud con el workflow `Nube`: migraciones, Edge Functions, Auth (OTP por SMTP propio) y FCM.
+- Ubicación real de la persona protegida en segundo plano, con cola sin conexión y un historial de 7 días.
+- CORA Familia: pestaña Mapa con la posición actual o la última conocida, el recorrido de 24 h, la batería y el botón «Cómo llegar».
+- Avisos push reales (FCM) para el SOS nuevo, el reaviso a los 2 min y el aviso al administrador a los 5 min.
+- APK optimizados (release, arm64) descargables desde un enlace.
+- El aviso push sale en cuanto se crea el SOS, sin esperar al ciclo de 10 s.
+- Confirmación de entrega: la alerta muestra si el aviso llegó al móvil del familiar y cuánto tardó.
+- Mapa: botón Mapa/Satélite (imágenes de Esri World Imagery).
+- CORA Protegido: widget SOS en la pantalla de inicio con cuenta atrás de 5 s y «Cancelar».
+- CORA Familia: el SOS aparece a pantalla completa, como una llamada, aunque el móvil esté bloqueado.
+- El aviso push pide visibilidad pública y prioridad máxima en la pantalla de bloqueo.
+- Widget SOS nativo (Kotlin, sin librería): el anterior desaparecía al colocarlo en Honor y Xiaomi.
+- Widget SOS: mínimo de 1×1 casilla e imagen de muestra (MagicOS decía «no hay espacio»); botón en CORA Protegido para colocarlo desde la app.
+- CORA Familia en Honor/Huawei: acceso directo a «Inicio de aplicaciones».
+- Versión visible en las dos apps (Protegido: abajo; Familia: pestaña Círculo) con el commit y la fecha de compilación.
+- El workflow Nube compila solo las apps listadas en `.github/nube-apks.txt`.
+
+### Cambiado
+
+- CORA Protegido ya no muestra «SOS de prueba» ni «ubicación simulada». Avisa de que CORA no llama al 112.
+
 ## [0.1.0] - 2026-12-08
 
 Versión inicial: primer hito físico. Los APK debug de CORA Protegido y CORA Familia

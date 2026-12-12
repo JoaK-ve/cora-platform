@@ -58,7 +58,8 @@ select ok(
 select is(
   (select array_agg(e.enumlabel::text order by e.enumsortorder) from pg_enum e
    join pg_type t on t.oid = e.enumtypid where t.typname = 'notification_result'),
-  array['simulated_accepted', 'skipped_alert_closed', 'skipped_recipient_revoked'],
+  array['simulated_accepted', 'skipped_alert_closed', 'skipped_recipient_revoked',
+        'provider_accepted', 'provider_failed', 'no_push_token'],
   'Ningún resultado significa entregado, visto ni atendido');
 select ok((select count(*) = 1 from cron.job where jobname = 'cora-sos-workers'), 'Trabajadores programados con pg_cron');
 

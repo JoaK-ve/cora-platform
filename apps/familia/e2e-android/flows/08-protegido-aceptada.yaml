@@ -3,7 +3,7 @@ name: Protegido · ve que la han aceptado
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Familiar A está en ello
+    visible: 'Familiar.*está en ello'
     timeout: 30000
 - assertVisible:
     id: sos-steps-3

@@ -10,8 +10,9 @@ select is(
      'realtime', '_realtime', 'graphql', 'graphql_public', 'vault', 'pgsodium', 'pgsodium_masks',
      'net', 'supabase_functions', 'supabase_migrations', 'cron', 'pgbouncer', '_analytics', 'pg_toast')
      and c.column_name <> 'sim_location_code'
+     and not (c.table_schema = 'public' and c.table_name = 'location_samples')
      and c.column_name ~* '(^|_)(lat|latitude|lng|lon|long|longitude|coord|coords|coordinates|geo|geom|geog|geopoint|gps|position|location|altitude|accuracy|bearing|heading)(_|$)'),
-  0, 'Ninguna columna con nombre de coordenada o ubicación (salvo sim_location_code)');
+  0, 'Coordenadas solo en public.location_samples (decisión del propietario 2026-12-09)');
 
 select is(
   (select count(*)::int from information_schema.columns c
@@ -46,7 +47,7 @@ select ok(
   not has_table_privilege('authenticated', 'private.settings', 'select'),
   'Los ajustes privados no son legibles por los clientes');
 
-select is((select count(*)::int from private.settings), 6, 'Ajustes de escalado, límite, emparejamiento y familias presentes');
+select is((select count(*)::int from private.settings), 19, 'Ajustes de escalado, límite, emparejamiento, familias, ubicación, push, invitaciones, retención y registro presentes');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -68,8 +69,9 @@ select ok(
 
 select is(
   (select count(*)::int from information_schema.columns
-   where table_schema = 'public' and column_name in ('token', 'push_token', 'password', 'secret')),
-  0, 'Sin columnas de secretos o tokens en public');
+   where table_schema = 'public' and column_name in ('token', 'push_token', 'password', 'secret')
+     and not (table_name = 'push_tokens' and column_name = 'token')),
+  0, 'Sin columnas de secretos o tokens en public (salvo push_tokens.token, sin acceso de clientes)');
 
 select * from finish();
 rollback;

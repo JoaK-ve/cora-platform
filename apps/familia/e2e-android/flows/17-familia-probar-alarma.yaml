@@ -1,0 +1,16 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · «Probar alarma» (luego se apaga la pantalla)
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 30000
+- tapOn: Círculo
+- scrollUntilVisible:
+    element:
+      id: test-alarm
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 20-diagnostico-alarma
+- tapOn:
+    id: test-alarm

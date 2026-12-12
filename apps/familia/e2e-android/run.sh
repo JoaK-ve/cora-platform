@@ -2,7 +2,8 @@
 # CORA — Recorrido E2E de los dos APK en un emulador Android contra Supabase local (CI).
 #
 # vincular → cerrar y abrir (persistencia) → SOS → recibida → aceptar → resolver
-# → SOS sin conexión (cola persistente y reintento) → segunda pulsación sin duplicar la alerta.
+# → SOS sin conexión (cola persistente y reintento) → segunda pulsación sin duplicar la alerta
+# → widget SOS (cuenta atrás de 5 s: cancelar y enviar).
 #
 # Requisitos: emulador arrancado, Supabase local en marcha, maestro en el PATH y los APK en
 # apps/familia/dist-android/. Las dos apps están en el mismo emulador (paquetes distintos);
@@ -19,8 +20,11 @@ FAM=digital.joak.cora.familia.preview
 step() { echo; echo "=== $* ==="; }
 flow() { maestro test --format junit --output "$OUT/$1.xml" --test-output-dir "$OUT" "${@:2}" "flows/$1.yaml"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
+# Pantalla encendida, sin bloqueo y en el inicio: tras apagar la pantalla o colocar el widget puede
+# quedar el bloqueo o un diálogo del launcher encima y el flujo siguiente no ve la app.
+despertar() { adb shell input keyevent KEYCODE_WAKEUP || true; adb shell wm dismiss-keyguard || true; adb shell input keyevent KEYCODE_HOME || true; sleep 1; }
 
-# Mantiene pulsado el botón SOS 4,5 s. Lo localiza por su testID en la jerarquía que da Maestro
+# Toca el botón SOS (0.5.0: un toque y cuenta atrás de 5 s). Lo localiza por su testID en la jerarquía que da Maestro
 # (uiautomator dump falla mientras el botón tiene animación).
 press_sos() {
   local b=""
@@ -28,14 +32,18 @@ press_sos() {
     b=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
       jq -r '[.. | objects | select(.attributes?["resource-id"] == "sos-button") | .attributes.bounds] | first // empty' || true)
     [[ -n "$b" ]] && break
+    # Con una alerta abierta el botón queda debajo de la tarjeta de estado: se desplaza la pantalla.
+    read -r w h <<<"$(adb shell wm size | grep -o '[0-9]\+x[0-9]\+' | tail -1 | tr x ' ')"
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
     sleep 2
   done
   [[ -n "$b" ]] || { echo "No encuentro el botón SOS"; shot fallo-sos; exit 1; }
   # «[x1,y1][x2,y2]» → cuatro números (el here-string añade el salto de línea que espera read).
   read -r x1 y1 x2 y2 <<<"$(echo "$b" | grep -o '[0-9]\+' | tr '\n' ' ')"
   local x=$(((x1 + x2) / 2)) y=$(((y1 + y2) / 2))
-  echo "SOS en ($x, $y), pulsación de 4,5 s"
-  adb shell input swipe "$x" "$y" "$x" "$y" 4500
+  # 0.5.0: un toque abre la cuenta atrás de 5 s (como el widget).
+  echo "SOS en ($x, $y), un toque"
+  adb shell input tap "$x" "$y"
 }
 
 otp() {
@@ -53,12 +61,25 @@ otp() {
 }
 
 step "Instalar los dos APK y abrir el túnel USB simulado (adb reverse)"
-adb install -r ../dist-android/CORA-Protegido-debug.apk
-adb install -r ../dist-android/CORA-Familia-debug.apk
+adb install -r -g ../dist-android/CORA-Protegido-debug.apk
+adb install -r -g ../dist-android/CORA-Familia-debug.apk
+adb shell pm grant digital.joak.cora.protegido.preview android.permission.ACCESS_BACKGROUND_LOCATION || true
 adb reverse tcp:54321 tcp:54321
 
-step "Familia: acceso con OTP"
-flow 01-familia-otp -e EMAIL="$EMAIL"
+step "Registro solo con código (DP-02): código de alta para la primera familia"
+# Código de alta creado directamente en la base local (en la nube lo genera el propietario desde
+# Círculo). El creador es una cuenta técnica insertada a mano, como en las pruebas de integración.
+ALTA="E2E$(date +%s | tail -c 6)"
+docker exec supabase_db_cora-mvp psql -U postgres -v ON_ERROR_STOP=1 -At -c "
+  with u as (insert into auth.users (id, email, aud, role, raw_app_meta_data)
+             values (gen_random_uuid(), 'device-e2e-alta@devices.cora.invalid', 'authenticated', 'authenticated', '{\"cora_kind\":\"device\"}')
+             returning id)
+  insert into public.signup_codes (code_hash, created_by, expires_at)
+  select private.pairing_code_hash('$ALTA'), u.id, now() + interval '1 day' from u;"
+echo "Código de alta de prueba: $ALTA"
+
+step "Familia: acceso con OTP (correo nuevo → pide el código)"
+flow 01-familia-otp -e EMAIL="$EMAIL" -e SIGNUP="$ALTA"
 CODE=$(otp)
 step "Familia: crear familia, persona protegida y código · Protegido: vincular"
 flow 02-crear-y-vincular -e OTP="$CODE"
@@ -90,6 +111,145 @@ step "Segunda pulsación con la alerta abierta: no crea otra alerta"
 press_sos
 flow 04-confirmar-sos
 flow 13-familia-una-alerta
+
+step "Módulo nativo cora-alarm incluido en Familia (alarma a pantalla completa)"
+# El permiso de exención de batería solo lo declara el manifiesto del módulo cora-alarm.
+adb shell dumpsys package "$FAM" | grep -q "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" \
+  || { echo "El APK de Familia se compiló sin el módulo cora-alarm"; exit 1; }
+
+step "Widget SOS: está registrado y su toque abre la cuenta atrás de 5 s"
+adb shell dumpsys appwidget | grep -q "SosWidgetProvider" || { echo "El widget SOS no está registrado"; exit 1; }
+flow 14-widget-cancelar
+flow 15-widget-envia
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+flow 16-widget-colocar
+sleep 3
+adb shell dumpsys appwidget > "$OUT/appwidget.txt" || true
+# Tras «Widgets:» debe aparecer un widget enlazado a nuestro proveedor (no solo el proveedor).
+if sed -n '/^Widgets:/,/^Hosts:/p' "$OUT/appwidget.txt" | grep -q "SosWidgetProvider"; then
+  echo "Widget colocado en la pantalla de inicio del emulador: OK"
+else
+  # El launcher del emulador puede no admitir colocar widgets desde la app: la app muestra entonces
+  # las instrucciones (comprobado en el flujo). Se deja constancia sin dar el recorrido por fallido.
+  echo "AVISO: el launcher del emulador no colocó el widget (sin soporte de requestPinAppWidget)."
+  grep -n "Widgets:" -A12 "$OUT/appwidget.txt" | head -30 || true
+fi
+
+step "Alarma a pantalla completa: «Probar alarma» y pantalla apagada"
+# Sin «Mostrar sobre otras apps»: se prueba solo el camino estándar (fullScreenIntent).
+adb shell appops set "$FAM" SYSTEM_ALERT_WINDOW deny || true
+despertar
+flow 17-familia-probar-alarma
+adb shell input keyevent KEYCODE_SLEEP
+sleep 15
+adb shell dumpsys activity activities > "$OUT/activities.txt" || true
+adb shell run-as "$FAM" cat shared_prefs/cora_alarm.xml 2>/dev/null | tee "$OUT/alarm-log.xml" || true
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+adb shell screencap -p /sdcard/alarma.png && adb pull /sdcard/alarma.png "$OUT/21-alarma-pantalla-completa.png" >/dev/null || true
+grep -q "SosAlarmActivity" "$OUT/activities.txt" \
+  || { echo "La alarma no abrió la pantalla roja (SosAlarmActivity)"; exit 1; }
+echo "Pantalla roja abierta con la pantalla apagada: OK"
+adb shell input keyevent KEYCODE_BACK || true
+
+step "Actualización encima de la versión instalada (mismos datos, widget avisado)"
+# Se borra la marca de dibujo para comprobar que la pone el aviso de actualización.
+adb shell run-as "$PROT" ls -la shared_prefs/ || true
+adb shell am force-stop "$PROT"
+adb shell run-as "$PROT" sed -i '/drawn_at/d' shared_prefs/cora_widget.xml || true
+adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml || true
+# DP-01: si hay clave propia, la «versión nueva» se firma con ella rotando desde la debug, como
+# los APK publicados. Que `adb install -r` funcione prueba que los teléfonos actualizan sin
+# desinstalar.
+if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+  CORA_FIRMA_OBLIGATORIA=1 node ../../../scripts/android-firmar.mjs \
+    ../dist-android/CORA-Protegido-debug.apk ../dist-android/CORA-Familia-debug.apk
+  echo "APK firmados con la clave propia (rotación desde la debug)"
+else
+  echo "AVISO: sin la clave propia (secretos ANDROID_KEYSTORE_*): no se prueba la rotación."
+fi
+adb install -r -g ../dist-android/CORA-Protegido-debug.apk
+adb install -r -g ../dist-android/CORA-Familia-debug.apk
+echo "Actualización encima sin desinstalar: OK"
+ok=""
+for _ in $(seq 1 15); do
+  sleep 2
+  adb shell run-as "$PROT" cat shared_prefs/cora_widget.xml > "$OUT/widget-prefs.xml" 2>&1 || true
+  if grep -q "drawn_at" "$OUT/widget-prefs.xml"; then ok=1; break; fi
+done
+cat "$OUT/widget-prefs.xml"
+[[ -n "$ok" ]] || { echo "El widget no recibió el aviso de actualización (MY_PACKAGE_REPLACED)"; exit 1; }
+echo "El widget se redibuja al actualizar la app: OK"
+despertar
+flow 03-persistencia -e OFFLINE=0
+
+step "Círculo familiar: segunda persona protegida, invitar y unirse con otra cuenta"
+flow 18-familia-invitar
+INVITE=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
+  jq -r '[.. | objects | select(.attributes?["resource-id"] == "invite-code-value") | .attributes.text] | first // empty')
+[[ "$INVITE" =~ ^[0-9A-Z]{4}-[0-9A-Z]{4}$ ]] || { echo "No leo el código de invitación ($INVITE)"; exit 1; }
+EMAIL="familiar-b+$(date +%s)@ejemplo.test"
+flow 01-familia-otp -e EMAIL="$EMAIL" -e SIGNUP="$INVITE"
+CODE=$(otp)
+flow 19-familiar-b-entra -e OTP="$CODE" -e INVITE="$INVITE"
+
+step "Consentimiento de la persona protegida: retirarlo y volver a darlo (queda en el servidor)"
+flow 20-protegido-consentimiento
+CONSENTS=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "select count(*) filter (where withdrawn_at is not null) || '/' || count(*) filter (where withdrawn_at is null) from public.protected_consents")
+echo "Consentimientos retirados/vigentes: $CONSENTS"
+[[ "$CONSENTS" == "1/1" ]] || { echo "El servidor no refleja aceptar → retirar → aceptar ($CONSENTS)"; exit 1; }
+
+step "Perfil (0.5.0): el familiar pone su parentesco y teléfono · «Llamar» a la persona protegida"
+# El teléfono de la persona protegida lo pone el administrador (probado en pgTAP); aquí se fija en
+# la base para comprobar el botón «Llamar» en la app del familiar.
+docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "update public.protected_people set phone = '611223344' where display_name = 'Persona protegida'"
+flow 21-perfil
+PROFILE=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "select count(*) from public.workspace_members where display_name = 'Familiar B' and relation = 'Hija' and phone = '600112233'")
+echo "Perfil guardado en el servidor: $PROFILE"
+[[ "$PROFILE" == "1" ]] || { echo "El servidor no guardó el perfil ($PROFILE)"; exit 1; }
+
+step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
+# El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin
+# la app abierta y abre la pantalla roja. Aquí no hay simulación: el aviso sale de FCM.
+[[ -n "${FCM_SERVICE_ACCOUNT:-}" ]] || { echo "Falta el secreto FCM_SERVICE_ACCOUNT: prueba NO VERIFICABLE"; exit 1; }
+adb shell dumpsys package "$FAM" | grep -q "CoraMessagingService" \
+  || { echo "Familia no registra CoraMessagingService en el manifiesto"; exit 1; }
+TOKEN=""
+for _ in $(seq 1 30); do
+  TOKEN=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+    "select token from public.push_tokens order by updated_at desc limit 1" 2>/dev/null || true)
+  [[ -n "$TOKEN" ]] && break
+  sleep 2
+done
+[[ -n "$TOKEN" ]] || { echo "Familia no registró ningún token FCM"; exit 1; }
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell am kill "$FAM" || true
+echo "Proceso de Familia tras cerrarlo: $(adb shell pidof "$FAM" || echo 'ninguno')"
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell dumpsys activity activities | grep -q "SosAlarmActivity" \
+  && { echo "Ya había una pantalla roja abierta antes del aviso"; exit 1; }
+node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" | tee "$OUT/fcm-real.txt"
+ALERT=$(sed -n 's/^alert_id //p' "$OUT/fcm-real.txt")
+ok=""
+for _ in $(seq 1 30); do
+  sleep 2
+  adb shell dumpsys activity activities > "$OUT/activities-fcm.txt" || true
+  if grep -q "SosAlarmActivity" "$OUT/activities-fcm.txt"; then ok=1; break; fi
+done
+adb shell run-as "$FAM" cat shared_prefs/cora_alarm.xml 2>/dev/null | tee "$OUT/alarm-log-fcm.xml" || true
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+adb shell screencap -p /sdcard/alarma-fcm.png && adb pull /sdcard/alarma-fcm.png "$OUT/22-alarma-fcm-real.png" >/dev/null || true
+[[ -n "$ok" ]] || { echo "El aviso real de Google no abrió la pantalla roja"; exit 1; }
+grep -q "$ALERT" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no es la de este aviso"; exit 1; }
+grep -q "aviso nativo" "$OUT/alarm-log-fcm.xml" || { echo "La alarma no la abrió el servicio nativo"; exit 1; }
+echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada: OK"
+adb shell input keyevent KEYCODE_BACK || true
 
 step "Recorrido completo: OK"
 ls "$OUT"
