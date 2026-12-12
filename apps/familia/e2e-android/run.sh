@@ -24,7 +24,7 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 # quedar el bloqueo o un diálogo del launcher encima y el flujo siguiente no ve la app.
 despertar() { adb shell input keyevent KEYCODE_WAKEUP || true; adb shell wm dismiss-keyguard || true; adb shell input keyevent KEYCODE_HOME || true; sleep 1; }
 
-# Mantiene pulsado el botón SOS 4,5 s. Lo localiza por su testID en la jerarquía que da Maestro
+# Toca el botón SOS (0.5.0: un toque y cuenta atrás de 5 s). Lo localiza por su testID en la jerarquía que da Maestro
 # (uiautomator dump falla mientras el botón tiene animación).
 press_sos() {
   local b=""
@@ -41,8 +41,9 @@ press_sos() {
   # «[x1,y1][x2,y2]» → cuatro números (el here-string añade el salto de línea que espera read).
   read -r x1 y1 x2 y2 <<<"$(echo "$b" | grep -o '[0-9]\+' | tr '\n' ' ')"
   local x=$(((x1 + x2) / 2)) y=$(((y1 + y2) / 2))
-  echo "SOS en ($x, $y), pulsación de 4,5 s"
-  adb shell input swipe "$x" "$y" "$x" "$y" 4500
+  # 0.5.0: un toque abre la cuenta atrás de 5 s (como el widget).
+  echo "SOS en ($x, $y), un toque"
+  adb shell input tap "$x" "$y"
 }
 
 otp() {

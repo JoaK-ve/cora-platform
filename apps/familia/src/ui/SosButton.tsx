@@ -8,16 +8,23 @@ import { AppText } from './primitives';
 export const SOS_HOLD_MS = 3000;
 const TICK_MS = 50;
 
-/** Botón SOS con pulsación mantenida de 3 s y progreso visible. Común a la vista previa y la demo. */
+/**
+ * Botón SOS. Por defecto, pulsación mantenida de 3 s con progreso visible (vista previa). Con
+ * `tap` (0.5.0, CORA Protegido): un toque, y la app abre la cuenta atrás de 5 s cancelable, igual
+ * que el widget.
+ */
 export function SosButton({
   onComplete,
   accessibilityLabel,
   compact = false,
+  tap = false,
 }: {
   onComplete: () => void;
   accessibilityLabel: string;
   /** Más pequeño (con una alerta abierta) para no tapar la tarjeta de estado. */
   compact?: boolean;
+  /** Un toque basta (la cuenta atrás evita los toques sin querer). */
+  tap?: boolean;
 }) {
   const [progress, setProgress] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
@@ -57,8 +64,9 @@ export function SosButton({
   return (
     <View style={[styles.area, compact && styles.areaCompact]}>
       <Pressable
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
+        onPressIn={tap ? undefined : onPressIn}
+        onPressOut={tap ? undefined : onPressOut}
+        onPress={tap ? onComplete : undefined}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityActions={[{ name: 'activate', label: 'Activar SOS' }]}
@@ -73,7 +81,11 @@ export function SosButton({
           />
           <Text style={[styles.text, compact && styles.textCompact]}>SOS</Text>
           <Text style={[styles.hint, compact && styles.hintCompact]}>
-            {holding ? `Sigue pulsando… ${secondsLeft} s` : 'Mantén pulsado 3 s'}
+            {tap
+              ? 'Toca para avisar'
+              : holding
+                ? `Sigue pulsando… ${secondsLeft} s`
+                : 'Mantén pulsado 3 s'}
           </Text>
         </View>
       </Pressable>

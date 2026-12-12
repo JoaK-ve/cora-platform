@@ -24,6 +24,8 @@ Aprobado por JoaK el 12/12/2026 («go con foto»).
   debug: los teléfonos actualizan sin desinstalar y la clave debug ya no puede publicar encima.
 
 ### Cambiado
+- **Botón SOS de Protegido: un toque** abre la cuenta atrás de 5 s con «Cancelar», igual que el
+  widget (antes había que mantenerlo pulsado 3 s y confirmar). Pedido por JoaK.
 - Los nombres al crear la familia, unirse o añadir una persona protegida vienen en blanco y son
   obligatorios (antes «Familiar A» / «Persona protegida» se guardaban tal cual).
 

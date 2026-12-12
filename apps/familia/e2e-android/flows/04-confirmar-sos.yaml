@@ -1,11 +1,14 @@
 appId: digital.joak.cora.protegido.preview
-name: Protegido · confirmar el SOS
+name: Protegido · SOS con un toque y cuenta atrás de 5 s
 ---
+# 0.5.0: un toque en SOS abre la cuenta atrás de 5 s; si nadie cancela, se envía.
 - extendedWaitUntil:
-    visible: Enviar SOS
+    visible: 'Enviando SOS en'
     timeout: 10000
-- takeScreenshot: 04-protegido-confirmacion
-- tapOn: Enviar SOS
+- takeScreenshot: 04-protegido-cuenta-atras
+- extendedWaitUntil:
+    notVisible: 'Enviando SOS en'
+    timeout: 20000
 - extendedWaitUntil:
     visible: '(Aviso enviado a tu familia|Tu familia ha recibido el aviso)'
     timeout: 40000

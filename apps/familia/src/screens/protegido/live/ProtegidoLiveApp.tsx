@@ -355,16 +355,6 @@ function Home({
     if (lastReceived) void updateWidget({ lastSosAt: lastReceived });
   }, [lastReceived]);
 
-  const askConfirmation = () =>
-    setDialog({
-      title: '¿Avisar a tu familia?',
-      body: 'Avisaremos a tu familia y verán dónde estás. CORA no llama al 112.',
-      confirmLabel: 'Enviar SOS',
-      tone: 'urgent',
-      real: true,
-      onConfirm: sendSos,
-    });
-
   const event = data?.event ?? null;
   const active = event && (event.status === 'received' || event.status === 'accepted');
   const escalated = data?.updates.some((u) => u.event_type === 'escalated_first');
@@ -526,10 +516,12 @@ function Home({
           </View>
         )}
 
+        {/* 0.5.0: un toque y cuenta atrás de 5 s cancelable, igual que el widget (pedido por JoaK). */}
         <SosButton
+          tap
           compact={Boolean(active || pending)}
-          onComplete={askConfirmation}
-          accessibilityLabel="SOS. Mantén pulsado tres segundos para avisar a tu familia."
+          onComplete={() => setCountdown(true)}
+          accessibilityLabel="SOS. Toca para avisar a tu familia; tendrás 5 segundos para cancelar."
         />
         <View style={{ paddingBottom: space.xl }}>
           <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
