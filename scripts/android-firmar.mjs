@@ -55,6 +55,7 @@ const apksigner = join(bt, ver, 'apksigner');
 
 const debugKs = [
   join(root, 'apps', 'familia', 'android', 'app', 'debug.keystore'),
+  join(root, 'apps', 'familia', 'dist-android', 'debug.keystore'),
   join(root, 'scripts', 'debug.keystore'),
 ].find((p) => existsSync(p));
 if (!debugKs) {

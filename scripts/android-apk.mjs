@@ -95,6 +95,9 @@ for (const name of apps) {
     join(app, 'android', 'app', 'build', 'outputs', 'apk', variant, `app-${variant}.apk`),
     apk,
   );
+  // Copia de la clave debug pública de la plantilla: la CI borra android/ para liberar disco y la
+  // rotación de firma (DP-01) la necesita después, en el E2E.
+  copyFileSync(join(app, 'android', 'app', 'debug.keystore'), join(out, 'debug.keystore'));
   // DP-01: en release, firma propia rotando desde la clave debug (sin secretos, se queda la debug).
   if (release) run('node', [join(root, 'scripts', 'android-firmar.mjs'), apk], { env });
   console.log(`[CORA] Listo: ${apk}`);
