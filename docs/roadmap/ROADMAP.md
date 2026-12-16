@@ -46,13 +46,13 @@ Criterio de salida:
 | Alcance y arquitectura reflejados | Hecho; contradicciones resueltas en `DECISIONS.md` |
 | Integración autorizada por el propietario | PR #1 integrado mediante Squash and Merge |
 
-La fundación técnica queda cerrada. Esto no valida ninguna capacidad de producto ni autoriza iniciar fases posteriores. La Fase 1 — Prueba técnica Android sigue pendiente de decisiones y autorización específica.
+La fundación técnica queda cerrada. Esto no valida ninguna capacidad de producto ni autoriza iniciar fases posteriores. La Fase 1 — Prueba técnica Android sigue pendiente de decisiones y autorización específica. *(Texto del cierre de la fundación; la Fase 1 se autorizó el 2026-12-06, ver abajo.)*
 
 ## Fase 1 — Prueba técnica Android
 
-**Estado: NO INICIADA.** Requiere autorización específica antes de ejecutar.
+**Estado: EN CURSO.** El propietario autorizó la ejecución el 2026-12-06, en la rama `feat/android-technical-spike` (PR #4, sin fusionar). Primera sesión física el 2026-12-07: `docs/testing/ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. La transmisión al servidor sigue bloqueada por A-08. *(Estado anterior, 2026-12-05: «NO INICIADA», pendiente de autorización específica.)*
 
-F-001…F-006 fueron aprobadas por el propietario el 2026-12-05, junto con A-04 (sin coordenadas reales persistidas), A-05 (solo permiso «mientras se usa»), A-14 (participantes) y A-17 (SOS pendientes antiguos, solo en pruebas). El CTO aprobó A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18. Siguen pendientes A-10, A-13 y A-15. Ninguna aprobación autoriza iniciar la implementación. Ver `docs/decisions/DECISIONS.md` y `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`.
+F-001…F-006 fueron aprobadas por el propietario el 2026-12-05, junto con A-04 (sin coordenadas reales persistidas), A-05 (solo permiso «mientras se usa»), A-14 (participantes) y A-17 (SOS pendientes antiguos, solo en pruebas). El CTO aprobó A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con revisión de seguridad pendiente), A-09, A-11, A-12, A-16 y A-18. El 2026-12-06 el propietario aprobó A-10 (USB/ADB) y confirmó A-13 (dos HONOR), y el CTO aprobó A-15 (umbrales). Sigue pendiente la revisión de seguridad de A-08 antes de cualquier endpoint o transmisión. Ver `docs/decisions/DECISIONS.md` y `docs/testing/ANDROID_TECHNICAL_TEST_PLAN.md`.
 
 Objetivo: demostrar viabilidad técnica antes de construir el producto completo.
 
