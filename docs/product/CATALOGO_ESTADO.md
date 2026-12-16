@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 34 |
-| 🟡 IMPLEMENTADA | 39 |
+| 🟢 VALIDADA | 38 |
+| 🟡 IMPLEMENTADA | 35 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
@@ -21,8 +21,8 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
 | CORA Protegido | 11 | 14 | 0 | 2 |
-| CORA Familia | 15 | 13 | 0 | 1 |
-| Funcionalidades compartidas | 6 | 8 | 0 | 0 |
+| CORA Familia | 18 | 10 | 0 | 1 |
+| Funcionalidades compartidas | 7 | 7 | 0 | 0 |
 | Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
 ## 1. CORA Protegido
@@ -57,7 +57,7 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
 | 16 | Comunicación con CORA Familia a través de Internet. | 🟢 **VALIDADA** |  |
-| 17 | Funcionamiento mediante Wi-Fi o datos móviles. | 🟡 **IMPLEMENTADA** | Usa cualquier conexión; con datos móviles, por confirmar en tu móvil. |
+| 17 | Funcionamiento mediante Wi-Fi o datos móviles. | 🟡 **IMPLEMENTADA** | Familia ya validada con datos móviles (16-dic); Protegido con datos móviles, por confirmar. |
 | 18 | Guardar alertas cuando no existe conexión. | 🟡 **IMPLEMENTADA** | Se guarda en el teléfono. |
 | 19 | Reintentar el envío cuando se recupera Internet. | 🟡 **IMPLEMENTADA** | Cada 3 s, sin duplicar. |
 | 20 | Mantener la vinculación familiar aunque se cierre la aplicación. | 🟡 **IMPLEMENTADA** |  |
@@ -84,7 +84,7 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 2 | Autenticación mediante código OTP por correo electrónico. | 🟢 **VALIDADA** |  |
 | 3 | Creación de un grupo familiar. | 🟢 **VALIDADA** |  |
 | 4 | Vinculación de personas protegidas mediante código. | 🟢 **VALIDADA** |  |
-| 5 | Incorporación de familiares y cuidadores. | 🟡 **IMPLEMENTADA** | «Invitar a un familiar» con código de un solo uso (0.3.0). Probado en emulador; falta probarlo con otra cuenta (tu esposa). |
+| 5 | Incorporación de familiares y cuidadores. | 🟢 **VALIDADA** | «Invitar a un familiar» con código de un solo uso (0.3.0). Validado con las cuentas de tu esposa y tu hijo (16-dic). |
 | 6 | Gestión de dispositivos vinculados. | 🟡 **IMPLEMENTADA** | Lista y botón «Revocar». |
 | 7 | Administración de permisos individuales. | 🟡 **IMPLEMENTADA** | «Dar / Quitar ubicación» por familiar (0.4.0). Solo se ve con un segundo familiar: falta probarlo en móvil. Recibir SOS no se puede quitar. |
 
@@ -108,8 +108,8 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 19 | Varios familiares pueden estar vinculados a una persona protegida. | 🟡 **IMPLEMENTADA** | Con la invitación de 0.3.0. Falta probarlo con otra cuenta. |
-| 20 | Todos los cuidadores autorizados pueden recibir alertas. | 🟡 **IMPLEMENTADA** | Probado solo con la misma cuenta en 2 móviles (11-dic). Con cuentas distintas, tras 0.3.0. |
+| 19 | Varios familiares pueden estar vinculados a una persona protegida. | 🟢 **VALIDADA** | Validado con tu esposa y tu hijo (16-dic). |
+| 20 | Todos los cuidadores autorizados pueden recibir alertas. | 🟢 **VALIDADA** | Validado con cuentas distintas; a tu esposa le sonó la alarma en la calle, con datos móviles (16-dic). |
 | 21 | El primer cuidador que acepta se hace responsable. | 🟡 **IMPLEMENTADA** | El servidor bloquea una segunda aceptación. |
 | 22 | Los demás familiares pueden conocer quién está atendiendo la alerta. | 🟡 **IMPLEMENTADA** |  |
 | 23 | Escalado de alertas cuando nadie responde. | 🟢 **VALIDADA** | Reaviso a los 2 min llegó a tu móvil (9-dic). Aviso al administrador a los 5 min. |
@@ -134,7 +134,7 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 3 | Vinculación segura entre dispositivos. | 🟢 **VALIDADA** | Código de un solo uso que caduca; se puede revocar. |
 | 4 | Gestión de familias. | 🟡 **IMPLEMENTADA** | Crear familia con código de alta (0.5.0); sin editar ni borrar. |
 | 5 | Gestión de personas protegidas. | 🟢 **VALIDADA** | Añadir una o varias; editar su perfil, teléfono y foto (validado en 0.5.0). |
-| 6 | Gestión de cuidadores. | 🟡 **IMPLEMENTADA** | Invitar, perfil propio con foto y permiso de ubicación. Falta probarlo con otra cuenta. |
+| 6 | Gestión de cuidadores. | 🟢 **VALIDADA** | Invitar y perfil propio con foto, validados (16-dic). El permiso de ubicación por familiar, por confirmar. |
 | 7 | Control individualizado de permisos. | 🟡 **IMPLEMENTADA** | Solo el permiso de ubicación por familiar (0.4.0). Falta probarlo con otra cuenta. |
 | 8 | Consentimiento de la persona protegida. | 🟢 **VALIDADA** | Pantalla «Antes de empezar», guardado con fecha y versión, retirable (0.4.0). Validado en Honor y Xiaomi. |
 | 9 | Historial de eventos y alertas. | 🟡 **IMPLEMENTADA** |  |
