@@ -61,6 +61,10 @@ jobs:
           echo "Tareas programadas con error (últimos 20 min): $cron"
           http=$(q "select count(*)::int as n from net._http_response where created > now() - interval '20 minutes' and (status_code is null or status_code >= 300)" | jq -r '.[0].n')
           echo "Llamadas al envío de avisos con error (últimos 20 min): $http"
+          # Vigilancia interna (0.6.0, pg_cron cada 5 min): si deja de ejecutarse, avisa este workflow.
+          last=$(q "select coalesce(floor(extract(epoch from now() - max(checked_at)) / 60), -1)::int as n from private.health_checks" | jq -r '.[0].n // -1')
+          echo "Minutos desde la última vigilancia interna: $last (-1 = aún no instalada)"
+          [ "$last" -le 15 ] || { echo "::error::La vigilancia interna de Supabase no se ejecuta desde hace $last min"; exit 1; }
           [ "$stuck" = 0 ] || { echo "::error::Hay $stuck avisos SOS atascados"; exit 1; }
           [ "$cron" = 0 ] || { echo "::error::$cron tareas programadas fallaron"; exit 1; }
           [ "$http" = 0 ] || { echo "::error::$http llamadas al envío de avisos fallaron"; exit 1; }
