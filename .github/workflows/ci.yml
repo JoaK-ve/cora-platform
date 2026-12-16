@@ -152,10 +152,19 @@ jobs:
         run: node scripts/supabase-auth-plantillas.mjs
       - name: Compilar los dos APK debug (CORA Protegido y CORA Familia)
         if: steps.changes.outputs.build == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          # Firebase en los APK de prueba: la Familia del emulador recibe avisos reales de Google.
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/familia/google-services.json
+            export CORA_GOOGLE_SERVICES_FILE=./google-services.json
+          fi
           eval "$(supabase status -o env --workdir backend/supabase | grep -E '^(ANON_KEY|MAILPIT_URL)=')"
           node -e "import('./scripts/android-comun.mjs').then(m=>{if(!m.isDefaultLocalAnonKey(process.argv[1])){console.error('La clave anon local no es la de serie');process.exit(1)}})" "$ANON_KEY"
-          CORA_SUPABASE_ANON_KEY="$ANON_KEY" node scripts/android-apk.mjs
+          # Cuenta atrás del widget más larga solo en estos APK de prueba: el emulador de CI es
+          # lento y Maestro no siempre toca «Cancelar» antes de 5 s. Los APK reales usan 5 s.
+          EXPO_PUBLIC_CORA_COUNTDOWN=20 CORA_SUPABASE_ANON_KEY="$ANON_KEY" node scripts/android-apk.mjs
       - name: Publicar los APK instalables
         if: steps.changes.outputs.build == 'true'
         uses: actions/upload-artifact@v4
@@ -186,6 +195,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           MAILPIT_URL: http://127.0.0.1:54324
+          # Prueba con un aviso real de Google (FCM) a la Familia del emulador.
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          # DP-01: comprueba que un APK con la clave propia (rotada) se instala encima del de la debug.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           E2E_OUT: ${{ github.workspace }}/e2e-out
         with:
           api-level: 34

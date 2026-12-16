@@ -10,6 +10,6 @@ name: Familia · una sola alerta abierta con 2 pulsaciones
     id: alert-received
     index: 1
 - extendedWaitUntil:
-    visible: '.*Pulsaciones: 2.*'
+    visible: '.*2 pulsaciones.*'
     timeout: 20000
 - takeScreenshot: 14-familia-una-alerta

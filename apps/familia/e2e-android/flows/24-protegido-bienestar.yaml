@@ -1,0 +1,15 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · contesta «Estás bien» (0.7.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: wellbeing-ok
+    timeout: 60000
+- takeScreenshot: 25-protegido-bienestar
+- tapOn:
+    id: wellbeing-ok
+- extendedWaitUntil:
+    visible:
+      id: wellbeing-thanks
+    timeout: 20000
