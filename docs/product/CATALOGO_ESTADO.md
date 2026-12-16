@@ -2,7 +2,7 @@
 
 Actualizado: 16 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.5.0 publicada, commit aa6d761).
 
-VALIDADA solo si se comprobó en móviles reales (pruebas de JoaK). IMPLEMENTADA = existe en el código pero falta probarlo en móvil.
+VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
 Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTADA (amarillo) · 🟢 VALIDADA (verde)
 
@@ -10,19 +10,19 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 40 |
-| 🟡 IMPLEMENTADA | 33 |
+| 🟢 VALIDADA | 44 |
+| 🟡 IMPLEMENTADA | 29 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
 
-Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 11 | 14 | 0 | 2 |
+| CORA Protegido | 12 | 13 | 0 | 2 |
 | CORA Familia | 20 | 8 | 0 | 1 |
-| Funcionalidades compartidas | 7 | 7 | 0 | 0 |
+| Funcionalidades compartidas | 10 | 4 | 0 | 0 |
 | Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
 ## 1. CORA Protegido
@@ -39,7 +39,7 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 6 | Aviso cuando la alerta ha sido atendida. | 🟢 **VALIDADA** | «Alerta resuelta». Ciclo completo probado el 9-dic. |
 | 7 | Posibilidad de cancelar una alerta antes de que sea aceptada. | 🟡 **IMPLEMENTADA** | Solo mientras nadie la ha aceptado. |
 | 8 | Protección frente a pulsaciones accidentales o repetidas. | 🟢 **VALIDADA** | Cuenta atrás de 5 s con «Cancelar» (validado en 0.5.0). Las repeticiones no duplican la alerta y hay límite (esto último sin prueba expresa). |
-| 9 | Registro de eventos relacionados con cada alerta. | 🟡 **IMPLEMENTADA** | Registro que no se puede borrar ni modificar. |
+| 9 | Registro de eventos relacionados con cada alerta. | 🟢 **VALIDADA** | Registro que no se puede borrar ni modificar. Comprobado en el servidor (pruebas automáticas, 16-dic). |
 
 ### B. Localización
 
@@ -137,11 +137,11 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 6 | Gestión de cuidadores. | 🟢 **VALIDADA** | Invitar y perfil propio con foto, validados (16-dic). El permiso de ubicación por familiar, por confirmar. |
 | 7 | Control individualizado de permisos. | 🟡 **IMPLEMENTADA** | Solo el permiso de ubicación por familiar (0.4.0). Falta probarlo con otra cuenta. |
 | 8 | Consentimiento de la persona protegida. | 🟢 **VALIDADA** | Pantalla «Antes de empezar», guardado con fecha y versión, retirable (0.4.0). Validado en Honor y Xiaomi. |
-| 9 | Historial de eventos y alertas. | 🟡 **IMPLEMENTADA** |  |
+| 9 | Historial de eventos y alertas. | 🟢 **VALIDADA** | Historial y auditoría inmutables; comprobado en el servidor (16-dic). |
 | 10 | Sincronización de estados. | 🟢 **VALIDADA** |  |
-| 11 | Persistencia de información. | 🟡 **IMPLEMENTADA** |  |
-| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Acceso por familia, ubicaciones 7 días, borrado automático de datos antiguos, copia nocturna cifrada, registro solo por invitación. Falta una revisión. |
-| 13 | Control de acceso. | 🟡 **IMPLEMENTADA** | Reglas en la base de datos para cada tabla. |
+| 11 | Persistencia de información. | 🟢 **VALIDADA** | Los datos se conservan a través de 4 versiones; las copias nocturnas crecen de 36 a 86 KB desde el 11-dic. |
+| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. El borrado de ubicaciones a los 7 días está programado, pero no tiene prueba ni evidencia en producción. |
+| 13 | Control de acceso. | 🟢 **VALIDADA** | Reglas en las 18 tablas; comprobado que una familia no ve nada de otra (16-dic). |
 | 14 | Recuperación ante problemas de conexión. | 🟡 **IMPLEMENTADA** | Colas de SOS y de ubicación con reintento. |
 
 ## 4. Funcionamiento del sistema SOS
@@ -208,7 +208,8 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 3 | Foto de perfil (privada por familia). | 🟢 **VALIDADA** | 0.5.0, en Círculo, Alertas y Mapa. En la pantalla roja del SOS aún no. |
 | 4 | Firma propia de las apps (instala encima sin desinstalar). | 🟢 **VALIDADA** | 0.5.0, clave propia con rotación. |
 | 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟡 **IMPLEMENTADA** | Desde 0.2.1. |
-| 6 | Vigilancia del servidor cada 15 min y copia nocturna cifrada. | 🟡 **IMPLEMENTADA** | En marcha en GitHub; avisan por correo si fallan. |
+| 6 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 7 | Vigilancia del servidor cada 15 min. | 🟡 **IMPLEMENTADA** | GitHub solo la ha ejecutado 6 veces en 4,5 días (debían ser unas 430). |
 
 ## Cómo mantenerlo
 
