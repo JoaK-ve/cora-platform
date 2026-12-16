@@ -27,6 +27,25 @@ object SosAlarm {
   const val EXTRA_ALERT = "cora.alert_id"
   const val EXTRA_TITLE = "cora.title"
   const val EXTRA_BODY = "cora.body"
+  const val EXTRA_PERSON = "cora.person_id"
+
+  private val SAFE_ID = Regex("^[0-9a-fA-F-]{36}$")
+
+  /** Foto de la persona protegida guardada por la app (Familia la guarda al cargar la familia). */
+  fun avatarFile(context: Context, personId: String?): java.io.File? {
+    if (personId == null || !SAFE_ID.matches(personId)) return null
+    return java.io.File(java.io.File(context.filesDir, "cora_avatars"), "$personId.jpg")
+  }
+
+  fun saveAvatar(context: Context, personId: String, base64: String?) {
+    val f = avatarFile(context, personId) ?: return
+    if (base64.isNullOrEmpty()) {
+      f.delete()
+      return
+    }
+    f.parentFile?.mkdirs()
+    f.writeBytes(android.util.Base64.decode(base64, android.util.Base64.DEFAULT))
+  }
 
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -74,7 +93,14 @@ object SosAlarm {
 
   private fun tag(alertId: String) = "alarm:$alertId"
 
-  fun show(context: Context, alertId: String, title: String, body: String, via: String = "JavaScript de la app") {
+  fun show(
+    context: Context,
+    alertId: String,
+    title: String,
+    body: String,
+    via: String = "JavaScript de la app",
+    personId: String? = null,
+  ) {
     // El aviso nativo y el JavaScript de la app pueden pedir la misma alarma: se abre una vez.
     val prefs = context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE)
     val now = System.currentTimeMillis()
@@ -87,6 +113,7 @@ object SosAlarm {
       putExtra(EXTRA_ALERT, alertId)
       putExtra(EXTRA_TITLE, title)
       putExtra(EXTRA_BODY, body)
+      if (personId != null) putExtra(EXTRA_PERSON, personId)
     }
     val fullPi = PendingIntent.getActivity(context, code, full, flags())
     val open = openAppIntent(context)
@@ -123,7 +150,8 @@ object SosAlarm {
     log(
       context,
       "alarma mostrada ($via) · pantalla completa ${if (canFullScreen(context)) "permitida" else "NO permitida"}" +
-        " · sobre otras apps ${if (canOverlay(context)) "sí" else "no"} · apertura directa $direct",
+        " · sobre otras apps ${if (canOverlay(context)) "sí" else "no"} · apertura directa $direct" +
+        " · foto ${if (avatarFile(context, personId)?.exists() == true) "sí" else "no"}",
     )
   }
 
@@ -131,5 +159,6 @@ object SosAlarm {
     val nm = context.getSystemService(NotificationManager::class.java)
     nm.cancel(tag(alertId), 0)
     nm.cancel(alertId, 0)
+    SosAlarmActivity.closeIfShowing(alertId)
   }
 }

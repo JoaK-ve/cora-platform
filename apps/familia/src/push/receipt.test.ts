@@ -29,13 +29,21 @@ describe('alerta a pantalla completa', () => {
       alarmFrom({
         data: { cora_receipt: '1', alert_id: alert, title: '🆘 Mamá ha pedido ayuda', body: 'x' },
       }),
-    ).toEqual({ alertId: alert, title: '🆘 Mamá ha pedido ayuda', body: 'x' });
+    ).toEqual({ alertId: alert, title: '🆘 Mamá ha pedido ayuda', body: 'x', personId: null });
   });
   it('lee dataString y pone textos por defecto', () => {
     const r = alarmFrom({
       data: { dataString: JSON.stringify({ cora_receipt: '1', alert_id: alert }) },
     });
     expect(r?.title).toBe('🆘 SOS en CORA');
+  });
+  it('lleva el id de la persona para la foto (solo si es un uuid)', () => {
+    expect(
+      alarmFrom({ data: { cora_receipt: '1', alert_id: alert, person_id: alert } })?.personId,
+    ).toBe(alert);
+    expect(
+      alarmFrom({ data: { cora_receipt: '1', alert_id: alert, person_id: '../x' } })?.personId,
+    ).toBeNull();
   });
   it('ignora avisos normales e identificadores raros', () => {
     expect(alarmFrom({ data: { alert_id: alert } })).toBeNull();

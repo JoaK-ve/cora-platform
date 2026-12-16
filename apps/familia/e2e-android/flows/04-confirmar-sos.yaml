@@ -9,7 +9,11 @@ name: Protegido · SOS con un toque y cuenta atrás de 5 s
 - extendedWaitUntil:
     notVisible: 'Enviando SOS en'
     timeout: 20000
-- extendedWaitUntil:
-    visible: '(Aviso enviado a tu familia|Tu familia ha recibido el aviso)'
+# 0.6.0: la pantalla es más larga (guía de ajustes abajo); tras desplazarse hasta el botón SOS
+# el estado puede quedar arriba, fuera de la vista: se vuelve a subir.
+- scrollUntilVisible:
+    element:
+      text: '(Aviso enviado a tu familia|Tu familia ha recibido el aviso)'
+    direction: UP
     timeout: 40000
 - takeScreenshot: 05-protegido-enviada

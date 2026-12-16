@@ -45,6 +45,9 @@ function toPoint(l: Location.LocationObject, bat: number | null): Point {
   ];
 }
 
+const OPTIONS_KEY = 'cora.location.options';
+const OPTIONS_VERSION = 2;
+
 let flushing = false;
 
 /** Envía la cola. Devuelve true si quedó vacía. */
@@ -111,11 +114,18 @@ export async function startTracking(): Promise<TrackingStatus> {
   const fg = await Location.requestForegroundPermissionsAsync();
   if (!fg.granted) return getTrackingStatus();
   await Location.requestBackgroundPermissionsAsync().catch(() => undefined);
+  // 0.6.0: también envía posición (y batería) cada 5 min aunque no se mueva, para que la familia
+  // sepa si el móvil sigue vivo. Un seguimiento arrancado con las opciones antiguas se reinicia.
+  const started = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false);
+  if (started && readJson<number>(OPTIONS_KEY) !== OPTIONS_VERSION) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => undefined);
+  }
   if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    writeJson(OPTIONS_KEY, OPTIONS_VERSION);
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       accuracy: Location.Accuracy.Balanced,
-      timeInterval: 3 * 60_000,
-      distanceInterval: 50,
+      timeInterval: 5 * 60_000,
+      distanceInterval: 0,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {

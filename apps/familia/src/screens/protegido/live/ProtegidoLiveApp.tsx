@@ -28,10 +28,11 @@ import { Button, ErrorText, Field } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
 import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
+import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
 import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/widget';
-import { versionLabel } from '../../../version';
+import { APP_VERSION, versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 /** Consentimiento (DP-05) guardado en el teléfono: versión aceptada o «solo SOS». */
@@ -46,7 +47,7 @@ const WIDGET_DONE_KEY = 'cora.widgetDone';
  */
 const SIM_LOCATION: SimLocation = 'SIM-01';
 
-type Pending = { key: string; createdAt: string };
+type Pending = { key: string; createdAt: string; source?: 'widget' | 'button' };
 
 /** El enlace con el que arrancó la app solo cuenta una vez (no al volver a montar Home). */
 let initialLinkHandled = false;
@@ -247,6 +248,14 @@ function Home({
     };
   }, [shareLocation]);
 
+  // Versión de la app en el servidor: desde 0.6.0 la familia recibe «sin noticias del móvil» si
+  // deja de enviar posiciones (este teléfono las manda cada 5 min aunque no se mueva).
+  useEffect(() => {
+    void client
+      .rpc('device_hello', { p_device_id: pairing.device_id, p_app_version: APP_VERSION })
+      .catch(() => undefined);
+  }, [client, pairing.device_id]);
+
   // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
   useEffect(() => {
     if (
@@ -264,12 +273,21 @@ function Home({
     if (!p || sending.current) return;
     sending.current = true;
     try {
-      await client.rpc('create_sos', {
+      const res = await client.rpc<{ alert_id?: string }>('create_sos', {
         p_device_id: pairing.device_id,
         p_idempotency_key: p.key,
         p_sim_location_code: SIM_LOCATION,
         p_created_at_device: p.createdAt,
       });
+      // Para los tiempos del SOS: de dónde salió (widget o botón). No bloquea ni reintenta.
+      if (res?.alert_id && p.source)
+        void client
+          .rpc('set_sos_source', {
+            p_device_id: pairing.device_id,
+            p_alert_id: res.alert_id,
+            p_source: p.source,
+          })
+          .catch(() => undefined);
       removeKey(PENDING_KEY);
       setPending(null);
       setSendError(null);
@@ -293,8 +311,13 @@ function Home({
     return () => clearInterval(id);
   }, [flush]);
 
+  const sosSource = useRef<'widget' | 'button'>('button');
   const sendSos = useCallback(() => {
-    const p: Pending = { key: randomUUID(), createdAt: new Date().toISOString() };
+    const p: Pending = {
+      key: randomUUID(),
+      createdAt: new Date().toISOString(),
+      source: sosSource.current,
+    };
     writeJson(PENDING_KEY, p);
     setPending(p);
     setDialog(null);
@@ -309,9 +332,17 @@ function Home({
   useEffect(() => {
     if (!initialLinkHandled) {
       initialLinkHandled = true;
-      void Linking.getInitialURL().then((url) => isSosLink(url) && setCountdown(true));
+      void Linking.getInitialURL().then((url) => {
+        if (!isSosLink(url)) return;
+        sosSource.current = 'widget';
+        setCountdown(true);
+      });
     }
-    const sub = Linking.addEventListener('url', ({ url }) => isSosLink(url) && setCountdown(true));
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      if (!isSosLink(url)) return;
+      sosSource.current = 'widget';
+      setCountdown(true);
+    });
     return () => sub.remove();
   }, []);
   const cancelCountdown = useCallback(() => setCountdown(false), []);
@@ -520,13 +551,17 @@ function Home({
         <SosButton
           tap
           compact={Boolean(active || pending)}
-          onComplete={() => setCountdown(true)}
+          onComplete={() => {
+            sosSource.current = 'button';
+            setCountdown(true);
+          }}
           accessibilityLabel="SOS. Toca para avisar a tu familia; tendrás 5 segundos para cancelar."
         />
         <View style={{ paddingBottom: space.xl }}>
           <AppText variant="caption" color={colors.textSubtle} style={{ textAlign: 'center' }}>
             CORA avisa a tu familia. En una emergencia grave, llama al 112.
           </AppText>
+          {Platform.OS === 'android' && <PhoneSetupGuide app="protegido" showDone />}
           {shareLocation && !confirmWithdraw && (
             <Button
               label="Dejar de compartir mi ubicación"

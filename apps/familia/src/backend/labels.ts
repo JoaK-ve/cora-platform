@@ -1,7 +1,8 @@
 import { ApiError } from './api';
+import { firstName } from '../domain/names';
 import type { Member, SosEvent, SosUpdate } from './types';
 
-export { firstName } from '../domain/names';
+export { firstName };
 
 export function nameOf(members: Member[], userId: string | null): string {
   if (!userId) return 'Sistema';
@@ -18,7 +19,7 @@ export function statusLabel(
     case 'received':
       return { text: 'Sin confirmar', tone: 'urgent' };
     case 'accepted':
-      return { text: `Lo atiende ${nameOf(members, e.accepted_by)}`, tone: 'attention' };
+      return { text: `Lo atiende ${firstName(nameOf(members, e.accepted_by))}`, tone: 'attention' };
     case 'resolved':
       return { text: `Resuelta · ${e.outcome ? outcomeLabel[e.outcome] : ''}`, tone: 'ok' };
     case 'cancelled':

@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import { CoraAlarm } from '../../../../modules/cora-alarm';
+
 import type { Client } from '../../../backend/api';
 import type {
   AvatarMeta,
@@ -45,7 +47,12 @@ async function loadAvatars(client: Client, workspaceId: string): Promise<Record<
       'avatars',
       `id=in.(${stale.map((m) => m.id).join(',')})&select=id,image_b64,updated_at`,
     );
-    for (const r of rows) avatarCache.set(r.id, { updatedAt: r.updated_at, b64: r.image_b64 });
+    for (const r of rows) {
+      avatarCache.set(r.id, { updatedAt: r.updated_at, b64: r.image_b64 });
+      // La pantalla roja nativa enseña la foto de la persona protegida sin abrir la app.
+      const pid = stale.find((m) => m.id === r.id)?.protected_person_id;
+      if (pid) CoraAlarm.saveAvatar(pid, r.image_b64);
+    }
   }
   const out: Record<string, string> = {};
   for (const m of metas) {

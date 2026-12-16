@@ -2,7 +2,9 @@ package digital.joak.cora.alarm
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -12,8 +14,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -25,6 +30,21 @@ import android.widget.TextView
 class SosAlarmActivity : Activity() {
   private var ringtone: Ringtone? = null
   private val handler = Handler(Looper.getMainLooper())
+  private var alertId = ""
+
+  companion object {
+    @Volatile private var current: SosAlarmActivity? = null
+
+    /** Otro familiar ya atiende la alerta: se cierra la pantalla roja de esa alerta. */
+    fun closeIfShowing(alertId: String) {
+      val a = current ?: return
+      if (a.alertId != alertId) return
+      a.runOnUiThread {
+        a.stopSound()
+        a.finish()
+      }
+    }
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -35,26 +55,45 @@ class SosAlarmActivity : Activity() {
       )
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    val alertId = intent.getStringExtra(SosAlarm.EXTRA_ALERT) ?: ""
+    alertId = intent.getStringExtra(SosAlarm.EXTRA_ALERT) ?: ""
+    current = this
     val title = intent.getStringExtra(SosAlarm.EXTRA_TITLE) ?: "🆘 SOS en CORA"
     val body = intent.getStringExtra(SosAlarm.EXTRA_BODY) ?: ""
-    setContentView(layout(title, body, alertId))
+    val personId = intent.getStringExtra(SosAlarm.EXTRA_PERSON)
+    setContentView(layout(title, body, alertId, personId))
     startSound()
   }
 
   private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-  private fun layout(title: String, body: String, alertId: String): LinearLayout {
+  private fun layout(title: String, body: String, alertId: String, personId: String?): LinearLayout {
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
       setBackgroundColor(Color.parseColor("#D93A3A"))
       setPadding(dp(28), dp(48), dp(28), dp(48))
     }
+    // Foto de la persona (si la app la tiene guardada): se reconoce de un vistazo.
+    val photo = try {
+      SosAlarm.avatarFile(this, personId)?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+    } catch (_: Exception) {
+      null
+    }
+    if (photo != null) {
+      root.addView(ImageView(this).apply {
+        setImageBitmap(photo)
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        contentDescription = "Foto"
+        outlineProvider = object : ViewOutlineProvider() {
+          override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
+        }
+        clipToOutline = true
+      }, LinearLayout.LayoutParams(dp(140), dp(140)).apply { bottomMargin = dp(8) })
+    }
     root.addView(TextView(this).apply {
       text = "SOS"
       setTextColor(Color.WHITE)
-      textSize = 72f
+      textSize = if (photo != null) 48f else 72f
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
     })
@@ -137,6 +176,7 @@ class SosAlarmActivity : Activity() {
   }
 
   override fun onDestroy() {
+    if (current === this) current = null
     stopSound()
     super.onDestroy()
   }

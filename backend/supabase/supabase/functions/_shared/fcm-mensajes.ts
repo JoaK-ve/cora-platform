@@ -3,7 +3,13 @@
 // mismo que los teléfonos. Sin dependencias ni imports: se carga desde Deno y desde Node.
 
 export type Reason = 'sos_created' | 'escalation_first' | 'escalation_admin';
-export type Aviso = { outbox_id: string; alert_id: string; reason: Reason; person: string };
+export type Aviso = {
+  outbox_id: string;
+  alert_id: string;
+  reason: Reason;
+  person: string;
+  person_id?: string;
+};
 export type Texto = { title: string; body: string };
 
 export const TEXTS: Record<Reason, (p: string) => Texto> = {
@@ -58,9 +64,50 @@ export function receiptMessage(token: string, a: Aviso, text: Texto) {
         cora_receipt: '1',
         alert_id: a.alert_id,
         reason: a.reason,
+        // La pantalla roja busca con esto la foto de la persona guardada en el teléfono.
+        person_id: a.person_id ?? '',
         title: text.title,
         body: text.body,
       },
+      android: { priority: 'high', ttl: '600s' },
+    },
+  };
+}
+
+/** Aviso informativo a la familia (batería baja, sin señales, alerta atendida…). No es un SOS. */
+export type Notice = {
+  notice_id: string;
+  kind: string;
+  title: string;
+  body: string;
+  alert_id: string | null;
+};
+
+export function noticeMessage(token: string, n: Notice) {
+  return {
+    message: {
+      token,
+      notification: { title: n.title, body: n.body },
+      data: { notice_id: n.notice_id, kind: n.kind, alert_id: n.alert_id ?? '' },
+      android: {
+        priority: 'high',
+        ttl: '3600s',
+        notification: {
+          channel_id: 'avisos',
+          sound: 'default',
+          tag: `notice:${n.kind}:${n.alert_id ?? n.notice_id}`,
+        },
+      },
+    },
+  };
+}
+
+/** Solo datos: el teléfono quita la pantalla roja de una alerta que ya atiende otro familiar. */
+export function dismissMessage(token: string, alertId: string) {
+  return {
+    message: {
+      token,
+      data: { cora_dismiss: alertId },
       android: { priority: 'high', ttl: '600s' },
     },
   };

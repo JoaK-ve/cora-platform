@@ -9,6 +9,12 @@ name: Protegido · retirar el consentimiento y volver a darlo
     timeout: 20000
 - tapOn:
     id: consent-withdraw
+# 0.6.0: la guía de ajustes va justo debajo; la confirmación puede quedar fuera de la vista.
+- scrollUntilVisible:
+    element:
+      id: consent-withdraw-confirm
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: consent-withdraw-confirm
 - scrollUntilVisible:

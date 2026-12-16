@@ -6,11 +6,14 @@
  * que manda push-dispatch para un SOS (aviso visible + mensaje de datos de la alarma).
  *
  * Uso (CI): FCM_SERVICE_ACCOUNT='<json>' node --experimental-strip-types scripts/fcm-prueba.mjs <token>
+ *   [quitar <alert_id>]   en vez del SOS, el mensaje que quita la pantalla roja (0.6.0)
+ * CORA_PERSON_ID=<uuid> añade la persona al SOS (la pantalla roja enseña su foto).
  * No escribe el token ni la cuenta de servicio en la salida.
  */
 import { createSign, randomUUID } from 'node:crypto';
 
 import {
+  dismissMessage,
   receiptMessage,
   TEXTS,
   visibleMessage,
@@ -57,12 +60,17 @@ const aviso = {
   alert_id: randomUUID(),
   reason: 'sos_created',
   person: 'Persona de prueba',
+  person_id: process.env.CORA_PERSON_ID ?? '',
 };
 const text = TEXTS.sos_created(aviso.person);
-for (const [name, body] of [
-  ['visible', visibleMessage(token, aviso, text)],
-  ['alarma', receiptMessage(token, aviso, text)],
-]) {
+const quitar = process.argv[3] === 'quitar' ? process.argv[4] : null;
+const messages = quitar
+  ? [['quitar', dismissMessage(token, quitar)]]
+  : [
+      ['visible', visibleMessage(token, aviso, text)],
+      ['alarma', receiptMessage(token, aviso, text)],
+    ];
+for (const [name, body] of messages) {
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`,
     {
@@ -77,4 +85,4 @@ for (const [name, body] of [
     process.exit(1);
   }
 }
-console.log(`alert_id ${aviso.alert_id}`);
+if (!quitar) console.log(`alert_id ${aviso.alert_id}`);

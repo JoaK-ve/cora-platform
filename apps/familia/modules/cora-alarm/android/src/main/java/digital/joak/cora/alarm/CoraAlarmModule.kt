@@ -26,8 +26,42 @@ class CoraAlarmModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("CoraAlarm")
 
-    Function("show") { alertId: String, title: String, body: String ->
-      SosAlarm.show(context, alertId, title, body)
+    Function("show") { alertId: String, title: String, body: String, personId: String? ->
+      SosAlarm.show(context, alertId, title, body, personId = personId)
+    }
+
+    Function("saveAvatar") { personId: String, base64: String? -> SosAlarm.saveAvatar(context, personId, base64) }
+
+    // Xiaomi (MIUI/HyperOS): «Mostrar en pantalla de bloqueo» y «ventanas emergentes en segundo
+    // plano» son permisos propios de Xiaomi; sin ellos la pantalla roja no sale o sale tarde.
+    Function("openMiuiPermissions") {
+      val tries = listOf(
+        Intent("miui.intent.action.APP_PERM_EDITOR")
+          .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+          .putExtra("extra_pkgname", context.packageName),
+        Intent("miui.intent.action.APP_PERM_EDITOR")
+          .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
+          .putExtra("extra_pkgname", context.packageName),
+      )
+      for (i in tries) {
+        try {
+          context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          return@Function true
+        } catch (_: Exception) {
+        }
+      }
+      context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+      false
+    }
+
+    Function("openAppSettings") {
+      context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
     }
 
     Function("dismiss") { alertId: String -> SosAlarm.dismiss(context, alertId) }
@@ -48,11 +82,11 @@ class CoraAlarmModule : Module() {
     Function("note") { msg: String -> SosAlarm.log(context, msg) }
 
     // Prueba sin servidor: la alarma salta a los N segundos (da tiempo a bloquear el teléfono).
-    Function("testAlarm") { seconds: Int ->
+    Function("testAlarm") { seconds: Int, personId: String? ->
       val app = context.applicationContext
       SosAlarm.log(app, "prueba programada en $seconds s")
       Handler(Looper.getMainLooper()).postDelayed(
-        { SosAlarm.show(app, "00000000-0000-4000-8000-000000000000", "🆘 Prueba de alarma", "Esto es una prueba de CORA", via = "prueba") },
+        { SosAlarm.show(app, "00000000-0000-4000-8000-000000000000", "🆘 Prueba de alarma", "Esto es una prueba de CORA", via = "prueba", personId = personId) },
         seconds * 1000L,
       )
     }
