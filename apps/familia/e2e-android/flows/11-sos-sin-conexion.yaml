@@ -2,12 +2,11 @@ appId: digital.joak.cora.protegido.preview
 name: Protegido · SOS sin conexión queda en cola
 ---
 - extendedWaitUntil:
-    visible: Enviar SOS
+    visible: 'Enviando SOS en'
     timeout: 10000
-- tapOn: Enviar SOS
 - extendedWaitUntil:
     visible: Enviando aviso…
-    timeout: 10000
+    timeout: 20000
 - extendedWaitUntil:
     visible: '.*Se reintentará automáticamente.*'
     timeout: 30000

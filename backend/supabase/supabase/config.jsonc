@@ -349,6 +349,13 @@
     //   "inactivity_timeout": "8h"
     // },
 
+    // CORA 0.5.0 (DP-02): solo se crean cuentas con invitación o código de alta.
+    "hook": {
+      "before_user_created": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/hook_before_user_created",
+      },
+    },
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
     //   "before_user_created": {

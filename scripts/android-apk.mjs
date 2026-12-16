@@ -29,9 +29,9 @@ if (process.env.CORA_SUPABASE_URL && !API_URL.startsWith('https://')) {
   process.exit(1);
 }
 
-// CORA_BUILD=release: APK optimizado (más pequeño y rápido), firmado con la misma clave debug de
-// la plantilla que los APK anteriores, así se instala encima sin desinstalar. Solo para pruebas
-// propias, no para la tienda.
+// CORA_BUILD=release: APK optimizado (más pequeño y rápido). Desde 0.5.0 (DP-01) se firma con la
+// clave propia de CORA rotando desde la clave debug de la plantilla (scripts/android-firmar.mjs):
+// se instala encima de las versiones anteriores sin desinstalar.
 const release = process.env.CORA_BUILD === 'release';
 
 const pedidas = process.argv.slice(2).filter((a) => a === 'protegido' || a === 'familia');
@@ -95,5 +95,10 @@ for (const name of apps) {
     join(app, 'android', 'app', 'build', 'outputs', 'apk', variant, `app-${variant}.apk`),
     apk,
   );
+  // Copia de la clave debug pública de la plantilla: la CI borra android/ para liberar disco y la
+  // rotación de firma (DP-01) la necesita después, en el E2E.
+  copyFileSync(join(app, 'android', 'app', 'debug.keystore'), join(out, 'debug.keystore'));
+  // DP-01: en release, firma propia rotando desde la clave debug (sin secretos, se queda la debug).
+  if (release) run('node', [join(root, 'scripts', 'android-firmar.mjs'), apk], { env });
   console.log(`[CORA] Listo: ${apk}`);
 }

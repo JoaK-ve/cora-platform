@@ -18,6 +18,7 @@ insert into public.workspace_members (id, workspace_id, user_id, role, status, d
   ('20000000-0000-0000-0000-0000000006a2', '10000000-0000-0000-0000-000000000062', '00000000-0000-0000-0000-0000000006a2', 'admin', 'active', 'Familiar X');
 insert into public.member_permissions (member_id, capability) values
   ('20000000-0000-0000-0000-0000000006a1', 'receive_sos'),
+  ('20000000-0000-0000-0000-0000000006c1', 'view_location'),
   ('20000000-0000-0000-0000-0000000006a2', 'receive_sos');
 insert into public.protected_people (id, workspace_id, member_id, display_name) values
   ('30000000-0000-0000-0000-000000000061', '10000000-0000-0000-0000-000000000061', '20000000-0000-0000-0000-0000000006e1', 'Persona protegida');
@@ -52,7 +53,7 @@ select throws_ok($$ insert into public.location_samples (workspace_id, protected
 select pg_temp.login('00000000-0000-0000-0000-0000000006a1');
 select throws_ok($$ select public.report_locations('40000000-0000-0000-0000-000000000061', '[{"lat": 1, "lon": 1, "recorded_at": "2026-12-09T10:00:00Z"}]') $$,
   '42501', null, 'un familiar no envía posiciones ajenas');
--- Familiares de la familia ven la ubicación (también un cuidador sin receive_sos).
+-- Familiares con permiso de ubicación la ven (también un cuidador sin receive_sos).
 select is((select count(*)::int from public.location_samples), 2, 'el administrador ve el historial');
 select is((select lat from public.latest_locations()), 40.2::double precision, 'latest_locations da la última posición');
 select pg_temp.login('00000000-0000-0000-0000-0000000006c1');

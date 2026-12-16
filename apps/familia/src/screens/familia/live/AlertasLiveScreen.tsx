@@ -17,7 +17,9 @@ import { FullScreenBanner } from '../../../push/FullScreenBanner';
 import { describeAge, isStale } from '../../../domain/location';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button, ErrorText } from '../../../ui/forms';
-import { AppText, StatusPill } from '../../../ui/primitives';
+import { AppText, Avatar, StatusPill } from '../../../ui/primitives';
+import { initialsOf, telUri } from '../../../domain/names';
+import { photoUri } from '../../../media/pickPhoto';
 import type { LocationSample } from './MapaLiveScreen';
 import type { FamilyData } from './useFamily';
 
@@ -181,6 +183,12 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
               testID={`alert-${e.status}`}
             >
               <View style={styles.row}>
+                <Avatar
+                  initials={initialsOf(personName(e.protected_person_id))}
+                  tint={colors.sos}
+                  size={44}
+                  uri={photoUri(family.avatars[`p:${e.protected_person_id}`])}
+                />
                 <AppText variant="title" style={{ flex: 1 }}>
                   SOS · {personName(e.protected_person_id)}
                 </AppText>
@@ -195,6 +203,19 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                 active
               />
               <Timeline e={e} feed={data} family={family} />
+              {(() => {
+                const phone = family.protectedPeople.find(
+                  (p) => p.id === e.protected_person_id,
+                )?.phone;
+                return phone ? (
+                  <Button
+                    label={`Llamar a ${personName(e.protected_person_id)}`}
+                    kind="secondary"
+                    testID="call-protected"
+                    onPress={() => void Linking.openURL(telUri(phone))}
+                  />
+                ) : null;
+              })()}
               {e.status === 'received' && (
                 <Button
                   label="Aceptar: yo me encargo"

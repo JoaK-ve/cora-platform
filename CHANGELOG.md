@@ -6,6 +6,78 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-12
+
+Aprobado por JoaK el 12/12/2026 («go con foto»).
+
+### Añadido
+- **Registro solo con invitación o código de alta (DP-02).** Supabase pregunta a la base de datos
+  antes de crear cada cuenta (`hook_before_user_created`) y la rechaza si el correo no se autorizó
+  antes con una invitación vigente o un código de alta (`reserve_signup`). Las cuentas que ya
+  existen y los teléfonos de Protegido no cambian. Crear una familia exige un código de alta o ser
+  el propietario de la plataforma, que los genera desde Círculo (`create_signup_code`).
+- **Perfil.** «Mi perfil» con nombre, parentesco, teléfono y foto; el administrador cambia el
+  nombre, el teléfono y la foto de la persona protegida. Botón «Llamar» en las alertas y en
+  Círculo. Fotos (JPEG 256 px) en la base de datos, visibles solo para la familia. Todo cambio
+  queda en la auditoría.
+- **Firma propia de los APK (DP-01)** con rotación de clave (APK Signature Scheme v3) desde la clave
+  debug: los teléfonos actualizan sin desinstalar y la clave debug ya no puede publicar encima.
+
+### Cambiado
+- **Botón SOS de Protegido: un toque** abre la cuenta atrás de 5 s con «Cancelar», igual que el
+  widget (antes había que mantenerlo pulsado 3 s y confirmar). Pedido por JoaK.
+- Los nombres al crear la familia, unirse o añadir una persona protegida vienen en blanco y son
+  obligatorios (antes «Familiar A» / «Persona protegida» se guardaban tal cual).
+
+## [0.4.0] - 2026-12-12
+
+Decisiones DP-05 y DP-06, aprobadas por JoaK el 11/12/2026. Compatible con las apps 0.3.x
+mientras se actualizan: nadie pierde la vista de la ubicación ni deja de enviarla al actualizar el
+servidor.
+
+### Añadido
+
+- Consentimiento de la persona protegida (DP-05): al abrir CORA Protegido 0.4.0 aparece «Antes de
+  empezar» con qué se comparte, quién lo ve, cuánto se guarda y que CORA no llama al 112.
+  «Acepto» o «Solo el SOS, sin compartir mi ubicación». Se guarda en el servidor con fecha y
+  versión del texto (v1). «Dejar de compartir mi ubicación» lo retira: el teléfono deja de enviar
+  posiciones y el servidor no guarda ninguna más; el SOS sigue funcionando. Familia → Círculo
+  muestra el estado de cada persona protegida.
+- Permiso de ubicación por familiar (DP-06): el administrador la ve siempre; cada familiar solo
+  con permiso. Círculo → Miembros: «Dar ubicación» / «Quitar ubicación» (queda en la auditoría).
+  Los familiares que ya estaban lo conservan y los invitados nuevos lo reciben al unirse. Sin
+  permiso, el mapa lo explica.
+- Retención (DP-07), vigilancia cada 15 min (DP-04) y respaldo nocturno cifrado (DP-09): ver
+  docs/release/RESPALDO.md.
+
+## [0.3.1] - 2026-12-11
+
+Solo CORA Familia. En la prueba de 0.2.1, «Probar alarma» abría la pantalla roja en Honor y Xiaomi,
+pero el SOS real llegaba como aviso normal: la alarma dependía del JavaScript de la app al recibir
+el aviso y ese camino nunca se había probado con un aviso real de Google.
+
+### Cambiado
+
+- La alarma del SOS la abre el código nativo (CoraMessagingService) en cuanto Google entrega el
+  aviso, sin esperar a la app. «Último intento» dice quién la abrió y con qué prioridad llegó el
+  aviso (si Android la rebajó, sale «NORMAL»).
+- Inicio automático: también OPPO, realme, OnePlus, vivo e iQOO.
+
+### Pruebas
+
+- E2E con un aviso REAL de Google (FCM) a la Familia del emulador, con la app cerrada y la pantalla
+  apagada: debe abrirse la pantalla roja y debe abrirla el servicio nativo. Los mensajes salen del
+  mismo código que usa el servidor (functions/_shared/fcm-mensajes.ts).
+
+## [0.3.0] - 2026-12-11
+
+### Añadido
+
+- Círculo familiar: el administrador genera un código «Invitar a un familiar» (un solo uso, 24 h);
+  la otra persona entra con su propio correo, toca «Tengo un código de invitación» y queda como
+  familiar que recibe los SOS. Límite de intentos fallidos y de miembros por familia.
+- E2E: segunda persona protegida en la misma familia e invitación con otra cuenta.
+
 ## [0.2.1] - 2026-12-11
 
 Arreglos tras la prueba de 0.2.0 en Honor. Lo marcado «por confirmar» solo se puede ver en un

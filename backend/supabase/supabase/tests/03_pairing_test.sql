@@ -12,6 +12,9 @@ insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('00000000-0000-0000-0000-0000000000d1', 'device-1@devices.cora.invalid', 'authenticated', 'authenticated', '{"cora_kind":"device"}'),
   ('00000000-0000-0000-0000-0000000000d2', 'device-2@devices.cora.invalid', 'authenticated', 'authenticated', '{"cora_kind":"device"}'),
   ('00000000-0000-0000-0000-0000000000d3', 'device-3@devices.cora.invalid', 'authenticated', 'authenticated', '{"cora_kind":"device"}');
+-- 0.5.0 (DP-02): crear familias sin código de alta es solo del propietario de la plataforma.
+insert into private.platform_admins (user_id) values
+  ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000a2');
 
 create function pg_temp.login(p_user uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);

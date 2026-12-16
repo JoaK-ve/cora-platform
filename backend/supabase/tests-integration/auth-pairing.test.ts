@@ -1,5 +1,7 @@
 // I2 · Integración contra Supabase local: OTP real por correo (Mailpit), emparejamiento con la
 // función `pair-device`, sesiones y revocación. Datos ficticios. Requiere `supabase start`.
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 const API = process.env.SUPABASE_API_URL ?? '';
@@ -93,7 +95,45 @@ function jwtLifetime(token: string): number {
   return payload.exp - payload.iat;
 }
 
+// 0.5.0 (DP-02): solo se crean cuentas con invitación o código de alta. Para las pruebas se crea un
+// código de alta directamente con service_role (el creador es una cuenta técnica de teléfono, que
+// el filtro deja pasar).
+async function altaCode(): Promise<string> {
+  const code = `T${Math.random().toString(36).slice(2, 9).toUpperCase().padEnd(7, 'X')}`;
+  const owner = await call(
+    '/auth/v1/admin/users',
+    {
+      email: `device-alta-${crypto.randomUUID()}@devices.cora.invalid`,
+      password: `${crypto.randomUUID()}Aa1!`,
+      email_confirm: true,
+      app_metadata: { cora_kind: 'device' },
+    },
+    SERVICE,
+    SERVICE,
+  );
+  expect(owner.status).toBe(200);
+  const hash = createHash('sha256').update(code).digest('hex');
+  const ins = await call(
+    '/rest/v1/signup_codes',
+    {
+      code_hash: `\\x${hash}`,
+      created_by: owner.body.id,
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+    SERVICE,
+    SERVICE,
+  );
+  expect(ins.status).toBe(201);
+  return code;
+}
+
+async function reserve(email: string): Promise<void> {
+  const r = await rpc('reserve_signup', { p_email: email, p_code: await altaCode() });
+  expect(r.body.kind).toBe('alta');
+}
+
 async function familySession(email: string): Promise<{ access: string; refresh: string }> {
+  await reserve(email);
   expect((await call('/auth/v1/otp', { email, create_user: true })).status).toBe(200);
   const code = await latestOtp(email);
   const verified = await call('/auth/v1/verify', { type: 'email', email, token: code });
@@ -109,6 +149,7 @@ describe.skipIf(!enabled)('I2 · OTP de familiares y emparejamiento de CORA Prot
 
   it('OTP: código correcto da sesión de 15 min; incorrecto o reutilizado no', async () => {
     const email = `familiar-otp-${run}@ejemplo.test`;
+    await reserve(email);
     expect((await call('/auth/v1/otp', { email, create_user: true })).status).toBe(200);
     const code = await latestOtp(email);
     const wrong = code === '000000' ? '111111' : '000000';
@@ -121,6 +162,17 @@ describe.skipIf(!enabled)('I2 · OTP de familiares y emparejamiento de CORA Prot
     expect(
       (await call('/auth/v1/verify', { type: 'email', email, token: code })).status,
     ).toBeGreaterThanOrEqual(400);
+  });
+
+  it('DP-02: sin invitación ni código de alta no se crea ninguna cuenta', async () => {
+    const before = await userCount();
+    const r = await call('/auth/v1/otp', {
+      email: `sin-codigo-${run}@ejemplo.test`,
+      create_user: true,
+    });
+    expect(r.status).toBe(403);
+    expect(r.body.msg).toBe('signup_requires_code');
+    expect(await userCount()).toBe(before);
   });
 
   it('Sin Auth anónima y sin acceso con contraseña sin confirmar el correo', async () => {

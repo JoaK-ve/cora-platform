@@ -10,8 +10,10 @@ import type { MapData } from '../../../map/mapHtml';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/forms';
 import { Icon } from '../../../ui/Icon';
-import { AppText } from '../../../ui/primitives';
-import type { FamilyData } from './useFamily';
+import { AppText, Avatar } from '../../../ui/primitives';
+import { initialsOf } from '../../../domain/names';
+import { photoUri } from '../../../media/pickPhoto';
+import { canSeeLocation, type FamilyData } from './useFamily';
 
 export type LocationSample = {
   protected_person_id: string;
@@ -83,6 +85,13 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
             </AppText>
           </View>
         ) : null}
+        {!canSeeLocation(family) ? (
+          <View style={[styles.banner, shadow.card]} testID="no-location-permission">
+            <AppText variant="caption" color={colors.amberText}>
+              No tienes permiso para ver la ubicación. Pídeselo al administrador de la familia.
+            </AppText>
+          </View>
+        ) : null}
         <View style={{ flex: 1 }} pointerEvents="none" />
         {people.map(({ person, loc }) => (
           <Pressable
@@ -103,6 +112,12 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
                         : colors.offline,
                   },
                 ]}
+              />
+              <Avatar
+                initials={initialsOf(person.display_name)}
+                tint={colors.sos}
+                size={32}
+                uri={photoUri(family.avatars[`p:${person.id}`])}
               />
               <AppText variant="heading" style={{ flex: 1 }}>
                 {person.display_name}

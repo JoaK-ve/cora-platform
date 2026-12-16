@@ -74,7 +74,12 @@ object SosAlarm {
 
   private fun tag(alertId: String) = "alarm:$alertId"
 
-  fun show(context: Context, alertId: String, title: String, body: String) {
+  fun show(context: Context, alertId: String, title: String, body: String, via: String = "JavaScript de la app") {
+    // El aviso nativo y el JavaScript de la app pueden pedir la misma alarma: se abre una vez.
+    val prefs = context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE)
+    val now = System.currentTimeMillis()
+    if (via != "prueba" && prefs.getString("last_alert", null) == alertId && now - prefs.getLong("last_alert_at", 0) < 60_000) return
+    prefs.edit().putString("last_alert", alertId).putLong("last_alert_at", now).apply()
     ensureChannel(context)
     val code = alertId.hashCode()
     val full = Intent(context, SosAlarmActivity::class.java).apply {
@@ -117,7 +122,7 @@ object SosAlarm {
     }
     log(
       context,
-      "alarma mostrada · pantalla completa ${if (canFullScreen(context)) "permitida" else "NO permitida"}" +
+      "alarma mostrada ($via) · pantalla completa ${if (canFullScreen(context)) "permitida" else "NO permitida"}" +
         " · sobre otras apps ${if (canOverlay(context)) "sí" else "no"} · apertura directa $direct",
     )
   }

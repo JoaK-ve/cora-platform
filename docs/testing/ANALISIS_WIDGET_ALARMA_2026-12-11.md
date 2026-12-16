@@ -73,3 +73,14 @@ comprobarlas en un teléfono real. Este documento separa lo **comprobado** de lo
 ## Compilación
 Se compilan las dos apps (Familia por la alarma, Protegido por el widget) solo cuando pase el
 emulador, con versión 0.2.1 visible y con los QR.
+
+## Actualización 20:40 — causas confirmadas en el emulador
+
+- **Widget: causa real encontrada.** El archivo Android del widget se llamaba `widget.native.tsx`
+  y el de la web `widget.ts`. Metro (el empaquetador) busca primero por extensión `.ts` y luego por
+  plataforma, así que en los APK se cargaba la **versión web**: no avisaba al widget, decía siempre
+  «no hay widget» y no podía colocarlo. Explica los tres síntomas del Honor. Arreglo: mismo nombre
+  de extensión (`widget.native.ts`) y una prueba automática que impide que vuelva a pasar.
+- **Alarma:** en el emulador (Android estándar) con la pantalla apagada y **sin** «Mostrar sobre
+  otras apps», la pantalla roja se abre (registro: «pantalla completa permitida · apertura directa
+  no»). En el Honor queda **por confirmar en tu móvil** con el botón «Probar alarma».
