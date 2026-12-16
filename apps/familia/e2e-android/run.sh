@@ -97,9 +97,15 @@ flow 07-familia-acepta
 # 0.6.0: la tarjeta de la alerta aceptada no se descuadra (antes el título salía en vertical).
 TITLE_BOUNDS=""
 for _ in 1 2 3 4 5; do
-  adb exec-out uiautomator dump /dev/tty > "$OUT/ui-aceptada.xml" 2>/dev/null || true
-  TITLE_BOUNDS=$( (grep -o 'resource-id="alert-title"[^>]*bounds="[^"]*"' "$OUT/ui-aceptada.xml" || true) |
-    sed -n 's/.*bounds="\(.*\)"/\1/p' | head -1)
+  # Maestro lee la jerarquía de forma fiable (uiautomator dump falla a veces mientras la pantalla
+  # se redibuja); el dump queda como segunda opción.
+  TITLE_BOUNDS=$(maestro hierarchy 2>/dev/null | sed -n '/^{/,$p' |
+    jq -r '[.. | objects | select(.attributes?["resource-id"] == "alert-title") | .attributes.bounds] | first // empty' 2>/dev/null || true)
+  if [[ -z "$TITLE_BOUNDS" ]]; then
+    adb exec-out uiautomator dump /dev/tty > "$OUT/ui-aceptada.xml" 2>/dev/null || true
+    TITLE_BOUNDS=$( (grep -o 'resource-id="alert-title"[^>]*bounds="[^"]*"' "$OUT/ui-aceptada.xml" || true) |
+      sed -n 's/.*bounds="\(.*\)"/\1/p' | head -1)
+  fi
   [[ -n "$TITLE_BOUNDS" ]] && break
   sleep 2
 done
