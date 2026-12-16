@@ -35,7 +35,8 @@ create function pg_temp.login(p_user uuid) returns void language sql as $$
 $$;
 grant execute on function pg_temp.login(uuid) to authenticated, anon;
 create function pg_temp.n(p_kind text) returns integer language sql security definer as $$
-  select count(*)::int from public.family_notices where kind = p_kind;
+  select count(*)::int from public.family_notices
+  where kind = p_kind and workspace_id = '10000000-0000-0000-0000-000000000121';
 $$;
 grant execute on function pg_temp.n(text) to authenticated;
 -- Posición a `m` metros al norte del centro de la zona (1° de latitud ≈ 111 195 m).
@@ -108,7 +109,8 @@ select pg_temp.login('00000000-0000-0000-0000-0000000012e1');
 select ok(public.pending_wellbeing('40000000-0000-0000-0000-000000000121') ->> 'prompt_id' is not null, 'el teléfono ve la pregunta pendiente');
 -- Sin respuesta a tiempo: aviso a la familia.
 reset role;
-update public.wellbeing_prompts set deadline_at = now() - interval '1 minute';
+update public.wellbeing_prompts set deadline_at = now() - interval '1 minute'
+  where protected_person_id = '30000000-0000-0000-0000-000000000121';
 select private.process_wellbeing();
 select is(pg_temp.n('wellbeing_missed'), 3, 'no contesta: aviso a los 3 familiares que reciben SOS');
 set local role authenticated;
