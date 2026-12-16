@@ -32,7 +32,7 @@ import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
 import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/widget';
-import { versionLabel } from '../../../version';
+import { APP_VERSION, versionLabel } from '../../../version';
 
 const PAIRING_KEY = 'cora.demo.pairing';
 /** Consentimiento (DP-05) guardado en el teléfono: versión aceptada o «solo SOS». */
@@ -247,6 +247,14 @@ function Home({
       clearInterval(id);
     };
   }, [shareLocation]);
+
+  // Versión de la app en el servidor: desde 0.6.0 la familia recibe «sin noticias del móvil» si
+  // deja de enviar posiciones (este teléfono las manda cada 5 min aunque no se mueva).
+  useEffect(() => {
+    void client
+      .rpc('device_hello', { p_device_id: pairing.device_id, p_app_version: APP_VERSION })
+      .catch(() => undefined);
+  }, [client, pairing.device_id]);
 
   // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
   useEffect(() => {

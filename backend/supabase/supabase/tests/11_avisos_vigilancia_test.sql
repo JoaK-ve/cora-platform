@@ -2,7 +2,7 @@
 -- borrado de ubicaciones a los 7 días y tiempos del SOS. Datos ficticios.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000011a1', 'av-a@ejemplo.test', 'authenticated', 'authenticated'),
@@ -81,6 +81,11 @@ select throws_ok($$ select public.claim_notice_batch(10) $$, '42501', null, 'los
 -- Sin señales: sin posiciones en 60 min → un aviso; vuelve → aviso de vuelta.
 reset role;
 update public.location_samples set received_at = now() - interval '90 minutes';
+select is(private.check_offline(), 0, 'app anterior a 0.6.0 (sin envío periódico): no se vigila');
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000011e1');
+select lives_ok($$ select public.device_hello('40000000-0000-0000-0000-000000000111', '0.6.0') $$, 'el teléfono dice su versión');
+reset role;
 select is(private.check_offline(), 1, 'sin señales 90 min: se detecta');
 select is(private.check_offline(), 0, 'no se repite');
 select is(pg_temp.notices('device_offline'), 2, 'aviso «sin noticias» a los 2 familiares');

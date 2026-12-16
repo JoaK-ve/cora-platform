@@ -214,6 +214,9 @@ docker exec supabase_db_cora-mvp psql -U postgres -At -c \
   "update public.protected_people set phone = '611223344' where display_name = 'Persona protegida'"
 flow 21-perfil
 flow 22-protegido-ajustes
+APPV=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c "select string_agg(distinct app_version, ',') from public.devices where revoked_at is null")
+echo "Versión de Protegido en el servidor: $APPV"
+[[ "$APPV" == *"$(node -p "require('../app.json').expo.version")"* ]] || { echo "Protegido no informó su versión (device_hello)"; exit 1; }
 PROFILE=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
   "select count(*) from public.workspace_members where display_name = 'Familiar B' and relation = 'Hija' and phone = '600112233'")
 echo "Perfil guardado en el servidor: $PROFILE"

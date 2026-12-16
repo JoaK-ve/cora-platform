@@ -164,6 +164,34 @@ create trigger location_samples_notices after insert on public.location_samples
   for each row execute function private.on_location_sample();
 
 -- ---------------------------------------------------------------------------------------------
+-- Versión de la app en cada teléfono protegido. Solo los teléfonos con 0.6.0 o posterior envían
+-- posición cada 5 min aunque no se muevan: solo a esos se les vigila «sin señales» (con una
+-- versión anterior, un móvil quieto parecería apagado).
+-- ---------------------------------------------------------------------------------------------
+alter table public.devices
+  add column app_version text check (char_length(app_version) <= 20),
+  add column app_version_at timestamptz;
+
+create function public.device_hello(p_device_id uuid, p_app_version text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_device public.devices := private.own_device(p_device_id);
+begin
+  if p_app_version is null or p_app_version !~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  update public.devices set app_version = p_app_version, app_version_at = now()
+  where id = v_device.id;
+end;
+$$;
+revoke all on function public.device_hello(uuid, text) from public, anon;
+grant execute on function public.device_hello(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------------------------
 -- Móvil sin señales (pg_cron cada 5 minutos)
 -- ---------------------------------------------------------------------------------------------
 create function private.check_offline()
@@ -189,7 +217,11 @@ begin
     where st.offline_since is null
       and last.received_at < now() - v_limit
       -- Solo si ese teléfono sigue vinculado y comparte la ubicación.
-      and exists (select 1 from public.devices d where d.id = last.device_id and d.revoked_at is null)
+      and exists (
+        select 1 from public.devices d
+        where d.id = last.device_id and d.revoked_at is null
+          and string_to_array(d.app_version, '.')::int[] >= array[0, 6, 0]
+      )
       and not private.consent_withdrawn(last.device_id)
   loop
     insert into private.person_status (protected_person_id, offline_since)
