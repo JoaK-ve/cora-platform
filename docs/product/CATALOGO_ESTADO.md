@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 16 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.5.0 publicada, commit aa6d761).
+Actualizado: 16 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.6.0 publicada, commit 8e6e7d5).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -11,19 +11,19 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | Estado | Total |
 | --- | ---: |
 | 🟢 VALIDADA | 62 |
-| 🟡 IMPLEMENTADA | 11 |
+| 🟡 IMPLEMENTADA | 17 |
 | 🔵 EN DESARROLLO | 0 |
-| ⚪ PLANIFICADA | 19 |
+| ⚪ PLANIFICADA | 13 |
 | **Total** | **92** |
 
-Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
 | CORA Protegido | 23 | 2 | 0 | 2 |
 | CORA Familia | 26 | 2 | 0 | 1 |
 | Funcionalidades compartidas | 11 | 3 | 0 | 0 |
-| Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
+| Funcionalidades para futuras versiones | 2 | 10 | 0 | 10 |
 
 ## 1. CORA Protegido
 
@@ -140,7 +140,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 9 | Historial de eventos y alertas. | 🟢 **VALIDADA** | Historial y auditoría inmutables; comprobado en el servidor (16-dic). |
 | 10 | Sincronización de estados. | 🟢 **VALIDADA** |  |
 | 11 | Persistencia de información. | 🟢 **VALIDADA** | Los datos se conservan a través de 4 versiones; las copias nocturnas crecen de 36 a 86 KB desde el 11-dic. |
-| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. El borrado de ubicaciones a los 7 días está programado, pero no tiene prueba ni evidencia en producción. |
+| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. Borrado de ubicaciones a los 7 días: con prueba automática y vigilado desde 0.6.0; falta ver un borrado hecho en «Estado del servidor». |
 | 13 | Control de acceso. | 🟢 **VALIDADA** | Reglas en las 18 tablas; comprobado que una familia no ve nada de otra (16-dic). |
 | 14 | Recuperación ante problemas de conexión. | 🟢 **VALIDADA** | Cola de SOS validada en modo avión (16-dic). La cola de ubicación, sin prueba expresa. |
 
@@ -172,12 +172,12 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 7 | Aviso de batería baja del dispositivo protegido. | ⚪ **PLANIFICADA** | Ya se ve el % en el mapa, sin aviso. |
-| 8 | Aviso de pérdida de conexión. | ⚪ **PLANIFICADA** |  |
-| 9 | Aviso de dispositivo sin actividad o desconectado. | ⚪ **PLANIFICADA** | Se ve «hace X min», sin aviso. |
-| 10 | Comprobaciones periódicas de estado. | ⚪ **PLANIFICADA** |  |
+| 7 | Aviso de batería baja del dispositivo protegido. | 🟡 **IMPLEMENTADA** | 0.6.0 (16-dic): push a la familia al bajar del 20 %. Por confirmar en tu móvil. |
+| 8 | Aviso de pérdida de conexión. | 🟡 **IMPLEMENTADA** | 0.6.0: push si el móvil protegido pasa 60 min sin dar señales, y otro cuando vuelve. Por confirmar en tu móvil. |
+| 9 | Aviso de dispositivo sin actividad o desconectado. | 🟡 **IMPLEMENTADA** | 0.6.0: el mismo aviso de «sin señales» (60 min). Por confirmar en tu móvil. |
+| 10 | Comprobaciones periódicas de estado. | 🟡 **IMPLEMENTADA** | 0.6.0: el servidor revisa cada 5 min el estado de cada móvil protegido. |
 | 11 | Recordatorios de comprobación de bienestar. | ⚪ **PLANIFICADA** |  |
-| 12 | Avisos preventivos a familiares. | ⚪ **PLANIFICADA** |  |
+| 12 | Avisos preventivos a familiares. | 🟡 **IMPLEMENTADA** | 0.6.0: batería baja y móvil sin señales. Por confirmar en tu móvil. |
 
 ### C. Gestión familiar avanzada
 
@@ -196,7 +196,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | ---: | --- | --- | --- |
 | 19 | Notificaciones push reales. | 🟢 **VALIDADA** | Firebase; ~1 s (9-dic). |
 | 20 | Avisos persistentes de emergencia. | 🟢 **VALIDADA** | Pantalla roja a pantalla completa (0.3.1): validada en Honor (~1 s) y en Xiaomi (0.4.0, pero tarda mucho). |
-| 21 | Notificaciones de cambios de estado. | ⚪ **PLANIFICADA** | Hoy los cambios se ven dentro de la app, sin aviso push. |
+| 21 | Notificaciones de cambios de estado. | 🟡 **IMPLEMENTADA** | 0.6.0: push a los demás cuando alguien atiende, resuelve o se cancela la alerta. Por confirmar en tu móvil. |
 | 22 | Avisos configurables para cada cuidador. | ⚪ **PLANIFICADA** |  |
 
 ## 6. Añadidas durante el desarrollo (fuera de las 92)
@@ -205,15 +205,19 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | ---: | --- | --- | --- |
 | 1 | Código de alta para familias nuevas (filtro al crear cuenta). | 🟢 **VALIDADA** | 0.5.0. Validado en Honor y Xiaomi. |
 | 2 | Perfil de cada persona: nombre, parentesco, teléfono y botón «Llamar». | 🟢 **VALIDADA** | 0.5.0. |
-| 3 | Foto de perfil (privada por familia). | 🟢 **VALIDADA** | 0.5.0, en Círculo, Alertas y Mapa. En la pantalla roja del SOS aún no. |
+| 3 | Foto de perfil (privada por familia). | 🟢 **VALIDADA** | 0.5.0, en Círculo, Alertas y Mapa. |
 | 4 | Firma propia de las apps (instala encima sin desinstalar). | 🟢 **VALIDADA** | 0.5.0, clave propia con rotación. |
 | 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟢 **VALIDADA** | Desde 0.2.1, visto (16-dic). |
-| 6 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
-| 7 | Vigilancia del servidor cada 15 min. | 🟡 **IMPLEMENTADA** | GitHub solo la ha ejecutado 6 veces en 4,5 días (debían ser unas 430). |
+| 6 | Foto en la pantalla roja del SOS. | 🟡 **IMPLEMENTADA** | 0.6.0. Por confirmar en tu móvil. |
+| 7 | La pantalla roja se quita sola en los demás móviles cuando alguien atiende. | 🟡 **IMPLEMENTADA** | 0.6.0. Por confirmar en tu móvil. |
+| 8 | Tiempos de cada SOS (envío, llegada a cada móvil, origen widget o botón). | 🟡 **IMPLEMENTADA** | 0.6.0. Por confirmar en tu móvil. |
+| 9 | Guía de ajustes del móvil por marca (batería, inicio automático). | 🟡 **IMPLEMENTADA** | 0.6.0. Por confirmar en tu móvil. |
+| 10 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 11 | Vigilancia del servidor. | 🟡 **IMPLEMENTADA** | Sustituida en 0.6.0 por una vigilancia interna cada 5 min (ya funciona en el servidor). Pasa a verde cuando veas en «Estado del servidor» unas 288 revisiones en 24 h. |
 
 ## Cómo mantenerlo
 
 - Cuando Claude empiece algo, pasa a EN DESARROLLO; al publicarse, a IMPLEMENTADA; cuando JoaK lo pruebe en su móvil, a VALIDADA.
-- Publicado: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
-- Pendiente de probar: todo lo que necesita una segunda cuenta de familiar (móvil de tu esposa).
-- Anotado para la próxima versión: arreglo de la tarjeta de alerta aceptada que se descuadra, foto en la pantalla roja, retraso de la pantalla roja en Xiaomi, guía de permisos por marca.
+- Publicado antes: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
+- Pendiente de probar: quitar la ubicación a un familiar.
+- 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Todo por confirmar en tu móvil.
