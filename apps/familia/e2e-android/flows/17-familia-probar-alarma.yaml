@@ -8,11 +8,9 @@ name: Familia · «Probar alarma» (luego se apaga la pantalla)
 - tapOn: Círculo
 - scrollUntilVisible:
     element:
-      id: phone-setup
+      id: phone-setup-summary
     direction: DOWN
     timeout: 20000
-- assertVisible:
-    id: phone-setup-summary
 - takeScreenshot: 20b-ajustes-movil
 - scrollUntilVisible:
     element:
