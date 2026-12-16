@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 38 |
-| 🟡 IMPLEMENTADA | 35 |
+| 🟢 VALIDADA | 40 |
+| 🟡 IMPLEMENTADA | 33 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
@@ -21,7 +21,7 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
 | CORA Protegido | 11 | 14 | 0 | 2 |
-| CORA Familia | 18 | 10 | 0 | 1 |
+| CORA Familia | 20 | 8 | 0 | 1 |
 | Funcionalidades compartidas | 7 | 7 | 0 | 0 |
 | Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
@@ -110,8 +110,8 @@ Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | ---: | --- | --- | --- |
 | 19 | Varios familiares pueden estar vinculados a una persona protegida. | 🟢 **VALIDADA** | Validado con tu esposa y tu hijo (16-dic). |
 | 20 | Todos los cuidadores autorizados pueden recibir alertas. | 🟢 **VALIDADA** | Validado con cuentas distintas; a tu esposa le sonó la alarma en la calle, con datos móviles (16-dic). |
-| 21 | El primer cuidador que acepta se hace responsable. | 🟡 **IMPLEMENTADA** | El servidor bloquea una segunda aceptación. |
-| 22 | Los demás familiares pueden conocer quién está atendiendo la alerta. | 🟡 **IMPLEMENTADA** |  |
+| 21 | El primer cuidador que acepta se hace responsable. | 🟢 **VALIDADA** | El servidor bloquea una segunda aceptación. Validado con tu esposa y tu hijo (16-dic). |
+| 22 | Los demás familiares pueden conocer quién está atendiendo la alerta. | 🟢 **VALIDADA** | «Aceptada por…» visto con varias cuentas (16-dic). |
 | 23 | Escalado de alertas cuando nadie responde. | 🟢 **VALIDADA** | Reaviso a los 2 min llegó a tu móvil (9-dic). Aviso al administrador a los 5 min. |
 | 24 | Configuración de tiempos de escalado. | ⚪ **PLANIFICADA** | Fijos en el servidor (2 y 5 min); sin pantalla. |
 | 25 | Gestión de permisos y accesos. | 🟡 **IMPLEMENTADA** | Permiso de ubicación por familiar, revocar dispositivos e invitaciones (solo el administrador). Falta probarlo con otra cuenta. |
