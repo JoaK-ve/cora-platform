@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 47 |
-| 🟡 IMPLEMENTADA | 26 |
+| 🟢 VALIDADA | 62 |
+| 🟡 IMPLEMENTADA | 11 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
@@ -20,8 +20,8 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 14 | 11 | 0 | 2 |
-| CORA Familia | 20 | 8 | 0 | 1 |
+| CORA Protegido | 23 | 2 | 0 | 2 |
+| CORA Familia | 26 | 2 | 0 | 1 |
 | Funcionalidades compartidas | 11 | 3 | 0 | 0 |
 | Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
@@ -34,11 +34,11 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 1 | Botón SOS de emergencia. | 🟢 **VALIDADA** | Probado en tus móviles (9-dic). |
 | 2 | Activación de alerta mediante pulsación. | 🟢 **VALIDADA** | Desde 0.5.0: un toque y cuenta atrás de 5 s, como el widget. Validado en Honor y Xiaomi. |
 | 3 | Confirmación visual de que el SOS se ha enviado. | 🟢 **VALIDADA** |  |
-| 4 | Confirmación de que la familia ha recibido la alerta. | 🟡 **IMPLEMENTADA** | «Tu familia ha recibido el aviso». Sin prueba expresa en móvil. |
+| 4 | Confirmación de que la familia ha recibido la alerta. | 🟢 **VALIDADA** | «Tu familia ha recibido el aviso», visto en tus móviles (16-dic). |
 | 5 | Información sobre quién ha aceptado hacerse cargo. | 🟢 **VALIDADA** | «Fulano está en ello». Ciclo completo probado el 9-dic. |
 | 6 | Aviso cuando la alerta ha sido atendida. | 🟢 **VALIDADA** | «Alerta resuelta». Ciclo completo probado el 9-dic. |
-| 7 | Posibilidad de cancelar una alerta antes de que sea aceptada. | 🟡 **IMPLEMENTADA** | Solo mientras nadie la ha aceptado. |
-| 8 | Protección frente a pulsaciones accidentales o repetidas. | 🟢 **VALIDADA** | Cuenta atrás de 5 s con «Cancelar» (validado en 0.5.0). Las repeticiones no duplican la alerta y hay límite (esto último sin prueba expresa). |
+| 7 | Posibilidad de cancelar una alerta antes de que sea aceptada. | 🟢 **VALIDADA** | «Cancelar: estoy bien» antes de que nadie la acepte. Validado (16-dic). |
+| 8 | Protección frente a pulsaciones accidentales o repetidas. | 🟢 **VALIDADA** | Cuenta atrás de 5 s con «Cancelar» (validado en 0.5.0). Dos pulsaciones sin conexión llegan como una sola alerta (16-dic). |
 | 9 | Registro de eventos relacionados con cada alerta. | 🟢 **VALIDADA** | Registro que no se puede borrar ni modificar. Comprobado en el servidor (pruebas automáticas, 16-dic). |
 
 ### B. Localización
@@ -48,7 +48,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 10 | Obtener ubicación GPS del dispositivo. | 🟢 **VALIDADA** |  |
 | 11 | Compartir ubicación con familiares autorizados. | 🟢 **VALIDADA** |  |
 | 12 | Mostrar la ubicación actual. | ⚪ **PLANIFICADA** | Protegido solo dice «Ubicación compartida»; el mapa está en Familia (validado). |
-| 13 | Indicar cuándo se actualizó la última ubicación. | 🟡 **IMPLEMENTADA** | «Enviada a las HH:MM». |
+| 13 | Indicar cuándo se actualizó la última ubicación. | 🟢 **VALIDADA** | «Enviada a las HH:MM», visto (16-dic). |
 | 14 | Mostrar información sobre la precisión de la ubicación. | ⚪ **PLANIFICADA** | Se envía y Familia la ve (±m), pero Protegido no la muestra. |
 | 15 | Compartir ubicación durante una alerta SOS. | 🟡 **IMPLEMENTADA** | La alerta muestra la última posición enviada; al pulsar SOS no se pide una posición nueva. |
 
@@ -59,19 +59,19 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 16 | Comunicación con CORA Familia a través de Internet. | 🟢 **VALIDADA** |  |
 | 17 | Funcionamiento mediante Wi-Fi o datos móviles. | 🟡 **IMPLEMENTADA** | Familia ya validada con datos móviles (16-dic); Protegido con datos móviles, por confirmar. |
 | 18 | Guardar alertas cuando no existe conexión. | 🟢 **VALIDADA** | Se guarda en el teléfono. Validado en modo avión (16-dic). |
-| 19 | Reintentar el envío cuando se recupera Internet. | 🟢 **VALIDADA** | Validado: al quitar el modo avión sonaron las alarmas (16-dic). Que no se duplique la alerta no se ha comprobado aparte. |
-| 20 | Mantener la vinculación familiar aunque se cierre la aplicación. | 🟡 **IMPLEMENTADA** |  |
-| 21 | Mantener la sesión del dispositivo. | 🟡 **IMPLEMENTADA** | Renovación automática de la sesión. |
-| 22 | Mostrar el estado de conexión y comunicación. | 🟡 **IMPLEMENTADA** | «Conectado / Sin conexión». |
+| 19 | Reintentar el envío cuando se recupera Internet. | 🟢 **VALIDADA** | Validado: al quitar el modo avión sonaron las alarmas (16-dic). Llega una sola alerta aunque se pulse dos veces. |
+| 20 | Mantener la vinculación familiar aunque se cierre la aplicación. | 🟢 **VALIDADA** | Tras apagar y encender el móvil, el SOS del widget llegó sin volver a vincular (16-dic). |
+| 21 | Mantener la sesión del dispositivo. | 🟢 **VALIDADA** | Se mantiene tras reiniciar el móvil (16-dic). |
+| 22 | Mostrar el estado de conexión y comunicación. | 🟢 **VALIDADA** | «Conectado / Sin conexión», visto (16-dic). |
 
 ### D. Experiencia de usuario
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 23 | Interfaz sencilla y accesible. | 🟡 **IMPLEMENTADA** | Ajustes visuales 0.2.0 hechos. |
+| 23 | Interfaz sencilla y accesible. | 🟢 **VALIDADA** | Usada a diario por la familia (16-dic). |
 | 24 | Botón SOS grande y fácilmente identificable. | 🟢 **VALIDADA** |  |
-| 25 | Mensajes claros y fáciles de entender. | 🟡 **IMPLEMENTADA** |  |
-| 26 | Indicadores visuales del estado de las alertas. | 🟡 **IMPLEMENTADA** | Enviada → Recibida → Aceptada → Resuelta. |
+| 25 | Mensajes claros y fáciles de entender. | 🟢 **VALIDADA** | Vistos en tus móviles (16-dic). |
+| 26 | Indicadores visuales del estado de las alertas. | 🟢 **VALIDADA** | Enviada → Recibida → Aceptada → Resuelta, visto (16-dic). |
 | 27 | Widget de acceso rápido a las funciones de protección. | 🟢 **VALIDADA** | Widget nativo validado en Honor (10-dic). El estado dentro del widget (0.2.1) está por confirmar en tu móvil. |
 
 ## 2. CORA Familia
@@ -85,7 +85,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 3 | Creación de un grupo familiar. | 🟢 **VALIDADA** |  |
 | 4 | Vinculación de personas protegidas mediante código. | 🟢 **VALIDADA** |  |
 | 5 | Incorporación de familiares y cuidadores. | 🟢 **VALIDADA** | «Invitar a un familiar» con código de un solo uso (0.3.0). Validado con las cuentas de tu esposa y tu hijo (16-dic). |
-| 6 | Gestión de dispositivos vinculados. | 🟡 **IMPLEMENTADA** | Lista y botón «Revocar». |
+| 6 | Gestión de dispositivos vinculados. | 🟢 **VALIDADA** | Lista y «Revocar»: revocado y vuelto a añadir (16-dic). |
 | 7 | Administración de permisos individuales. | 🟡 **IMPLEMENTADA** | «Dar / Quitar ubicación» por familiar (0.4.0). Solo se ve con un segundo familiar: falta probarlo en móvil. Recibir SOS no se puede quitar. |
 
 ### B. Gestión de alertas
@@ -95,14 +95,14 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 8 | Recepción de alertas SOS. | 🟢 **VALIDADA** |  |
 | 9 | Notificación de nuevas alertas. | 🟢 **VALIDADA** | Llega en ~1 s. Con el móvil bloqueado tardó 27–82 s (Honor). |
 | 10 | Visualización de la persona que solicita ayuda. | 🟢 **VALIDADA** |  |
-| 11 | Consulta de la ubicación asociada a la alerta. | 🟡 **IMPLEMENTADA** | Última posición en la tarjeta + «Cómo llegar». |
+| 11 | Consulta de la ubicación asociada a la alerta. | 🟢 **VALIDADA** | Última posición en la tarjeta + «Cómo llegar», visto (16-dic). |
 | 12 | Aceptación de una alerta. | 🟢 **VALIDADA** |  |
 | 13 | Acción «Yo me encargo». | 🟢 **VALIDADA** | Botón «Aceptar: yo me encargo». |
 | 14 | Identificación del familiar que ha aceptado. | 🟢 **VALIDADA** | «Fulano se está encargando». |
 | 15 | Resolución de la alerta. | 🟢 **VALIDADA** | «Atendida» o «Falsa alarma». |
-| 16 | Cancelación de alertas cuando corresponda. | 🟡 **IMPLEMENTADA** | La cancela la persona protegida; Familia ve «Cancelada». |
+| 16 | Cancelación de alertas cuando corresponda. | 🟢 **VALIDADA** | La cancela la persona protegida; Familia ve «Cancelada». Validado (16-dic). |
 | 17 | Consulta del estado actualizado de cada alerta. | 🟢 **VALIDADA** | Se actualiza cada 2 s. |
-| 18 | Historial de alertas e incidencias. | 🟡 **IMPLEMENTADA** | Historial compacto con «Ver más» (0.2.0). |
+| 18 | Historial de alertas e incidencias. | 🟢 **VALIDADA** | Historial compacto con «Ver más», visto (16-dic). |
 
 ### C. Gestión de cuidadores
 
@@ -121,8 +121,8 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
 | 26 | Visualización de la ubicación de la persona protegida. | 🟢 **VALIDADA** | Mapa y Satélite. |
-| 27 | Consulta de la última ubicación conocida. | 🟡 **IMPLEMENTADA** | «Última posición conocida» si pasan más de 15 min. |
-| 28 | Información sobre antigüedad y precisión de la ubicación. | 🟡 **IMPLEMENTADA** | «Hace X min · ±Y m». |
+| 27 | Consulta de la última ubicación conocida. | 🟢 **VALIDADA** | «Última posición conocida» si pasan más de 15 min, visto (16-dic). |
+| 28 | Información sobre antigüedad y precisión de la ubicación. | 🟢 **VALIDADA** | «Hace X min · ±Y m», visto (16-dic). |
 | 29 | Acceso condicionado al consentimiento y permisos correspondientes. | 🟢 **VALIDADA** | Sin consentimiento el servidor descarta la ubicación; consentimiento validado en 0.4.0 (Honor y Xiaomi). El permiso por familiar, pendiente de probar con otra cuenta. |
 
 ## 3. Funcionalidades compartidas
@@ -152,7 +152,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | Recibida | 🟢 **VALIDADA** | Aviso en ~1 s. |
 | Aceptada | 🟢 **VALIDADA** | «Aceptar: yo me encargo». |
 | Atendida | 🟢 **VALIDADA** | «Atendida» o «Falsa alarma». |
-| Cancelada | 🟡 **IMPLEMENTADA** | Desde Protegido, solo antes de aceptar. |
+| Cancelada | 🟢 **VALIDADA** | Desde Protegido, solo antes de aceptar. Validado (16-dic). |
 | Escalado | 🟢 **VALIDADA** | Reaviso a los 2 min (validado) y al administrador a los 5 min. |
 
 ## 5. Funcionalidades para futuras versiones
@@ -207,7 +207,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 2 | Perfil de cada persona: nombre, parentesco, teléfono y botón «Llamar». | 🟢 **VALIDADA** | 0.5.0. |
 | 3 | Foto de perfil (privada por familia). | 🟢 **VALIDADA** | 0.5.0, en Círculo, Alertas y Mapa. En la pantalla roja del SOS aún no. |
 | 4 | Firma propia de las apps (instala encima sin desinstalar). | 🟢 **VALIDADA** | 0.5.0, clave propia con rotación. |
-| 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟡 **IMPLEMENTADA** | Desde 0.2.1. |
+| 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟢 **VALIDADA** | Desde 0.2.1, visto (16-dic). |
 | 6 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
 | 7 | Vigilancia del servidor cada 15 min. | 🟡 **IMPLEMENTADA** | GitHub solo la ha ejecutado 6 veces en 4,5 días (debían ser unas 430). |
 
