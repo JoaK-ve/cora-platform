@@ -9,7 +9,15 @@
 //   FCM_SERVICE_ACCOUNT_B64  JSON de la cuenta de servicio de Firebase, en base64
 // Nunca registra tokens ni credenciales.
 
-import { type Aviso, receiptMessage, TEXTS, visibleMessage } from '../_shared/fcm-mensajes.ts';
+import {
+  type Aviso,
+  dismissMessage,
+  type Notice,
+  noticeMessage,
+  receiptMessage,
+  TEXTS,
+  visibleMessage,
+} from '../_shared/fcm-mensajes.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -18,6 +26,7 @@ const B64 = Deno.env.get('FCM_SERVICE_ACCOUNT_B64') ?? '';
 const SERVICE_ACCOUNT = Deno.env.get('FCM_SERVICE_ACCOUNT') ?? (B64 ? atob(B64) : '');
 
 type Item = Aviso & { tokens: string[] };
+type NoticeItem = Notice & { tokens: string[] };
 type Account = { project_id: string; client_email: string; private_key: string };
 
 function safeEqual(a: string, b: string): boolean {
@@ -117,6 +126,47 @@ async function send(acc: Account, access: string, item: Item, token: string) {
   return { ok: false, invalid, detail: `fcm ${res.status}` };
 }
 
+async function post(acc: Account, access: string, body: unknown) {
+  return fetch(`https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
+    body: JSON.stringify(body),
+  });
+}
+
+async function sendNotice(acc: Account, access: string, n: NoticeItem, token: string) {
+  const res = await post(acc, access, noticeMessage(token, n));
+  if (res.ok) {
+    if (n.alert_id && n.kind.startsWith('sos_')) {
+      await post(acc, access, dismissMessage(token, n.alert_id)).catch(() => undefined);
+    }
+    return { ok: true, invalid: false, detail: '' };
+  }
+  const body = await res.text();
+  const invalid = res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(body);
+  return { ok: false, invalid, detail: `fcm ${res.status}` };
+}
+
+/** Avisos informativos: siempre después de los SOS del mismo ciclo. */
+async function dispatchNotices(acc: Account): Promise<number> {
+  const notices = await rpc<NoticeItem[]>('claim_notice_batch', { p_limit: 50 });
+  if (notices.length === 0) return 0;
+  const access = await googleToken(acc);
+  const results = await Promise.all(
+    notices.map(async (n) => {
+      const outcomes = await Promise.all(n.tokens.map((t) => sendNotice(acc, access, n, t)));
+      return {
+        notice_id: n.notice_id,
+        ok: outcomes.some((o) => o.ok),
+        detail: outcomes.find((o) => !o.ok)?.detail ?? '',
+        invalid_tokens: n.tokens.filter((_, i) => outcomes[i]?.invalid),
+      };
+    }),
+  );
+  await rpc('record_notice_results', { p_results: results });
+  return results.length;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response(null, { status: 405 });
   if (!safeEqual(req.headers.get('x-cora-dispatch') ?? '', DISPATCH_SECRET)) {
@@ -129,7 +179,7 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'fcm_not_configured' }, { status: 500 });
   }
   const items = await rpc<Item[]>('claim_push_batch', { p_limit: 50 });
-  if (items.length === 0) return Response.json({ sent: 0 });
+  if (items.length === 0) return Response.json({ sent: 0, notices: await dispatchNotices(acc) });
   const access = await googleToken(acc);
   const results = await Promise.all(
     items.map(async (item) => {
@@ -143,5 +193,5 @@ Deno.serve(async (req) => {
     }),
   );
   await rpc('record_push_results', { p_results: results });
-  return Response.json({ sent: results.length });
+  return Response.json({ sent: results.length, notices: await dispatchNotices(acc) });
 });

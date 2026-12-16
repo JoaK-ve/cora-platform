@@ -13,6 +13,7 @@ import { ProfileEditor } from './ProfileEditor';
 import { canSeeLocation, type FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
+import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 
 function dateTimeOf(iso: string): string {
   return new Date(iso).toLocaleString('es-ES', {
@@ -378,8 +379,10 @@ export function CirculoLiveScreen({
             />
           </View>
         )}
+        {owner && <ServerHealthCard client={client} />}
         <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
-        <AlarmDiagnostics />
+        <PhoneSetupGuide app="familia" showDone />
+        <AlarmDiagnostics personId={family.protectedPeople[0]?.id ?? null} />
         <AppText
           variant="caption"
           color={colors.textSubtle}
@@ -447,3 +450,49 @@ const styles = StyleSheet.create({
   },
   code: { letterSpacing: 6, color: colors.deepBlue },
 });
+
+type ServerHealth = {
+  checked_at: string | null;
+  ok: boolean | null;
+  problems: string[];
+  checks_24h: number;
+  purge_last_ok: string | null;
+  oldest_location: string | null;
+};
+
+/**
+ * Estado del servidor (solo el administrador de la plataforma): la vigilancia interna de Supabase
+ * revisa cada 5 minutos que los avisos salen y que el borrado de ubicaciones a los 7 días se hace.
+ */
+function ServerHealthCard({ client }: { client: Client }) {
+  const [h, setH] = useState<ServerHealth | null>(null);
+  useEffect(() => {
+    client
+      .rpc<ServerHealth>('server_health', {})
+      .then(setH)
+      .catch(() => setH(null));
+  }, [client]);
+  if (!h) return null;
+  const days = h.oldest_location
+    ? Math.floor((Date.now() - Date.parse(h.oldest_location)) / 86_400_000)
+    : null;
+  return (
+    <View style={styles.card} testID="server-health">
+      <AppText variant="overline" color={colors.textMuted}>
+        ESTADO DEL SERVIDOR
+      </AppText>
+      <AppText variant="bodyRegular" color={h.ok === false ? colors.sosText : colors.turquoiseText}>
+        {h.checked_at == null
+          ? 'La vigilancia aún no se ha ejecutado'
+          : h.ok
+            ? `Todo en orden · revisado a las ${timeOf(h.checked_at)}`
+            : `Problema: ${h.problems.join(' · ')}`}
+      </AppText>
+      <AppText variant="caption" color={colors.textMuted}>
+        Revisiones en 24 h: {h.checks_24h} (una cada 5 min = 288) · Borrado de ubicaciones:{' '}
+        {h.purge_last_ok ? `último ${dateTimeOf(h.purge_last_ok)}` : 'aún no ha tocado'} · Ubicación
+        más antigua: {days == null ? 'ninguna' : `${days} días`}
+      </AppText>
+    </View>
+  );
+}

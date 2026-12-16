@@ -5,7 +5,10 @@
 import { requireOptionalNativeModule } from 'expo';
 
 type Native = {
-  show(alertId: string, title: string, body: string): void;
+  show(alertId: string, title: string, body: string, personId: string | null): void;
+  saveAvatar(personId: string, base64: string | null): void;
+  openMiuiPermissions(): boolean;
+  openAppSettings(): void;
   dismiss(alertId: string): void;
   canFullScreen(): boolean;
   openFullScreenSettings(): void;
@@ -20,7 +23,7 @@ type Native = {
   openOverlaySettings(): void;
   alarmLog(): string;
   note(msg: string): void;
-  testAlarm(seconds: number): void;
+  testAlarm(seconds: number, personId: string | null): void;
   widgetDiag(): string;
 };
 
@@ -28,7 +31,11 @@ const native = requireOptionalNativeModule<Native>('CoraAlarm');
 
 export const CoraAlarm = {
   available: native !== null,
-  show: (alertId: string, title: string, body: string) => native?.show(alertId, title, body),
+  show: (alertId: string, title: string, body: string, personId?: string | null) =>
+    native?.show(alertId, title, body, personId ?? null),
+  saveAvatar: (personId: string, base64: string | null) => native?.saveAvatar(personId, base64),
+  openMiuiPermissions: () => native?.openMiuiPermissions() ?? false,
+  openAppSettings: () => native?.openAppSettings(),
   dismiss: (alertId: string) => native?.dismiss(alertId),
   canFullScreen: () => native?.canFullScreen() ?? true,
   openFullScreenSettings: () => native?.openFullScreenSettings(),
@@ -43,6 +50,7 @@ export const CoraAlarm = {
   openOverlaySettings: () => native?.openOverlaySettings(),
   alarmLog: () => native?.alarmLog() ?? 'módulo nativo no disponible',
   note: (msg: string) => native?.note(msg),
-  testAlarm: (seconds: number) => native?.testAlarm(seconds),
+  testAlarm: (seconds: number, personId?: string | null) =>
+    native?.testAlarm(seconds, personId ?? null),
   widgetDiag: () => native?.widgetDiag() ?? 'módulo nativo no disponible',
 };

@@ -6,6 +6,38 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-16
+
+Aprobado por JoaK el 16/12/2026 («go go go»): una sola compilación grande con 9 puntos.
+
+### Añadido
+- **Avisos a la familia (no SOS)** por push, en su propia cola (`family_notices`) para no
+  retrasar nunca un SOS: batería baja del móvil de la persona protegida (≤ 20 %, una vez por
+  bajada), móvil sin señales durante 60 min y cuando vuelve, y cuando alguien atiende o resuelve
+  una alerta o la persona la cancela (a los demás familiares). Canal Android propio «Avisos de la
+  familia».
+- **La pantalla roja se quita sola** en los demás teléfonos cuando otro familiar atiende la alerta
+  o se resuelve o cancela.
+- **Foto de la persona protegida en la pantalla roja** (la app la guarda en el teléfono al
+  cargarla; también en «Probar alarma»).
+- **Tiempos de cada SOS** en «Detalles de los avisos»: pulsado (widget o botón), llegada al
+  servidor, envío a Google y llegada a CADA teléfono (`push_receipts`, `sos_timing`).
+- **Guía de ajustes del móvil por marca** en las dos apps: detecta Honor, Huawei, Xiaomi, Samsung,
+  OPPO/realme/OnePlus, vivo o Pixel; enseña cada ajuste con ✓/✗ y un botón que abre la pantalla
+  exacta. En Xiaomi incluye sus permisos propios («Mostrar en pantalla de bloqueo», «Ventanas
+  emergentes en segundo plano»), principal sospechoso del retraso de la pantalla roja.
+- **Vigilancia dentro de Supabase cada 5 min** (`private.health_check`): avisos atascados, tareas
+  con error, fallos del envío y que el borrado de ubicaciones a los 7 días se hace. Si algo falla,
+  push al administrador de la plataforma; tarjeta «Estado del servidor» en Círculo.
+
+### Cambiado
+- Protegido envía su posición y batería cada 5 min aunque no se mueva (antes solo al moverse
+  50 m), para poder saber si el móvil sigue vivo.
+
+### Corregido
+- Familia: la tarjeta de una alerta aceptada se descuadraba con nombres largos («SOS · Mamá» en
+  vertical). Estado en su propia línea y solo el nombre de pila.
+
 ## [0.5.0] - 2026-12-12
 
 Aprobado por JoaK el 12/12/2026 («go con foto»).

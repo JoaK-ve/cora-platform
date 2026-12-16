@@ -94,6 +94,13 @@ flow 05-familia-recibe
 flow 06-protegido-recibida
 step "Familia acepta · Protegido lo refleja"
 flow 07-familia-acepta
+# 0.6.0: la tarjeta de la alerta aceptada no se descuadra (antes el título salía en vertical).
+adb exec-out uiautomator dump /dev/tty > "$OUT/ui-aceptada.xml" 2>/dev/null || true
+TITLE_BOUNDS=$(grep -o 'resource-id="alert-title"[^>]*bounds="[^"]*"' "$OUT/ui-aceptada.xml" | sed -n 's/.*bounds="\(.*\)"/\1/p' | head -1)
+echo "Título de la alerta aceptada: $TITLE_BOUNDS"
+read -r X1 Y1 X2 Y2 <<<"$(echo "$TITLE_BOUNDS" | tr -c '0-9' ' ')"
+[[ -n "${Y2:-}" ]] || { echo "No encuentro el título de la alerta en pantalla"; exit 1; }
+(( X2 - X1 > Y2 - Y1 )) || { echo "El título de la alerta aceptada sale en vertical (descuadre)"; exit 1; }
 flow 08-protegido-aceptada
 step "Familia resuelve · Protegido lo refleja"
 flow 09-familia-resuelve
@@ -206,6 +213,7 @@ step "Perfil (0.5.0): el familiar pone su parentesco y teléfono · «Llamar» a
 docker exec supabase_db_cora-mvp psql -U postgres -At -c \
   "update public.protected_people set phone = '611223344' where display_name = 'Persona protegida'"
 flow 21-perfil
+flow 22-protegido-ajustes
 PROFILE=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
   "select count(*) from public.workspace_members where display_name = 'Familiar B' and relation = 'Hija' and phone = '600112233'")
 echo "Perfil guardado en el servidor: $PROFILE"
@@ -233,7 +241,22 @@ adb shell input keyevent KEYCODE_SLEEP
 sleep 3
 adb shell dumpsys activity activities | grep -q "SosAlarmActivity" \
   && { echo "Ya había una pantalla roja abierta antes del aviso"; exit 1; }
-node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" | tee "$OUT/fcm-real.txt"
+# 0.6.0: la persona protegida tiene foto → la pantalla roja la enseña (Familia la guarda al cargar).
+PERSON=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "select id from public.protected_people where display_name = 'Persona protegida' limit 1")
+docker exec supabase_db_cora-mvp psql -U postgres -At -c \
+  "insert into public.avatars (workspace_id, protected_person_id, image_b64) select workspace_id, id, '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCOiiitz58KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//2Q==' from public.protected_people where id = '$PERSON' on conflict do nothing"
+despertar
+adb shell am start -n "$FAM/.MainActivity" >/dev/null 2>&1 || adb shell monkey -p "$FAM" 1 >/dev/null 2>&1 || true
+sleep 12
+adb shell run-as "$FAM" ls files/cora_avatars 2>/dev/null | tee "$OUT/avatars.txt" || true
+grep -q "$PERSON" "$OUT/avatars.txt" || { echo "Familia no guardó la foto para la pantalla roja"; exit 1; }
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell am kill "$FAM" || true
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+CORA_PERSON_ID="$PERSON" node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" | tee "$OUT/fcm-real.txt"
 ALERT=$(sed -n 's/^alert_id //p' "$OUT/fcm-real.txt")
 ok=""
 for _ in $(seq 1 30); do
@@ -248,8 +271,19 @@ adb shell screencap -p /sdcard/alarma-fcm.png && adb pull /sdcard/alarma-fcm.png
 [[ -n "$ok" ]] || { echo "El aviso real de Google no abrió la pantalla roja"; exit 1; }
 grep -q "$ALERT" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no es la de este aviso"; exit 1; }
 grep -q "aviso nativo" "$OUT/alarm-log-fcm.xml" || { echo "La alarma no la abrió el servicio nativo"; exit 1; }
-echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada: OK"
-adb shell input keyevent KEYCODE_BACK || true
+grep -q "foto sí" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no enseñó la foto de la persona"; exit 1; }
+echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada (con foto): OK"
+
+step "Otro familiar atiende: el aviso real de Google quita la pantalla roja (0.6.0)"
+node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" quitar "$ALERT" | tee "$OUT/fcm-quitar.txt"
+gone=""
+for _ in $(seq 1 15); do
+  sleep 2
+  adb shell dumpsys activity activities > "$OUT/activities-quitar.txt" || true
+  if ! grep -q "SosAlarmActivity" "$OUT/activities-quitar.txt"; then gone=1; break; fi
+done
+[[ -n "$gone" ]] || { echo "La pantalla roja no se quitó al atenderla otro familiar"; exit 1; }
+echo "Pantalla roja quitada por aviso real: OK"
 
 step "Recorrido completo: OK"
 ls "$OUT"

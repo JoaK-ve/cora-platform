@@ -30,7 +30,7 @@ export function outboxIdFrom(payload: unknown): string | null {
   return pick(content?.data);
 }
 
-export type AlarmData = { alertId: string; title: string; body: string };
+export type AlarmData = { alertId: string; title: string; body: string; personId: string | null };
 
 function flatData(payload: unknown): Record<string, unknown> | null {
   if (!payload || typeof payload !== 'object') return null;
@@ -60,6 +60,7 @@ export function alarmFrom(payload: unknown): AlarmData | null {
     typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : fallback;
   return {
     alertId,
+    personId: typeof d.person_id === 'string' && UUID.test(d.person_id) ? d.person_id : null,
     title: clip(d.title, '🆘 SOS en CORA'),
     body: clip(d.body, 'Abre CORA para ver dónde está.'),
   };

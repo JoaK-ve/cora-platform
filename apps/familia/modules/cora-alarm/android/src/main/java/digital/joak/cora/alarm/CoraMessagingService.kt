@@ -13,6 +13,13 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
 class CoraMessagingService : ExpoFirebaseMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
     val d = remoteMessage.data
+    // Otro familiar atiende o se resolvió/canceló: fuera la pantalla roja de esa alerta.
+    d["cora_dismiss"]?.let { id ->
+      if (UUID.matches(id)) {
+        SosAlarm.dismiss(this, id)
+        SosAlarm.log(this, "alarma quitada: la atiende otro familiar o ya terminó ($id)")
+      }
+    }
     if (d["cora_receipt"] == "1") {
       val alertId = d["alert_id"].orEmpty()
       if (UUID.matches(alertId)) {
@@ -23,6 +30,7 @@ class CoraMessagingService : ExpoFirebaseMessagingService() {
             clip(d["title"], "🆘 SOS en CORA"),
             clip(d["body"], "Abre CORA para ver dónde está."),
             via = "aviso nativo, prioridad ${priorityName(remoteMessage)}",
+            personId = d["person_id"]?.takeIf { UUID.matches(it) },
           )
         } catch (e: Exception) {
           SosAlarm.log(this, "aviso nativo recibido · error ${e.javaClass.simpleName}")

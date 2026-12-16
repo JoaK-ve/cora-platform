@@ -13,7 +13,7 @@ import {
 } from '../../../backend/labels';
 import type { InboxItem, SosEvent, SosUpdate } from '../../../backend/types';
 import { usePolling } from '../../../backend/usePolling';
-import { FullScreenBanner } from '../../../push/FullScreenBanner';
+import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { describeAge, isStale } from '../../../domain/location';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button, ErrorText } from '../../../ui/forms';
@@ -189,10 +189,13 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                   size={44}
                   uri={photoUri(family.avatars[`p:${e.protected_person_id}`])}
                 />
-                <AppText variant="title" style={{ flex: 1 }}>
-                  SOS · {personName(e.protected_person_id)}
-                </AppText>
-                <StatusPill tone={st.tone} label={st.text} />
+                {/* Título y estado apilados: con nombres largos nada se sale de la tarjeta. */}
+                <View style={styles.titleCol}>
+                  <AppText variant="title" numberOfLines={2} testID="alert-title">
+                    SOS · {personName(e.protected_person_id)}
+                  </AppText>
+                  <StatusPill tone={st.tone} label={st.text} style={styles.pill} />
+                </View>
               </View>
               <AppText variant="body" color={colors.textMuted}>
                 Recibida a las {timeOf(e.received_at)}
@@ -202,7 +205,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                 loc={data?.locations.find((l) => l.protected_person_id === e.protected_person_id)}
                 active
               />
-              <Timeline e={e} feed={data} family={family} />
+              <Timeline e={e} feed={data} family={family} client={client} />
               {(() => {
                 const phone = family.protectedPeople.find(
                   (p) => p.id === e.protected_person_id,
@@ -260,7 +263,11 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
           );
         })}
         {/* Los ajustes del teléfono van después de las alertas abiertas: un SOS nunca queda abajo. */}
-        <FullScreenBanner />
+        <PhoneSetupGuide
+          app="familia"
+          showDone={false}
+          title="Para que el SOS llegue al instante"
+        />
         {history.length > 0 && (
           <AppText variant="heading" style={styles.section}>
             Historial
@@ -296,7 +303,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
                     {open ? '▲' : '▼'}
                   </AppText>
                 </View>
-                {open && <Timeline e={e} feed={data} family={family} />}
+                {open && <Timeline e={e} feed={data} family={family} client={client} />}
               </Pressable>
             </View>
           );
@@ -322,10 +329,12 @@ function Timeline({
   e,
   feed,
   family,
+  client,
 }: {
   e: SosEvent;
   feed: Feed | null | undefined;
   family: FamilyData;
+  client: Client;
 }) {
   const [details, setDetails] = useState(false);
   const updates = feed?.updates.filter((u) => u.sos_event_id === e.id) ?? [];
@@ -346,19 +355,18 @@ function Timeline({
           </AppText>
         </View>
       ))}
-      {pushes.length > 0 && (
-        <Pressable
-          onPress={() => setDetails((d) => !d)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: details }}
-          style={styles.detailsBtn}
-          testID="alert-details"
-        >
-          <AppText variant="caption" color={colors.textMuted}>
-            {details ? 'Ocultar detalles ▲' : 'Detalles de los avisos ▼'}
-          </AppText>
-        </Pressable>
-      )}
+      <Pressable
+        onPress={() => setDetails((d) => !d)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: details }}
+        style={styles.detailsBtn}
+        testID="alert-details"
+      >
+        <AppText variant="caption" color={colors.textMuted}>
+          {details ? 'Ocultar detalles ▲' : 'Detalles de los avisos ▼'}
+        </AppText>
+      </Pressable>
+      {details && <SosTimingLines client={client} alertId={e.id} />}
       {details &&
         pushes.map((i) => (
           <View key={i.id} style={styles.row}>
@@ -370,6 +378,68 @@ function Timeline({
             </AppText>
           </View>
         ))}
+    </View>
+  );
+}
+
+type SosTiming = {
+  pressed_at: string;
+  received_at: string;
+  source: 'widget' | 'button' | null;
+  sent_at: string | null;
+  receipts: { name: string; device: string; received_at: string }[];
+};
+
+/** «+1,6 s» desde un instante de referencia. */
+export function secondsAfter(from: string, to: string): string {
+  const s = (Date.parse(to) - Date.parse(from)) / 1000;
+  return `${s >= 0 ? '+' : '−'}${Math.abs(s).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
+}
+
+/** Cuánto tardó cada paso del SOS: pulsación, servidor, Google y cada teléfono (0.6.0). */
+function SosTimingLines({ client, alertId }: { client: Client; alertId: string }) {
+  const [t, setT] = useState<SosTiming | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    client
+      .rpc<SosTiming>('sos_timing', { p_alert_id: alertId })
+      .then((r) => alive && setT(r))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [client, alertId]);
+  if (failed)
+    return (
+      <AppText variant="caption" color={colors.textSubtle}>
+        Tiempos: no disponibles
+      </AppText>
+    );
+  if (!t) return null;
+  const src =
+    t.source === 'widget' ? 'widget' : t.source === 'button' ? 'botón' : 'origen desconocido';
+  const lines = [
+    `Pulsado a las ${timeOf(t.pressed_at)} (${src}, reloj de su móvil)`,
+    `Llegó al servidor ${secondsAfter(t.pressed_at, t.received_at)}`,
+    t.sent_at
+      ? `Enviado a Google ${secondsAfter(t.received_at, t.sent_at)}`
+      : 'Aún no enviado a Google',
+    ...t.receipts.map(
+      (r) => `Recibido en ${r.device} (${r.name}) ${secondsAfter(t.received_at, r.received_at)}`,
+    ),
+  ];
+  if (t.receipts.length === 0) lines.push('Ningún teléfono ha confirmado la llegada');
+  return (
+    <View style={{ gap: 2 }} testID="sos-timing">
+      <AppText variant="caption" color={colors.text}>
+        Tiempos del aviso
+      </AppText>
+      {lines.map((l) => (
+        <AppText key={l} variant="caption" color={colors.textMuted}>
+          {l}
+        </AppText>
+      ))}
     </View>
   );
 }
@@ -462,6 +532,8 @@ const styles = StyleSheet.create({
   },
   cardUrgent: { borderWidth: 2, borderColor: colors.sos },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  titleCol: { flex: 1, minWidth: 0, gap: 4 },
+  pill: { alignSelf: 'flex-start', maxWidth: '100%' },
   timeline: {
     gap: 4,
     borderLeftWidth: 2,
