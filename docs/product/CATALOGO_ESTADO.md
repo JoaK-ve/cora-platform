@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 44 |
-| 🟡 IMPLEMENTADA | 29 |
+| 🟢 VALIDADA | 47 |
+| 🟡 IMPLEMENTADA | 26 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
@@ -20,9 +20,9 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 12 | 13 | 0 | 2 |
+| CORA Protegido | 14 | 11 | 0 | 2 |
 | CORA Familia | 20 | 8 | 0 | 1 |
-| Funcionalidades compartidas | 10 | 4 | 0 | 0 |
+| Funcionalidades compartidas | 11 | 3 | 0 | 0 |
 | Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
 ## 1. CORA Protegido
@@ -58,8 +58,8 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | ---: | --- | --- | --- |
 | 16 | Comunicación con CORA Familia a través de Internet. | 🟢 **VALIDADA** |  |
 | 17 | Funcionamiento mediante Wi-Fi o datos móviles. | 🟡 **IMPLEMENTADA** | Familia ya validada con datos móviles (16-dic); Protegido con datos móviles, por confirmar. |
-| 18 | Guardar alertas cuando no existe conexión. | 🟡 **IMPLEMENTADA** | Se guarda en el teléfono. |
-| 19 | Reintentar el envío cuando se recupera Internet. | 🟡 **IMPLEMENTADA** | Cada 3 s, sin duplicar. |
+| 18 | Guardar alertas cuando no existe conexión. | 🟢 **VALIDADA** | Se guarda en el teléfono. Validado en modo avión (16-dic). |
+| 19 | Reintentar el envío cuando se recupera Internet. | 🟢 **VALIDADA** | Validado: al quitar el modo avión sonaron las alarmas (16-dic). Que no se duplique la alerta no se ha comprobado aparte. |
 | 20 | Mantener la vinculación familiar aunque se cierre la aplicación. | 🟡 **IMPLEMENTADA** |  |
 | 21 | Mantener la sesión del dispositivo. | 🟡 **IMPLEMENTADA** | Renovación automática de la sesión. |
 | 22 | Mostrar el estado de conexión y comunicación. | 🟡 **IMPLEMENTADA** | «Conectado / Sin conexión». |
@@ -142,7 +142,7 @@ Además hay 7 funcionalidades añadidas durante el desarrollo, en el apartado 6,
 | 11 | Persistencia de información. | 🟢 **VALIDADA** | Los datos se conservan a través de 4 versiones; las copias nocturnas crecen de 36 a 86 KB desde el 11-dic. |
 | 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. El borrado de ubicaciones a los 7 días está programado, pero no tiene prueba ni evidencia en producción. |
 | 13 | Control de acceso. | 🟢 **VALIDADA** | Reglas en las 18 tablas; comprobado que una familia no ve nada de otra (16-dic). |
-| 14 | Recuperación ante problemas de conexión. | 🟡 **IMPLEMENTADA** | Colas de SOS y de ubicación con reintento. |
+| 14 | Recuperación ante problemas de conexión. | 🟢 **VALIDADA** | Cola de SOS validada en modo avión (16-dic). La cola de ubicación, sin prueba expresa. |
 
 ## 4. Funcionamiento del sistema SOS
 
