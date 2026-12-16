@@ -14,6 +14,7 @@ import { AppText, Avatar } from '../../../ui/primitives';
 import { initialsOf } from '../../../domain/names';
 import { photoUri } from '../../../media/pickPhoto';
 import { canSeeLocation, type FamilyData } from './useFamily';
+import { type SafeZone, ZonesPanel } from './ZonesPanel';
 
 export type LocationSample = {
   protected_person_id: string;
@@ -24,7 +25,7 @@ export type LocationSample = {
   recorded_at: string;
 };
 
-type Feed = { latest: LocationSample[]; trail: LocationSample[] };
+type Feed = { latest: LocationSample[]; trail: LocationSample[]; zones: SafeZone[] };
 
 /** Mapa con la ubicación real de las personas protegidas y su recorrido de las últimas 24 h. */
 export function MapaLiveScreen({ client, family }: { client: Client; family: FamilyData }) {
@@ -38,9 +39,13 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
           `select=protected_person_id,lat,lon,accuracy_m,battery_pct,recorded_at&protected_person_id=eq.${focus}&recorded_at=gte.${since}&order=recorded_at.asc&limit=1000`,
         )
       : [];
-    return { latest, trail };
+    const zones = await client
+      .select<SafeZone>('safe_zones', 'order=created_at.asc')
+      .catch(() => [] as SafeZone[]);
+    return { latest, trail, zones };
   }, [client, focus]);
-  const { data, error } = usePolling(load, 15_000);
+  const { data, error, refresh } = usePolling(load, 15_000);
+  const [zonesOpen, setZonesOpen] = useState(false);
 
   const now = Date.now();
   const activeSos = new Set(
@@ -55,6 +60,9 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
 
   const mapData: MapData = {
     focus,
+    zones: (data?.zones ?? [])
+      .filter((z) => z.protected_person_id === focus)
+      .map((z) => ({ name: z.name, lat: z.lat, lon: z.lon, radius: z.radius_m })),
     trail: (data?.trail ?? []).map((l) => [l.lat, l.lon]),
     people: people.flatMap(({ person, loc }) =>
       loc
@@ -93,62 +101,95 @@ export function MapaLiveScreen({ client, family }: { client: Client; family: Fam
           </View>
         ) : null}
         <View style={{ flex: 1 }} pointerEvents="none" />
-        {people.map(({ person, loc }) => (
-          <Pressable
-            key={person.id}
-            onPress={() => setFocus(person.id)}
-            style={[styles.card, shadow.floating, focus === person.id && styles.cardFocus]}
-            testID={`map-person-${person.id}`}
-          >
-            <View style={styles.row}>
-              <View
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: activeSos.has(person.id)
-                      ? colors.sos
-                      : loc && !isStale(loc.recorded_at, now)
-                        ? colors.turquoise
-                        : colors.offline,
-                  },
-                ]}
-              />
-              <Avatar
-                initials={initialsOf(person.display_name)}
-                tint={colors.sos}
-                size={32}
-                uri={photoUri(family.avatars[`p:${person.id}`])}
-              />
-              <AppText variant="heading" style={{ flex: 1 }}>
-                {person.display_name}
+        {zonesOpen && focus && (
+          <ZonesPanel
+            client={client}
+            personId={focus}
+            personName={family.protectedPeople.find((p) => p.id === focus)?.display_name ?? ''}
+            personPos={(() => {
+              const l = data?.latest.find((x) => x.protected_person_id === focus);
+              return l ? { lat: l.lat, lon: l.lon } : null;
+            })()}
+            zones={(data?.zones ?? []).filter((z) => z.protected_person_id === focus)}
+            onClose={() => setZonesOpen(false)}
+            onChanged={() => void refresh()}
+          />
+        )}
+        {!zonesOpen &&
+          people.map(({ person, loc }) => (
+            <Pressable
+              key={person.id}
+              onPress={() => setFocus(person.id)}
+              style={[styles.card, shadow.floating, focus === person.id && styles.cardFocus]}
+              testID={`map-person-${person.id}`}
+            >
+              <View style={styles.row}>
+                <View
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: activeSos.has(person.id)
+                        ? colors.sos
+                        : loc && !isStale(loc.recorded_at, now)
+                          ? colors.turquoise
+                          : colors.offline,
+                    },
+                  ]}
+                />
+                <Avatar
+                  initials={initialsOf(person.display_name)}
+                  tint={colors.sos}
+                  size={32}
+                  uri={photoUri(family.avatars[`p:${person.id}`])}
+                />
+                <AppText variant="heading" style={{ flex: 1 }}>
+                  {person.display_name}
+                </AppText>
+                {loc?.battery_pct != null && (
+                  <View style={styles.row}>
+                    <Icon name="battery" size={18} color={colors.textMuted} />
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {loc.battery_pct}%
+                    </AppText>
+                  </View>
+                )}
+              </View>
+              <AppText variant="body" color={colors.textMuted}>
+                {loc
+                  ? `${isStale(loc.recorded_at, now) ? 'Última posición conocida' : 'Ubicación actual'} · ${describeAge(loc.recorded_at, now)}${loc.accuracy_m ? ` · ±${Math.round(loc.accuracy_m)} m` : ''}`
+                  : 'Todavía no hay ubicación. Abre CORA Protegido en su teléfono y permite la ubicación «todo el tiempo».'}
               </AppText>
-              {loc?.battery_pct != null && (
-                <View style={styles.row}>
-                  <Icon name="battery" size={18} color={colors.textMuted} />
-                  <AppText variant="caption" color={colors.textMuted}>
-                    {loc.battery_pct}%
-                  </AppText>
-                </View>
+              {canSeeLocation(family) && (
+                <Button
+                  label={(() => {
+                    const n = (data?.zones ?? []).filter(
+                      (z) => z.protected_person_id === person.id,
+                    );
+                    return n.length
+                      ? `Zonas seguras (${n.map((z) => z.name).join(', ')})`
+                      : 'Zonas seguras';
+                  })()}
+                  kind="secondary"
+                  testID={`zones-open-${person.display_name}`}
+                  onPress={() => {
+                    setFocus(person.id);
+                    setZonesOpen(true);
+                  }}
+                />
               )}
-            </View>
-            <AppText variant="body" color={colors.textMuted}>
-              {loc
-                ? `${isStale(loc.recorded_at, now) ? 'Última posición conocida' : 'Ubicación actual'} · ${describeAge(loc.recorded_at, now)}${loc.accuracy_m ? ` · ±${Math.round(loc.accuracy_m)} m` : ''}`
-                : 'Todavía no hay ubicación. Abre CORA Protegido en su teléfono y permite la ubicación «todo el tiempo».'}
-            </AppText>
-            {loc && (
-              <Button
-                label="Cómo llegar"
-                kind={activeSos.has(person.id) ? 'urgent' : 'secondary'}
-                onPress={() =>
-                  void Linking.openURL(
-                    `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lon}`,
-                  )
-                }
-              />
-            )}
-          </Pressable>
-        ))}
+              {loc && (
+                <Button
+                  label="Cómo llegar"
+                  kind={activeSos.has(person.id) ? 'urgent' : 'secondary'}
+                  onPress={() =>
+                    void Linking.openURL(
+                      `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lon}`,
+                    )
+                  }
+                />
+              )}
+            </Pressable>
+          ))}
       </SafeAreaView>
     </View>
   );

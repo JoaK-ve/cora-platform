@@ -22,6 +22,10 @@ export type MapData = {
   /** Recorrido reciente de la persona seleccionada: [lat, lon][] del más antiguo al más nuevo. */
   trail: [number, number][];
   focus: string | null;
+  /** Zonas seguras (0.7.0): círculo con nombre. */
+  zones?: { name: string; lat: number; lon: number; radius: number }[];
+  /** Mapa pequeño (tarjeta de Protegido): sin hueco para la tarjeta inferior. */
+  compact?: boolean;
 };
 
 export const MAP_HTML = `<!doctype html>
@@ -44,6 +48,7 @@ export const MAP_HTML = `<!doctype html>
         background:#fff;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);overflow:hidden}
   #mode button{border:0;background:none;padding:10px 16px;font:700 14px sans-serif;color:#142B3A;min-height:44px}
   #mode button.on{background:#142B3A;color:#fff}
+  .zone-label{background:rgba(255,255,255,.85);border:0;box-shadow:none;font:700 12px sans-serif;color:#1F6FB2}
   @keyframes p{0%{box-shadow:0 0 0 0 rgba(214,69,69,.6)}100%{box-shadow:0 0 0 18px rgba(214,69,69,0)}}
 </style></head>
 <body><div id="m"></div>
@@ -82,6 +87,10 @@ export const MAP_HTML = `<!doctype html>
     if (d.trail && d.trail.length > 1) {
       L.polyline(d.trail, { color: '#2A9D8F', weight: 4, opacity: .6 }).addTo(layer);
     }
+    (d.zones || []).forEach(function (z) {
+      L.circle([z.lat, z.lon], { radius: z.radius, color: '#1F6FB2', weight: 2, dashArray: '6 6', fillOpacity: .08 })
+        .bindTooltip(z.name, { permanent: true, direction: 'center', className: 'zone-label' }).addTo(layer);
+    });
     var pts = [];
     d.people.forEach(function (p) {
       if (p.accuracy && p.accuracy > 30) {
@@ -96,7 +105,7 @@ export const MAP_HTML = `<!doctype html>
     if ((d.focus !== lastFocus || !fitted) && pts.length) {
       var f = d.people.find(function (p) { return p.id === d.focus; });
       var box = (d.trail || []).concat(f ? [[f.lat, f.lon]] : pts);
-      map.fitBounds(box, { paddingTopLeft: [40, 60], paddingBottomRight: [40, 260], maxZoom: 16 });
+      map.fitBounds(box, d.compact ? { padding: [30, 30], maxZoom: 16 } : { paddingTopLeft: [40, 60], paddingBottomRight: [40, 260], maxZoom: 16 });
       fitted = true;
     }
     lastFocus = d.focus;

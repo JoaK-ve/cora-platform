@@ -29,6 +29,7 @@ import { Icon } from '../../../ui/Icon';
 import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
+import { MyLocationCard, WellbeingCard } from './WellbeingCard';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
 import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/widget';
@@ -472,6 +473,15 @@ function Home({
           <AppText style={type.large.title}>{data?.me?.display_name ?? '…'}</AppText>
         </View>
 
+        <WellbeingCard
+          client={client}
+          deviceId={pairing.device_id}
+          onHelp={() => {
+            sosSource.current = 'button';
+            setCountdown(true);
+          }}
+        />
+
         <View style={[styles.card, shadow.card]}>
           <Line
             icon="signal"
@@ -497,6 +507,7 @@ function Home({
             />
           </Pressable>
         </View>
+        {shareLocation && <MyLocationCard client={client} name={data?.me?.display_name ?? ''} />}
 
         {state && (
           <View

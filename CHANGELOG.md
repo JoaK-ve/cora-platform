@@ -6,6 +6,19 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-16
+
+Aprobado por JoaK el 16/12/2026 («dale plomo»): una sola compilación con 3 puntos.
+
+### Añadido
+- Zonas seguras (casa, iglesia, mercado…): Familia las crea desde el mapa («Aquí, donde está X» o «Donde estoy yo», radio 100/250/500 m) y avisa al entrar o salir. Solo las ven y gestionan quienes tienen permiso de ver la ubicación.
+- «¿Estás bien?» diario: el administrador elige hora y plazo (15/30/60 min) en Círculo; Protegido muestra la pregunta con «Sí, estoy bien» / «Necesito ayuda» y un recordatorio; sin respuesta, la familia recibe un aviso.
+- Protegido: tarjeta «Mi ubicación» con mapa pequeño y precisión (se puede ocultar).
+- E2E: crear zona, aviso al salir, pregunta y respuesta del bienestar.
+
+### Compatibilidad
+- Cambios de base de datos solo aditivos: la 0.6.0 sigue funcionando igual (ubicación y SOS sin cambios).
+
 ## [0.6.0] - 2026-12-16
 
 Aprobado por JoaK el 16/12/2026 («go go go»): una sola compilación grande con 9 puntos.

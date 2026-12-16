@@ -102,19 +102,22 @@ async function buildItems(app: App, brand: Brand): Promise<Item[]> {
   const items: Item[] = [];
   const appName = app === 'familia' ? 'CORA Familia' : 'CORA Protegido';
 
-  if (app === 'familia') {
-    const n = await Notifications.getPermissionsAsync().catch(() => null);
-    items.push({
-      id: 'notifications',
-      title: 'Avisos permitidos',
-      hint: `Sin este permiso no llega ningún SOS. Toca «Abrir» y activa las notificaciones de ${appName}.`,
-      ok: n ? n.granted : null,
-      open: () =>
-        void Notifications.requestPermissionsAsync().then((r) => {
-          if (!r.granted) CoraAlarm.openAppSettings();
-        }),
-    });
-  } else {
+  const n = await Notifications.getPermissionsAsync().catch(() => null);
+  items.push({
+    id: 'notifications',
+    title: 'Avisos permitidos',
+    hint:
+      app === 'familia'
+        ? `Sin este permiso no llega ningún SOS. Toca «Abrir» y activa las notificaciones de ${appName}.`
+        : `Para que te llegue el «¿Estás bien?» de tu familia. Toca «Abrir» y activa las notificaciones de ${appName}.`,
+    ok: n ? n.granted : null,
+    open: () =>
+      void Notifications.requestPermissionsAsync().then((r) => {
+        if (!r.granted) CoraAlarm.openAppSettings();
+      }),
+  });
+
+  if (app === 'protegido') {
     const t = await getTrackingStatus().catch(() => null);
     items.push({
       id: 'location',

@@ -10,9 +10,9 @@ select is(
      'realtime', '_realtime', 'graphql', 'graphql_public', 'vault', 'pgsodium', 'pgsodium_masks',
      'net', 'supabase_functions', 'supabase_migrations', 'cron', 'pgbouncer', '_analytics', 'pg_toast')
      and c.column_name <> 'sim_location_code'
-     and not (c.table_schema = 'public' and c.table_name = 'location_samples')
+     and not (c.table_schema = 'public' and c.table_name in ('location_samples', 'safe_zones'))
      and c.column_name ~* '(^|_)(lat|latitude|lng|lon|long|longitude|coord|coords|coordinates|geo|geom|geog|geopoint|gps|position|location|altitude|accuracy|bearing|heading)(_|$)'),
-  0, 'Coordenadas solo en public.location_samples (decisión del propietario 2026-12-09)');
+  0, 'Coordenadas solo en location_samples y en las zonas seguras (decisiones del propietario 2026-12-09 y 2026-12-16)');
 
 select is(
   (select count(*)::int from information_schema.columns c
