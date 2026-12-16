@@ -95,8 +95,14 @@ flow 06-protegido-recibida
 step "Familia acepta · Protegido lo refleja"
 flow 07-familia-acepta
 # 0.6.0: la tarjeta de la alerta aceptada no se descuadra (antes el título salía en vertical).
-adb exec-out uiautomator dump /dev/tty > "$OUT/ui-aceptada.xml" 2>/dev/null || true
-TITLE_BOUNDS=$(grep -o 'resource-id="alert-title"[^>]*bounds="[^"]*"' "$OUT/ui-aceptada.xml" | sed -n 's/.*bounds="\(.*\)"/\1/p' | head -1)
+TITLE_BOUNDS=""
+for _ in 1 2 3 4 5; do
+  adb exec-out uiautomator dump /dev/tty > "$OUT/ui-aceptada.xml" 2>/dev/null || true
+  TITLE_BOUNDS=$( (grep -o 'resource-id="alert-title"[^>]*bounds="[^"]*"' "$OUT/ui-aceptada.xml" || true) |
+    sed -n 's/.*bounds="\(.*\)"/\1/p' | head -1)
+  [[ -n "$TITLE_BOUNDS" ]] && break
+  sleep 2
+done
 echo "Título de la alerta aceptada: $TITLE_BOUNDS"
 read -r X1 Y1 X2 Y2 <<<"$(echo "$TITLE_BOUNDS" | tr -c '0-9' ' ')"
 [[ -n "${Y2:-}" ]] || { echo "No encuentro el título de la alerta en pantalla"; exit 1; }
