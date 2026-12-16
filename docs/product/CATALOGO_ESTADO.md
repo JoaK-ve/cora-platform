@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 11 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.2.1 en curso, commit 2495d5e).
+Actualizado: 16 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.5.0 publicada, commit aa6d761).
 
 VALIDADA solo si se comprobó en móviles reales (pruebas de JoaK). IMPLEMENTADA = existe en el código pero falta probarlo en móvil.
 
@@ -10,18 +10,20 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 29 |
-| 🟡 IMPLEMENTADA | 36 |
-| 🔵 EN DESARROLLO | 1 |
-| ⚪ PLANIFICADA | 26 |
+| 🟢 VALIDADA | 34 |
+| 🟡 IMPLEMENTADA | 39 |
+| 🔵 EN DESARROLLO | 0 |
+| ⚪ PLANIFICADA | 19 |
 | **Total** | **92** |
+
+Además hay 6 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 10 | 15 | 0 | 2 |
-| CORA Familia | 14 | 10 | 0 | 5 |
-| Funcionalidades compartidas | 4 | 7 | 0 | 3 |
-| Funcionalidades para futuras versiones | 1 | 4 | 1 | 16 |
+| CORA Protegido | 11 | 14 | 0 | 2 |
+| CORA Familia | 15 | 13 | 0 | 1 |
+| Funcionalidades compartidas | 6 | 8 | 0 | 0 |
+| Funcionalidades para futuras versiones | 2 | 4 | 0 | 16 |
 
 ## 1. CORA Protegido
 
@@ -30,13 +32,13 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
 | 1 | Botón SOS de emergencia. | 🟢 **VALIDADA** | Probado en tus móviles (9-dic). |
-| 2 | Activación de alerta mediante pulsación. | 🟢 **VALIDADA** | Mantener 3 s + confirmar. |
+| 2 | Activación de alerta mediante pulsación. | 🟢 **VALIDADA** | Desde 0.5.0: un toque y cuenta atrás de 5 s, como el widget. Validado en Honor y Xiaomi. |
 | 3 | Confirmación visual de que el SOS se ha enviado. | 🟢 **VALIDADA** |  |
 | 4 | Confirmación de que la familia ha recibido la alerta. | 🟡 **IMPLEMENTADA** | «Tu familia ha recibido el aviso». Sin prueba expresa en móvil. |
 | 5 | Información sobre quién ha aceptado hacerse cargo. | 🟢 **VALIDADA** | «Fulano está en ello». Ciclo completo probado el 9-dic. |
 | 6 | Aviso cuando la alerta ha sido atendida. | 🟢 **VALIDADA** | «Alerta resuelta». Ciclo completo probado el 9-dic. |
 | 7 | Posibilidad de cancelar una alerta antes de que sea aceptada. | 🟡 **IMPLEMENTADA** | Solo mientras nadie la ha aceptado. |
-| 8 | Protección frente a pulsaciones accidentales o repetidas. | 🟡 **IMPLEMENTADA** | 3 s + confirmación; las repeticiones no duplican la alerta y hay límite. Repeticiones sin probar en móvil. |
+| 8 | Protección frente a pulsaciones accidentales o repetidas. | 🟢 **VALIDADA** | Cuenta atrás de 5 s con «Cancelar» (validado en 0.5.0). Las repeticiones no duplican la alerta y hay límite (esto último sin prueba expresa). |
 | 9 | Registro de eventos relacionados con cada alerta. | 🟡 **IMPLEMENTADA** | Registro que no se puede borrar ni modificar. |
 
 ### B. Localización
@@ -70,7 +72,7 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | 24 | Botón SOS grande y fácilmente identificable. | 🟢 **VALIDADA** |  |
 | 25 | Mensajes claros y fáciles de entender. | 🟡 **IMPLEMENTADA** |  |
 | 26 | Indicadores visuales del estado de las alertas. | 🟡 **IMPLEMENTADA** | Enviada → Recibida → Aceptada → Resuelta. |
-| 27 | Widget de acceso rápido a las funciones de protección. | 🟢 **VALIDADA** | Widget nativo colocado y funcionando en tu Honor (10-dic). Estado dentro del widget: en desarrollo (0.2.1). |
+| 27 | Widget de acceso rápido a las funciones de protección. | 🟢 **VALIDADA** | Widget nativo validado en Honor (10-dic). El estado dentro del widget (0.2.1) está por confirmar en tu móvil. |
 
 ## 2. CORA Familia
 
@@ -78,13 +80,13 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 1 | Registro e inicio de sesión. | 🟢 **VALIDADA** |  |
+| 1 | Registro e inicio de sesión. | 🟢 **VALIDADA** | Desde 0.5.0 solo con invitación o código de alta. Validado en Honor y Xiaomi. |
 | 2 | Autenticación mediante código OTP por correo electrónico. | 🟢 **VALIDADA** |  |
 | 3 | Creación de un grupo familiar. | 🟢 **VALIDADA** |  |
 | 4 | Vinculación de personas protegidas mediante código. | 🟢 **VALIDADA** |  |
-| 5 | Incorporación de familiares y cuidadores. | ⚪ **PLANIFICADA** | Versión 0.3.0 «Invitar a un familiar» (aprobada, después de 0.2.1). |
+| 5 | Incorporación de familiares y cuidadores. | 🟡 **IMPLEMENTADA** | «Invitar a un familiar» con código de un solo uso (0.3.0). Probado en emulador; falta probarlo con otra cuenta (tu esposa). |
 | 6 | Gestión de dispositivos vinculados. | 🟡 **IMPLEMENTADA** | Lista y botón «Revocar». |
-| 7 | Administración de permisos individuales. | ⚪ **PLANIFICADA** | Existe en la base de datos, sin pantalla para cambiarlos. |
+| 7 | Administración de permisos individuales. | 🟡 **IMPLEMENTADA** | «Dar / Quitar ubicación» por familiar (0.4.0). Solo se ve con un segundo familiar: falta probarlo en móvil. Recibir SOS no se puede quitar. |
 
 ### B. Gestión de alertas
 
@@ -106,13 +108,13 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 19 | Varios familiares pueden estar vinculados a una persona protegida. | ⚪ **PLANIFICADA** | La base lo admite, pero falta invitar (0.3.0). |
+| 19 | Varios familiares pueden estar vinculados a una persona protegida. | 🟡 **IMPLEMENTADA** | Con la invitación de 0.3.0. Falta probarlo con otra cuenta. |
 | 20 | Todos los cuidadores autorizados pueden recibir alertas. | 🟡 **IMPLEMENTADA** | Probado solo con la misma cuenta en 2 móviles (11-dic). Con cuentas distintas, tras 0.3.0. |
 | 21 | El primer cuidador que acepta se hace responsable. | 🟡 **IMPLEMENTADA** | El servidor bloquea una segunda aceptación. |
 | 22 | Los demás familiares pueden conocer quién está atendiendo la alerta. | 🟡 **IMPLEMENTADA** |  |
 | 23 | Escalado de alertas cuando nadie responde. | 🟢 **VALIDADA** | Reaviso a los 2 min llegó a tu móvil (9-dic). Aviso al administrador a los 5 min. |
 | 24 | Configuración de tiempos de escalado. | ⚪ **PLANIFICADA** | Fijos en el servidor (2 y 5 min); sin pantalla. |
-| 25 | Gestión de permisos y accesos. | ⚪ **PLANIFICADA** | Roles administrador/cuidador en la base; sin pantalla. |
+| 25 | Gestión de permisos y accesos. | 🟡 **IMPLEMENTADA** | Permiso de ubicación por familiar, revocar dispositivos e invitaciones (solo el administrador). Falta probarlo con otra cuenta. |
 
 ### D. Localización
 
@@ -121,7 +123,7 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | 26 | Visualización de la ubicación de la persona protegida. | 🟢 **VALIDADA** | Mapa y Satélite. |
 | 27 | Consulta de la última ubicación conocida. | 🟡 **IMPLEMENTADA** | «Última posición conocida» si pasan más de 15 min. |
 | 28 | Información sobre antigüedad y precisión de la ubicación. | 🟡 **IMPLEMENTADA** | «Hace X min · ±Y m». |
-| 29 | Acceso condicionado al consentimiento y permisos correspondientes. | 🟡 **IMPLEMENTADA** | Solo miembros autorizados de la familia; falta el consentimiento explícito. |
+| 29 | Acceso condicionado al consentimiento y permisos correspondientes. | 🟢 **VALIDADA** | Sin consentimiento el servidor descarta la ubicación; consentimiento validado en 0.4.0 (Honor y Xiaomi). El permiso por familiar, pendiente de probar con otra cuenta. |
 
 ## 3. Funcionalidades compartidas
 
@@ -130,15 +132,15 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | 1 | Comunicación entre CORA Protegido y CORA Familia. | 🟢 **VALIDADA** |  |
 | 2 | Sincronización de información mediante backend en la nube. | 🟢 **VALIDADA** | Supabase en la nube. |
 | 3 | Vinculación segura entre dispositivos. | 🟢 **VALIDADA** | Código de un solo uso que caduca; se puede revocar. |
-| 4 | Gestión de familias. | 🟡 **IMPLEMENTADA** | Crear familia; sin editar ni borrar. |
-| 5 | Gestión de personas protegidas. | 🟡 **IMPLEMENTADA** | Añadir una o varias. |
-| 6 | Gestión de cuidadores. | ⚪ **PLANIFICADA** | Versión 0.3.0. |
-| 7 | Control individualizado de permisos. | ⚪ **PLANIFICADA** |  |
-| 8 | Consentimiento de la persona protegida. | ⚪ **PLANIFICADA** | Hoy solo los permisos de Android. |
+| 4 | Gestión de familias. | 🟡 **IMPLEMENTADA** | Crear familia con código de alta (0.5.0); sin editar ni borrar. |
+| 5 | Gestión de personas protegidas. | 🟢 **VALIDADA** | Añadir una o varias; editar su perfil, teléfono y foto (validado en 0.5.0). |
+| 6 | Gestión de cuidadores. | 🟡 **IMPLEMENTADA** | Invitar, perfil propio con foto y permiso de ubicación. Falta probarlo con otra cuenta. |
+| 7 | Control individualizado de permisos. | 🟡 **IMPLEMENTADA** | Solo el permiso de ubicación por familiar (0.4.0). Falta probarlo con otra cuenta. |
+| 8 | Consentimiento de la persona protegida. | 🟢 **VALIDADA** | Pantalla «Antes de empezar», guardado con fecha y versión, retirable (0.4.0). Validado en Honor y Xiaomi. |
 | 9 | Historial de eventos y alertas. | 🟡 **IMPLEMENTADA** |  |
 | 10 | Sincronización de estados. | 🟢 **VALIDADA** |  |
 | 11 | Persistencia de información. | 🟡 **IMPLEMENTADA** |  |
-| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Acceso por familia, ubicaciones borradas a los 7 días, sin nombres reales en el repositorio. Falta una revisión. |
+| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Acceso por familia, ubicaciones 7 días, borrado automático de datos antiguos, copia nocturna cifrada, registro solo por invitación. Falta una revisión. |
 | 13 | Control de acceso. | 🟡 **IMPLEMENTADA** | Reglas en la base de datos para cada tabla. |
 | 14 | Recuperación ante problemas de conexión. | 🟡 **IMPLEMENTADA** | Colas de SOS y de ubicación con reintento. |
 
@@ -193,11 +195,24 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
 | 19 | Notificaciones push reales. | 🟢 **VALIDADA** | Firebase; ~1 s (9-dic). |
-| 20 | Avisos persistentes de emergencia. | 🔵 **EN DESARROLLO** | Alarma a pantalla completa: falló en 0.2.0; arreglo en 0.2.1. |
+| 20 | Avisos persistentes de emergencia. | 🟢 **VALIDADA** | Pantalla roja a pantalla completa (0.3.1): validada en Honor (~1 s) y en Xiaomi (0.4.0, pero tarda mucho). |
 | 21 | Notificaciones de cambios de estado. | ⚪ **PLANIFICADA** | Hoy los cambios se ven dentro de la app, sin aviso push. |
 | 22 | Avisos configurables para cada cuidador. | ⚪ **PLANIFICADA** |  |
+
+## 6. Añadidas durante el desarrollo (fuera de las 92)
+
+| # | Funcionalidad | Estado | Nota |
+| ---: | --- | --- | --- |
+| 1 | Código de alta para familias nuevas (filtro al crear cuenta). | 🟢 **VALIDADA** | 0.5.0. Validado en Honor y Xiaomi. |
+| 2 | Perfil de cada persona: nombre, parentesco, teléfono y botón «Llamar». | 🟢 **VALIDADA** | 0.5.0. |
+| 3 | Foto de perfil (privada por familia). | 🟢 **VALIDADA** | 0.5.0, en Círculo, Alertas y Mapa. En la pantalla roja del SOS aún no. |
+| 4 | Firma propia de las apps (instala encima sin desinstalar). | 🟢 **VALIDADA** | 0.5.0, clave propia con rotación. |
+| 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟡 **IMPLEMENTADA** | Desde 0.2.1. |
+| 6 | Vigilancia del servidor cada 15 min y copia nocturna cifrada. | 🟡 **IMPLEMENTADA** | En marcha en GitHub; avisan por correo si fallan. |
 
 ## Cómo mantenerlo
 
 - Cuando Claude empiece algo, pasa a EN DESARROLLO; al publicarse, a IMPLEMENTADA; cuando JoaK lo pruebe en su móvil, a VALIDADA.
-- Próximo: 0.2.1 (widget con estado + alarma a pantalla completa + diagnóstico) → 0.3.0 invitar familiares → guía de permisos por marca y pruebas en varias marcas.
+- Publicado: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
+- Pendiente de probar: todo lo que necesita una segunda cuenta de familiar (móvil de tu esposa).
+- Anotado para la próxima versión: arreglo de la tarjeta de alerta aceptada que se descuadra, foto en la pantalla roja, retraso de la pantalla roja en Xiaomi, guía de permisos por marca.
