@@ -12,21 +12,17 @@ name: Familia · interruptor del «Estás bien» en Cuidado (0.7.1; pestaña 0.8
 - tapOn:
     text: 'Persona protegida'
     optional: true
+# Cuidado enseña el «¿Estás bien?» de una sola persona: el interruptor es único en la pantalla.
 - scrollUntilVisible:
     element:
       id: wellbeing-toggle
-      childOf:
-        id: wellbeing-Persona protegida
     direction: DOWN
     timeout: 20000
 - tapOn:
     id: wellbeing-toggle
-    childOf:
-      id: wellbeing-Persona protegida
+# El estado real lo comprueba run.sh en la base de datos; aquí basta con ver el texto del interruptor.
 - extendedWaitUntil:
     visible:
       text: ${EXPECT}
-      childOf:
-        id: wellbeing-Persona protegida
     timeout: 15000
 - takeScreenshot: 26-familia-bienestar-${EXPECT}
