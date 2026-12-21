@@ -8,9 +8,11 @@ name: Familiar B · «Mi perfil» (parentesco y teléfono) y «Llamar» a la per
     timeout: 30000
 - tapOn:
     id: tab-familia
-- extendedWaitUntil:
-    visible:
+# 0.8.0: la pestaña Familia es larga y puede conservar la posición de un flujo anterior: se sube.
+- scrollUntilVisible:
+    element:
       id: me-edit
+    direction: UP
     timeout: 20000
 - tapOn:
     id: me-edit
