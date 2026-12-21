@@ -481,6 +481,7 @@ function Home({
         <WellbeingCard
           client={client}
           deviceId={pairing.device_id}
+          hideIdle={!!state}
           onHelp={() => {
             sosSource.current = 'button';
             setCountdown(true);

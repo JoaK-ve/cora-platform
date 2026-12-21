@@ -19,10 +19,13 @@ export function WellbeingCard({
   client,
   deviceId,
   onHelp,
+  hideIdle,
 }: {
   client: Client;
   deviceId: string;
   onHelp: () => void;
+  /** 0.8.0: con un SOS en curso no se enseña «Estoy bien» (manda el estado del SOS). */
+  hideIdle?: boolean;
 }) {
   const [pending, setPending] = useState<Pending>(null);
   const [thanks, setThanks] = useState(false);
@@ -104,6 +107,7 @@ export function WellbeingCard({
     setTimeout(() => setThanks(false), 8000);
   };
 
+  if (!pending && hideIdle) return null;
   if (!pending)
     return (
       <View style={[styles.card, styles.calm]} testID="wellbeing-always">
