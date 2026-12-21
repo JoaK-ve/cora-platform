@@ -71,11 +71,13 @@ export function canSeeLocation(family: FamilyData, memberId = family.me?.id): bo
   return family.permissions.some((p) => p.member_id === m.id && p.capability === 'view_location');
 }
 
-/** Administrador o familiar con «gestionar miembros» (lo mismo que comprueba el servidor). */
+/**
+ * Administrador con «gestionar miembros»: lo mismo que private.can_manage_members en el servidor.
+ * (Un cuidador con ese permiso no puede cambiar los avisos: el servidor lo rechaza.)
+ */
 export function canManage(family: FamilyData): boolean {
   const m = family.me;
-  if (!m) return false;
-  if (m.role === 'admin') return true;
+  if (!m || m.role !== 'admin') return false;
   return family.permissions.some((p) => p.member_id === m.id && p.capability === 'manage_members');
 }
 

@@ -307,7 +307,9 @@ else
 fi
 
 step "«¿Estás bien?» (0.7.1): interruptor Activado/Desactivado a la vista en Círculo"
-# Familiar B pasa a poder gestionar (lo da el administrador; probado en pgTAP).
+# Familiar B pasa a ser administrador con «gestionar miembros» (lo que exige el servidor para
+# cambiar los avisos; un cuidador con ese permiso ve el interruptor bloqueado).
+psql_e2e "update public.workspace_members set role = 'admin' where display_name = 'Familiar B'"
 psql_e2e "insert into public.member_permissions (member_id, capability, granted_by)
   select m.id, 'manage_members', m.user_id from public.workspace_members m
   where m.display_name = 'Familiar B' on conflict do nothing"
