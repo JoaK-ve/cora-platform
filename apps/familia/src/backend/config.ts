@@ -1,11 +1,11 @@
 /**
- * Conexión con el backend: Supabase LOCAL (A-10). Solo la URL y la clave pública (anon).
- * Nunca la clave service_role. Sin estas variables la app funciona con datos simulados.
+ * Conexión con el backend: solo la URL y la clave pública (anon), nunca service_role.
+ * Sin estas variables la app funciona con datos simulados.
  *
- * - Demo web: `pnpm demo` las escribe en `.env.local` (no versionado).
- * - APK Android: se fijan al compilar (`scripts/android-apk.mjs`). La URL es
- *   http://127.0.0.1:54321 y el teléfono llega al portátil por el cable USB con `adb reverse`:
- *   Supabase no se expone a la red Wi-Fi ni a Internet.
+ * - APK en la nube (lo normal): https://<ref>.supabase.co, fijada al compilar por el workflow
+ *   «Nube» (.github/workflows/nube.yml).
+ * - Desarrollo local: `pnpm demo` (web) o `pnpm android:apk` sin CORA_SUPABASE_URL, que usa
+ *   http://127.0.0.1:54321 por el túnel USB `adb reverse`.
  */
 export const backendConfig = {
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',

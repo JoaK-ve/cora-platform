@@ -3,15 +3,20 @@ name: Protegido · cerrar y abrir conserva la vinculación
 ---
 - stopApp
 - launchApp
-- extendedWaitUntil:
-    visible:
+# Con una alerta abierta el botón puede quedar debajo de la tarjeta de estado: se desplaza.
+- scrollUntilVisible:
+    element:
       id: sos-button
+    direction: DOWN
     timeout: 30000
 - assertNotVisible: Vincular este teléfono
 - runFlow:
     when:
       true: ${OFFLINE != '1'}
     commands:
-      - extendedWaitUntil:
-          visible: Conectado
+      # «Conectado» está encima del botón SOS: si se desplazó hasta el botón, se vuelve arriba.
+      - scrollUntilVisible:
+          element:
+            text: Conectado
+          direction: UP
           timeout: 20000

@@ -11,27 +11,44 @@ name: Familia crea la familia y el código · Protegido se vincula
     visible:
       id: create-family
     timeout: 20000
+# 0.5.0: nombres en blanco y obligatorios; el código de alta viene ya puesto desde el acceso.
+- tapOn:
+    id: family-name
+- inputText: Familia de prueba
+- hideKeyboard
+- tapOn:
+    id: admin-name
+- inputText: Familiar A
+- hideKeyboard
+- takeScreenshot: 01b-familia-crear-con-alta
 - tapOn:
     id: create-family
 - extendedWaitUntil:
     visible: Círculo
     timeout: 20000
 - tapOn: Círculo
-- extendedWaitUntil:
-    visible:
-      id: add-person
+- scrollUntilVisible:
+    element:
+      id: person-name
+    direction: DOWN
     timeout: 20000
 - tapOn:
+    id: person-name
+- inputText: Persona protegida
+- hideKeyboard
+- tapOn:
     id: add-person
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: generate-code
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: generate-code
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: pairing-code-value
+    direction: DOWN
     timeout: 20000
 - copyTextFrom:
     id: pairing-code-value
@@ -49,6 +66,18 @@ name: Familia crea la familia y el código · Protegido se vincula
 - hideKeyboard
 - tapOn:
     id: pair
+- extendedWaitUntil:
+    visible:
+      id: consent-screen
+    timeout: 20000
+- takeScreenshot: 03a-protegido-consentimiento
+- scrollUntilVisible:
+    element:
+      id: consent-accept
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: consent-accept
 - extendedWaitUntil:
     visible: Conectado
     timeout: 20000

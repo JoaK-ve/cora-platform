@@ -1,0 +1,17 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · toque del widget sin cancelar → a los 5 s se envía el SOS
+---
+# El toque del widget abre este enlace. La cuenta atrás dura 5 s: se abre desde Maestro para
+# empezar a mirar en el mismo instante.
+- openLink: cora-protegido://sos
+- extendedWaitUntil:
+    visible: 'Enviando SOS en'
+    timeout: 10000
+- takeScreenshot: 15-widget-cuenta-atras
+- extendedWaitUntil:
+    notVisible: 'Enviando SOS en'
+    timeout: 40000
+- extendedWaitUntil:
+    visible: '.*3 pulsaciones.*'
+    timeout: 30000
+- takeScreenshot: 16-widget-enviado

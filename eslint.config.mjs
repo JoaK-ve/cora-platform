@@ -12,6 +12,7 @@ export default tseslint.config(
       'apps/familia/android/**',
       'apps/familia/ios/**',
       '**/build/**',
+      '**/*.generated.ts',
     ],
   },
   js.configs.recommended,

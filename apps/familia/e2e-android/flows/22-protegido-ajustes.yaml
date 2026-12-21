@@ -1,0 +1,15 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · guía de ajustes del móvil visible (0.6.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Conectado
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: phone-setup
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: phone-setup-summary
+- takeScreenshot: 23-protegido-ajustes

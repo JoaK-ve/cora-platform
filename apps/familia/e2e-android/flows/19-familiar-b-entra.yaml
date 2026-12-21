@@ -1,0 +1,30 @@
+appId: digital.joak.cora.familia.preview
+name: Familiar B · entra con su correo y se une con el código
+---
+- tapOn:
+    id: otp
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn:
+    id: verify
+# 0.5.0: entró con la invitación, así que la app abre «Unirme» con el código ya puesto.
+- extendedWaitUntil:
+    visible:
+      id: join-family
+    timeout: 20000
+- assertVisible: ${INVITE}
+- tapOn:
+    id: join-name
+- eraseText
+- inputText: Familiar B
+- hideKeyboard
+- tapOn:
+    id: join-family
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 20000
+- tapOn: Círculo
+- extendedWaitUntil:
+    visible: '.*Familiar B.*\(tú\).*'
+    timeout: 20000
+- takeScreenshot: 23-familiar-b-dentro

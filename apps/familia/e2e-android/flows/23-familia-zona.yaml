@@ -1,0 +1,31 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · crear una zona segura donde está la persona protegida (0.7.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Mapa
+    timeout: 30000
+- tapOn: Mapa
+- extendedWaitUntil:
+    visible:
+      id: zones-open-Persona protegida
+    timeout: 30000
+- tapOn:
+    id: zones-open-Persona protegida
+- extendedWaitUntil:
+    visible:
+      id: zones-panel
+    timeout: 10000
+- tapOn:
+    id: zone-name
+- inputText: Casa
+- hideKeyboard
+- tapOn:
+    id: zone-save-person
+- extendedWaitUntil:
+    visible:
+      id: zone-Casa
+    timeout: 20000
+- takeScreenshot: 24-familia-zona
+- tapOn:
+    id: zones-close
