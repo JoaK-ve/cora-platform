@@ -14,3 +14,10 @@ name: Familia · acepta
       id: alert-accepted
     timeout: 20000
 - takeScreenshot: 08-familia-aceptada
+# 0.8.0: Inicio tiene el resumen por persona debajo de las alertas; al bajar hasta «accept» el
+# título de la alerta puede quedar arriba, fuera de la vista. Se vuelve a subir para medirlo.
+- scrollUntilVisible:
+    element:
+      id: alert-title
+    direction: UP
+    timeout: 15000
