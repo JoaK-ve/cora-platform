@@ -21,9 +21,11 @@ name: Familiar B · entra con su correo y se une con el código
 - tapOn:
     id: join-family
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 20000
-- tapOn: Círculo
+- tapOn:
+    id: tab-familia
 - extendedWaitUntil:
     visible: '.*Familiar B.*\(tú\).*'
     timeout: 20000

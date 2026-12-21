@@ -71,6 +71,14 @@ export function canSeeLocation(family: FamilyData, memberId = family.me?.id): bo
   return family.permissions.some((p) => p.member_id === m.id && p.capability === 'view_location');
 }
 
+/** Administrador o familiar con «gestionar miembros» (lo mismo que comprueba el servidor). */
+export function canManage(family: FamilyData): boolean {
+  const m = family.me;
+  if (!m) return false;
+  if (m.role === 'admin') return true;
+  return family.permissions.some((p) => p.member_id === m.id && p.capability === 'manage_members');
+}
+
 /** Familia del usuario (la primera en la que es miembro activo), con RLS. */
 export function useFamily(client: Client) {
   const load = useCallback(async (): Promise<FamilyData> => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -39,7 +40,18 @@ const reasonLabel: Record<InboxItem['reason'], string> = {
   escalation_admin: 'Aviso al administrador: sin confirmar (5 min)',
 };
 
-export function AlertasLiveScreen({ client, family }: { client: Client; family: FamilyData }) {
+export function AlertasLiveScreen({
+  client,
+  family,
+  title = 'Alertas',
+  top,
+}: {
+  client: Client;
+  family: FamilyData;
+  /** 0.8.0: la pestaña Inicio reutiliza esta pantalla con su título y el resumen por persona. */
+  title?: string;
+  top?: ReactNode;
+}) {
   const ws = family.workspace?.id ?? '';
   const [limit, setLimit] = useState(PAGE);
   const load = useCallback(async (): Promise<Feed> => {
@@ -134,7 +146,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={styles.header}>
-        <AppText variant="display">Alertas</AppText>
+        <AppText variant="display">{title}</AppText>
       </View>
       {toast && (
         <View
@@ -153,19 +165,19 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
       <ScrollView contentContainerStyle={styles.list}>
         {error ? <ErrorText>{errorMessage(error)}</ErrorText> : null}
         <ErrorText>{actionError}</ErrorText>
-        {data && data.events.length === 0 && (
+        {data && data.events.length === 0 && !top && (
           <View style={styles.card}>
             <AppText variant="bodyRegular" color={colors.textMuted}>
               No hay alertas. Cuando la persona protegida pulse SOS en su teléfono aparecerá aquí.
             </AppText>
           </View>
         )}
-        {data && data.events.length > 0 && (
+        {data && data.events.length > 0 && (!top || active.length > 0) && (
           <AppText variant="heading" style={styles.section}>
-            Activas
+            {top ? 'Alertas activas' : 'Activas'}
           </AppText>
         )}
-        {data && data.events.length > 0 && active.length === 0 && (
+        {data && data.events.length > 0 && active.length === 0 && !top && (
           <View style={[styles.card, styles.calm]} testID="alerts-calm">
             <AppText variant="bodyRegular" color={colors.turquoiseText}>
               Todo tranquilo. No hay ninguna alerta abierta.
@@ -262,6 +274,8 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
             </View>
           );
         })}
+        {/* 0.8.0 Inicio: el resumen por persona va justo después de las alertas abiertas. */}
+        {top}
         {/* Los ajustes del teléfono van después de las alertas abiertas: un SOS nunca queda abajo. */}
         <PhoneSetupGuide
           app="familia"
@@ -270,7 +284,7 @@ export function AlertasLiveScreen({ client, family }: { client: Client; family: 
         />
         {history.length > 0 && (
           <AppText variant="heading" style={styles.section}>
-            Historial
+            {top ? 'Últimos avisos' : 'Historial'}
           </AppText>
         )}
         {history.map((e, idx) => {

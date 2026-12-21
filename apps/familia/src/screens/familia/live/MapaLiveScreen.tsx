@@ -28,8 +28,19 @@ export type LocationSample = {
 type Feed = { latest: LocationSample[]; trail: LocationSample[]; zones: SafeZone[] };
 
 /** Mapa con la ubicación real de las personas protegidas y su recorrido de las últimas 24 h. */
-export function MapaLiveScreen({ client, family }: { client: Client; family: FamilyData }) {
-  const [focus, setFocus] = useState<string | null>(family.protectedPeople[0]?.id ?? null);
+export function MapaLiveScreen({
+  client,
+  family,
+  initialFocus,
+}: {
+  client: Client;
+  family: FamilyData;
+  /** 0.8.0: «Ver en el mapa» desde Inicio o «Gestionar zonas» desde Cuidado. */
+  initialFocus?: string | null;
+}) {
+  const [focus, setFocus] = useState<string | null>(
+    initialFocus ?? family.protectedPeople[0]?.id ?? null,
+  );
   const load = useCallback(async (): Promise<Feed> => {
     const latest = await client.rpc<LocationSample[]>('latest_locations', {});
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();

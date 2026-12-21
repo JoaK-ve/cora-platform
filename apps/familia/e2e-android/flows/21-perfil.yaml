@@ -3,9 +3,11 @@ name: Familiar B · «Mi perfil» (parentesco y teléfono) y «Llamar» a la per
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 30000
-- tapOn: Círculo
+- tapOn:
+    id: tab-familia
 - extendedWaitUntil:
     visible:
       id: me-edit

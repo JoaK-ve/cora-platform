@@ -6,6 +6,36 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-21
+
+Rediseño de CORA Familia (pedido por JoaK el 21/12; mockup:
+https://claude.ai/artifact/ExzEYigBFJ7gsVhch1bQrN).
+
+### Cambiado
+- Familia tiene 4 pestañas: **Inicio**, **Mapa**, **Cuidado** y **Familia** (antes Alertas, Mapa
+  y Círculo).
+- **Inicio**: una tarjeta por persona protegida con su estado (Está bien, SOS activo, Esperando,
+  No contestó, Sin señal, Batería baja, Sin móvil), dónde está, la respuesta de hoy al «¿Estás
+  bien?» y la batería, con «Llamar» y «Ver en el mapa». Las alertas activas siguen arriba del todo.
+- **Familia** (antes Círculo): perfil, personas protegidas, familiares, «Mis notificaciones», este
+  teléfono y cerrar sesión.
+
+### Añadido
+- **Cuidado**, por persona: el «¿Estás bien?» con interruptor, hora, espera, **días de la semana**,
+  **pausa hasta mañana**, **«Preguntar ahora»** (cualquier familiar), próxima pregunta y los
+  últimos 7 días; zonas seguras; avisos automáticos (batería baja, sin señal) con interruptor
+  (administrador). El SOS no se puede apagar.
+- **Mis notificaciones**: cada familiar apaga para sí los avisos de «¿Estás bien?», zonas y su
+  móvil. El SOS y «Necesito ayuda» llegan siempre.
+- Protegido: **«Estoy bien» siempre a mano** en la pantalla de inicio, aunque no haya pregunta
+  (cuenta como respuesta del día; la familia lo ve en Inicio).
+- Servidor: migración `20261221300000_cuidado.sql` (solo añade; compatible con 0.7.x) y 26 pruebas
+  pgTAP nuevas (`13_cuidado_test.sql`).
+
+### Pendiente
+- Botón «Estoy bien» dentro de la propia notificación (necesita cambio nativo; por confirmar en
+  Honor). «Otro aviso (medicación)» y «Resumen diario» del mockup quedan para después.
+
 ## [0.7.1] - 2026-12-21
 
 «¿Estás bien?» fiable (aprobado por JoaK el 21/12: «dale play a todo»).

@@ -1,11 +1,13 @@
 appId: digital.joak.cora.familia.preview
-name: Familia · interruptor del «Estás bien» en Círculo (0.7.1)
+name: Familia · interruptor del «Estás bien» en Cuidado (0.7.1; pestaña 0.8.0)
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-cuidado
     timeout: 30000
-- tapOn: Círculo
+- tapOn:
+    id: tab-cuidado
 - scrollUntilVisible:
     element:
       id: wellbeing-toggle

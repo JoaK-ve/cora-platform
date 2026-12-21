@@ -3,9 +3,11 @@ name: Familia · segunda persona protegida e «Invitar a un familiar»
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 30000
-- tapOn: Círculo
+- tapOn:
+    id: tab-familia
 - scrollUntilVisible:
     element:
       id: person-name

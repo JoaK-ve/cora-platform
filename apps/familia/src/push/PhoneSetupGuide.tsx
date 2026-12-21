@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { CoraAlarm } from '../../modules/cora-alarm';
@@ -39,7 +39,10 @@ export function PhoneSetupGuide({
   showDone: boolean;
   title?: string;
 }) {
-  const brand = brandOf(CoraAlarm.manufacturer());
+  // 0.8.0: memorizado. Con una marca desconocida brandOf devuelve un objeto nuevo en cada render y
+  // el efecto de abajo se repetía sin fin (CPU y batería; se vio en la web).
+  const manufacturer = CoraAlarm.manufacturer();
+  const brand = useMemo(() => brandOf(manufacturer), [manufacturer]);
   const [items, setItems] = useState<Item[]>([]);
   const refresh = useCallback(async () => setItems(await buildItems(app, brand)), [app, brand]);
   useEffect(() => {
