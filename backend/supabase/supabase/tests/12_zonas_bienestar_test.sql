@@ -1,7 +1,7 @@
 -- 0.7.0: zonas seguras (entrar/salir, permisos DP-06) y «¿Estás bien?». Datos ficticios.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(32);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000012a1', 'zb-a@ejemplo.test', 'authenticated', 'authenticated'),
@@ -104,6 +104,9 @@ select lives_ok(format($$ select public.save_wellbeing('30000000-0000-0000-0000-
 reset role;
 select is(private.process_wellbeing(), 1, 'a su hora se crea la pregunta del día');
 select is(private.process_wellbeing(), 0, 'una sola vez al día');
+select is(pg_temp.n('wellbeing_ask'), 1, '0.7.1: aviso de Google al teléfono a la hora de la pregunta');
+select is((select recipient_user_id from public.family_notices where kind = 'wellbeing_ask'),
+  '00000000-0000-0000-0000-0000000012e1'::uuid, 'el aviso va a la cuenta del teléfono, no a la familia');
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-0000000012e1');
 select ok(public.pending_wellbeing('40000000-0000-0000-0000-000000000121') ->> 'prompt_id' is not null, 'el teléfono ve la pregunta pendiente');
@@ -116,8 +119,19 @@ select is(pg_temp.n('wellbeing_missed'), 3, 'no contesta: aviso a los 3 familiar
 set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-0000000012e1');
 select is((public.answer_wellbeing('40000000-0000-0000-0000-000000000121',
-  (select id from public.wellbeing_prompts limit 1), 'ok') ->> 'recorded')::boolean, true, 'contesta «Estoy bien»');
+  (select id from public.wellbeing_prompts where answered_at is null limit 1), 'ok') ->> 'recorded')::boolean, true, 'contesta «Estoy bien»');
 select is(public.pending_wellbeing('40000000-0000-0000-0000-000000000121'), null, 'ya no queda nada pendiente');
+select is(pg_temp.n('wellbeing_late'), 3, '0.7.1: contesta tarde → la familia sabe que ya está bien');
+-- Desactivado: la pregunta pendiente desaparece y no se avisa a nadie.
+reset role;
+insert into public.wellbeing_prompts (workspace_id, protected_person_id, local_date, deadline_at)
+values ('10000000-0000-0000-0000-000000000121', '30000000-0000-0000-0000-000000000121', current_date - 1, now() - interval '1 minute');
+update public.wellbeing_settings set enabled = false where protected_person_id = '30000000-0000-0000-0000-000000000121';
+select private.process_wellbeing();
+select is(pg_temp.n('wellbeing_missed'), 3, 'desactivado: no avisa de «no ha contestado»');
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000012e1');
+select is(public.pending_wellbeing('40000000-0000-0000-0000-000000000121'), null, 'desactivado: el teléfono ya no ve la pregunta');
 select pg_temp.login('00000000-0000-0000-0000-0000000012f1');
 select is((select count(*)::int from public.wellbeing_prompts), 0, 'otra familia no ve las preguntas');
 

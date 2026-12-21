@@ -261,7 +261,7 @@ EXITS=$(psql_e2e "select count(*) from public.family_notices where kind = 'zone_
 echo "Avisos «salió de la zona»: $EXITS"
 [[ "$EXITS" -ge 1 ]] || { echo "Salir de la zona no avisó a la familia"; exit 1; }
 
-step "«¿Estás bien?» (0.7.0): la pregunta llega a Protegido y la respuesta queda en el servidor"
+step "«¿Estás bien?» (0.7.0/0.7.1): aviso REAL de Google al móvil de Protegido, respuesta y aviso quitado"
 psql_e2e "insert into public.wellbeing_settings (protected_person_id, workspace_id, local_time, time_zone, response_minutes)
   select id, workspace_id, date_trunc('minute', now() at time zone 'Europe/Madrid')::time, 'Europe/Madrid', 30
   from public.protected_people where display_name = 'Persona protegida'
@@ -270,10 +270,55 @@ psql_e2e "select private.process_wellbeing()" >/dev/null
 PROMPTS=$(psql_e2e "select count(*) from public.wellbeing_prompts where answered_at is null")
 echo "Preguntas pendientes: $PROMPTS"
 [[ "$PROMPTS" -ge 1 ]] || { echo "El servidor no creó la pregunta del día"; exit 1; }
+ASKS=$(psql_e2e "select count(*) from public.family_notices f join public.devices d on d.user_id = f.recipient_user_id
+  where f.kind = 'wellbeing_ask' and d.revoked_at is null")
+echo "Avisos «¿Estás bien?» para el teléfono de Protegido: $ASKS"
+[[ "$ASKS" -ge 1 ]] || { echo "El servidor no avisó al teléfono de Protegido"; exit 1; }
+[[ -n "${FCM_SERVICE_ACCOUNT:-}" ]] || { echo "Falta el secreto FCM_SERVICE_ACCOUNT: prueba NO VERIFICABLE"; exit 1; }
+PTOKEN=""
+for _ in $(seq 1 30); do
+  PTOKEN=$(psql_e2e "select t.token from public.push_tokens t join public.devices d on d.user_id = t.user_id
+    where d.revoked_at is null order by t.updated_at desc limit 1" 2>/dev/null || true)
+  [[ -n "$PTOKEN" ]] && break
+  sleep 2
+done
+[[ -n "$PTOKEN" ]] || { echo "Protegido no registró su token de avisos (FCM)"; exit 1; }
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$PTOKEN" bienestar | tee "$OUT/fcm-bienestar.txt"
+shown=""
+for _ in $(seq 1 20); do
+  sleep 2
+  adb shell dumpsys notification --noredact > "$OUT/notif-bienestar.txt" 2>/dev/null || true
+  if grep "pkg=$PROT" "$OUT/notif-bienestar.txt" | grep -q "tag=bienestar"; then shown=1; break; fi
+done
+[[ -n "$shown" ]] || { echo "El aviso real de Google «¿Estás bien?» no salió en Protegido"; exit 1; }
+echo "Aviso real de Google «¿Estás bien?» en la barra de Protegido: OK"
 flow 24-protegido-bienestar
 ANSWER=$(psql_e2e "select string_agg(answer, ',') from public.wellbeing_prompts")
 echo "Respuesta en el servidor: $ANSWER"
 [[ "$ANSWER" == "ok" ]] || { echo "La respuesta «Sí, estoy bien» no llegó al servidor ($ANSWER)"; exit 1; }
+sleep 3
+adb shell dumpsys notification --noredact > "$OUT/notif-bienestar-despues.txt" 2>/dev/null || true
+if grep "pkg=$PROT" "$OUT/notif-bienestar-despues.txt" | grep -q "tag=bienestar"; then
+  echo "AVISO: el aviso «¿Estás bien?» sigue en la barra tras contestar (por confirmar en el móvil)"
+else
+  echo "Aviso quitado de la barra al contestar: OK"
+fi
+
+step "«¿Estás bien?» (0.7.1): interruptor Activado/Desactivado a la vista en Círculo"
+# Familiar B pasa a poder gestionar (lo da el administrador; probado en pgTAP).
+psql_e2e "insert into public.member_permissions (member_id, capability, granted_by)
+  select m.id, 'manage_members', m.user_id from public.workspace_members m
+  where m.display_name = 'Familiar B' on conflict do nothing"
+flow 25-familia-bienestar-interruptor -e EXPECT=Desactivado
+ENABLED=$(psql_e2e "select string_agg(enabled::text, ',') from public.wellbeing_settings")
+echo "«¿Estás bien?» tras apagarlo: $ENABLED"
+[[ "$ENABLED" == "false" ]] || { echo "El interruptor no apagó el «¿Estás bien?» ($ENABLED)"; exit 1; }
+flow 25-familia-bienestar-interruptor -e EXPECT=Activado
+ENABLED=$(psql_e2e "select string_agg(enabled::text, ',') from public.wellbeing_settings")
+echo "«¿Estás bien?» tras encenderlo: $ENABLED"
+[[ "$ENABLED" == "true" ]] || { echo "El interruptor no volvió a encender el «¿Estás bien?» ($ENABLED)"; exit 1; }
 
 step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
 # El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin
@@ -284,7 +329,8 @@ adb shell dumpsys package "$FAM" | grep -q "CoraMessagingService" \
 TOKEN=""
 for _ in $(seq 1 30); do
   TOKEN=$(docker exec supabase_db_cora-mvp psql -U postgres -At -c \
-    "select token from public.push_tokens order by updated_at desc limit 1" 2>/dev/null || true)
+    "select token from public.push_tokens where user_id not in (select user_id from public.devices)
+     order by updated_at desc limit 1" 2>/dev/null || true)
   [[ -n "$TOKEN" ]] && break
   sleep 2
 done

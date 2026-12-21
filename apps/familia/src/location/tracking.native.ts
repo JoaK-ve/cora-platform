@@ -15,6 +15,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Client, type Pairing } from '../backend/api';
 import { readJson, writeJson } from '../backend/storage';
 import { enqueue, round, toRpcPoints, type Point } from './queue';
+import { ensureWellbeingChannel, WELLBEING_CHANNEL } from '../push/protegidoPush';
 
 export const LOCATION_TASK = 'cora-location';
 const PAIRING_KEY = 'cora.demo.pairing';
@@ -98,23 +99,22 @@ async function remindWellbeing(): Promise<void> {
   const pairing = readJson<Pairing>(PAIRING_KEY);
   if (!pairing) return;
   try {
-    const p = await new Client('protegido').rpc<{ prompt_id: string } | null>('pending_wellbeing', {
-      p_device_id: pairing.device_id,
-    });
+    const p = await new Client('protegido').rpc<{ prompt_id: string; asked_at: string } | null>(
+      'pending_wellbeing',
+      { p_device_id: pairing.device_id },
+    );
     if (!p || readJson<string>(WELLBEING_NOTIFIED_KEY) === p.prompt_id) return;
-    await Notifications.setNotificationChannelAsync('bienestar', {
-      name: '¿Estás bien?',
-      importance: Notifications.AndroidImportance.HIGH,
-      sound: 'default',
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-    });
+    // 0.7.1: el aviso principal llega de Google a su hora; este es el respaldo, solo si pasados
+    // 10 minutos sigue sin contestar (así no salen dos avisos a la vez).
+    if (Date.now() - new Date(p.asked_at).getTime() < 10 * 60_000) return;
+    await ensureWellbeingChannel();
     await Notifications.scheduleNotificationAsync({
       content: {
         title: '¿Estás bien?',
         body: 'Toca para contestar a tu familia.',
         sound: 'default',
       },
-      trigger: { channelId: 'bienestar' },
+      trigger: { channelId: WELLBEING_CHANNEL },
     });
     writeJson(WELLBEING_NOTIFIED_KEY, p.prompt_id);
   } catch {

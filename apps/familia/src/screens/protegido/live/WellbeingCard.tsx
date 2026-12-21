@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import type { Client } from '../../../backend/api';
 import { describeAge, isStale } from '../../../domain/location';
 import { LiveMap } from '../../../map/LiveMap';
+import { dismissWellbeing, onWellbeingPush } from '../../../push/protegidoPush';
 import { colors, radius, shadow, space, type } from '../../../theme/tokens';
 import { Button } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
@@ -25,26 +26,48 @@ export function WellbeingCard({
 }) {
   const [pending, setPending] = useState<Pending>(null);
   const [thanks, setThanks] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const check = useCallback(async () => {
     const p = await client.rpc<Pending>('pending_wellbeing', { p_device_id: deviceId });
     setPending(p ?? null);
+    if (!p) void dismissWellbeing();
   }, [client, deviceId]);
   useEffect(() => {
-    void check().catch(() => undefined);
-    const id = setInterval(() => void check().catch(() => undefined), 30_000);
-    return () => clearInterval(id);
+    const run = () => void check().catch(() => undefined);
+    run();
+    // 0.7.1: se comprueba al momento al volver a la app y al llegar o tocar el aviso (antes solo
+    // cada 30 s, y al abrir desde el aviso a veces no había botones).
+    const id = setInterval(run, 15_000);
+    const app = AppState.addEventListener('change', (st) => st === 'active' && run());
+    const off = onWellbeingPush(run);
+    return () => {
+      clearInterval(id);
+      app.remove();
+      off();
+    };
   }, [check]);
 
   const answer = async (a: 'ok' | 'help') => {
-    if (!pending) return;
-    await client
-      .rpc('answer_wellbeing', {
+    if (!pending || sending) return;
+    setSending(true);
+    setFailed(false);
+    try {
+      await client.rpc('answer_wellbeing', {
         p_device_id: deviceId,
         p_prompt_id: pending.prompt_id,
         p_answer: a,
-      })
-      .catch(() => undefined);
+      });
+    } catch {
+      // Sin conexión: los botones se quedan para reintentar (antes decía «Gracias» igualmente).
+      setSending(false);
+      setFailed(true);
+      if (a === 'help') onHelp();
+      return;
+    }
+    setSending(false);
     setPending(null);
+    void dismissWellbeing();
     if (a === 'ok') {
       setThanks(true);
       setTimeout(() => setThanks(false), 8000);
@@ -70,14 +93,21 @@ export function WellbeingCard({
         label="Sí, estoy bien"
         kind="ok"
         testID="wellbeing-ok"
+        disabled={sending}
         onPress={() => void answer('ok')}
       />
       <Button
         label="Necesito ayuda"
         kind="urgent"
         testID="wellbeing-help"
+        disabled={sending}
         onPress={() => void answer('help')}
       />
+      {failed && (
+        <AppText variant="body" color={colors.sosText} testID="wellbeing-failed">
+          No se pudo enviar. Revisa la conexión y vuelve a pulsar.
+        </AppText>
+      )}
     </View>
   );
 }

@@ -111,13 +111,30 @@ export function WellbeingEditor({
         </AppText>
       )}
       {canEdit && !editing && (
-        <Button
-          label={on ? 'Cambiar hora' : 'Activar'}
-          kind="secondary"
-          testID="wellbeing-edit"
-          onPress={() => setEditing(true)}
-        />
+        <View style={styles.row}>
+          {/* 0.7.1: activar/desactivar a la vista (antes «Desactivar» estaba dentro de «Cambiar hora»). */}
+          <Pressable
+            onPress={() => (on ? void save(false) : settings ? void save(true) : setEditing(true))}
+            style={[styles.switch, on && styles.switchOn]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: on }}
+            testID="wellbeing-toggle"
+          >
+            <AppText variant="heading" color={on ? colors.surface : colors.text}>
+              {on ? 'Activado' : 'Desactivado'}
+            </AppText>
+          </Pressable>
+          {on && (
+            <Button
+              label="Cambiar hora"
+              kind="secondary"
+              testID="wellbeing-edit"
+              onPress={() => setEditing(true)}
+            />
+          )}
+        </View>
       )}
+      <ErrorText>{!editing ? error : null}</ErrorText>
       {canEdit && editing && (
         <View style={{ gap: space.sm }}>
           <Field
@@ -148,7 +165,7 @@ export function WellbeingEditor({
           </View>
           <ErrorText>{error}</ErrorText>
           <Button label="Guardar" testID="wellbeing-save" onPress={() => void save(true)} />
-          {on && <Button label="Desactivar" kind="secondary" onPress={() => void save(false)} />}
+          <Button label="Cancelar" kind="secondary" onPress={() => setEditing(false)} />
         </View>
       )}
     </View>
@@ -163,7 +180,16 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     marginTop: space.sm,
   },
-  row: { flexDirection: 'row', gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm, alignItems: 'center', flexWrap: 'wrap' },
+  switch: {
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm + 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.surface,
+  },
+  switchOn: { backgroundColor: colors.turquoise, borderColor: colors.turquoise },
   chip: {
     paddingHorizontal: space.md,
     paddingVertical: space.sm,

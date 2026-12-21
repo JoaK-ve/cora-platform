@@ -30,6 +30,7 @@ import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { MyLocationCard, WellbeingCard } from './WellbeingCard';
+import { registerProtegidoPush } from '../../../push/protegidoPush';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
 import { hasWidget, pinWidget, updateWidget, widgetDiag } from '../../../widget/widget';
@@ -256,6 +257,10 @@ function Home({
       .rpc('device_hello', { p_device_id: pairing.device_id, p_app_version: APP_VERSION })
       .catch(() => undefined);
   }, [client, pairing.device_id]);
+  // 0.7.1: token de avisos de Google para que el «¿Estás bien?» llegue a su hora.
+  useEffect(() => {
+    void registerProtegidoPush(client);
+  }, [client]);
 
   // Un dispositivo revocado (o sesión perdida) vuelve a la pantalla de vinculación.
   useEffect(() => {
