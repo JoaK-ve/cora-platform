@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 16 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.6.0 publicada, commit 8e6e7d5).
+Actualizado: 21 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.6.0 publicada, commit 8e6e7d5).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 63 |
-| 🟡 IMPLEMENTADA | 16 |
+| 🟢 VALIDADA | 64 |
+| 🟡 IMPLEMENTADA | 15 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 13 |
 | **Total** | **92** |
@@ -23,7 +23,7 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | CORA Protegido | 23 | 2 | 0 | 2 |
 | CORA Familia | 26 | 2 | 0 | 1 |
 | Funcionalidades compartidas | 11 | 3 | 0 | 0 |
-| Funcionalidades para futuras versiones | 3 | 9 | 0 | 10 |
+| Funcionalidades para futuras versiones | 4 | 8 | 0 | 10 |
 
 ## 1. CORA Protegido
 
@@ -172,12 +172,12 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 7 | Aviso de batería baja del dispositivo protegido. | 🟡 **IMPLEMENTADA** | 0.6.0 (16-dic): push a la familia al bajar del 20 %. Prueba en curso (16-dic). |
+| 7 | Aviso de batería baja del dispositivo protegido. | 🟢 **VALIDADA** | 0.6.0: push a la familia al bajar del 20 %. Validado en móvil real (21-dic). |
 | 8 | Aviso de pérdida de conexión. | 🟡 **IMPLEMENTADA** | 0.6.0: push si el móvil protegido pasa 60 min sin dar señales, y otro cuando vuelve. Prueba en curso (16-dic). |
 | 9 | Aviso de dispositivo sin actividad o desconectado. | 🟡 **IMPLEMENTADA** | 0.6.0: el mismo aviso de «sin señales» (60 min). Prueba en curso (16-dic). |
 | 10 | Comprobaciones periódicas de estado. | 🟡 **IMPLEMENTADA** | 0.6.0: el servidor revisa cada 5 min el estado de cada móvil protegido. |
 | 11 | Recordatorios de comprobación de bienestar. | ⚪ **PLANIFICADA** |  |
-| 12 | Avisos preventivos a familiares. | 🟡 **IMPLEMENTADA** | 0.6.0: batería baja y móvil sin señales. Prueba en curso (16-dic). |
+| 12 | Avisos preventivos a familiares. | 🟡 **IMPLEMENTADA** | 0.6.0: batería baja (validado 21-dic) y móvil sin señales (pendiente de prueba). |
 
 ### C. Gestión familiar avanzada
 
@@ -220,4 +220,4 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - Cuando Claude empiece algo, pasa a EN DESARROLLO; al publicarse, a IMPLEMENTADA; cuando JoaK lo pruebe en su móvil, a VALIDADA.
 - Publicado antes: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
 - Pendiente de probar: quitar la ubicación a un familiar.
-- 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validado el 16-dic salvo batería baja, sin señales (prueba en curso) y la toma de tiempos.
+- 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validado el 16-dic; batería baja validada el 21-dic. Faltan móvil sin señales y la toma de tiempos.
