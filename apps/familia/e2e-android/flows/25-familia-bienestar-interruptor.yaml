@@ -8,6 +8,10 @@ name: Familia · interruptor del «Estás bien» en Cuidado (0.7.1; pestaña 0.8
     timeout: 30000
 - tapOn:
     id: tab-cuidado
+# 0.8.0: con dos personas protegidas (flujo 18) Cuidado muestra una a la vez: se elige la primera.
+- tapOn:
+    text: 'Persona protegida'
+    optional: true
 - scrollUntilVisible:
     element:
       id: wellbeing-toggle
