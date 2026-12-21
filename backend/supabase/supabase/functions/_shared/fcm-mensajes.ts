@@ -93,9 +93,13 @@ export function noticeMessage(token: string, n: Notice) {
         priority: 'high',
         ttl: '3600s',
         notification: {
-          channel_id: 'avisos',
+          // La pregunta «¿Estás bien?» va al teléfono de la persona protegida, a su propio canal.
+          channel_id: n.kind === 'wellbeing_ask' ? 'bienestar' : 'avisos',
           sound: 'default',
-          tag: `notice:${n.kind}:${n.alert_id ?? n.notice_id}`,
+          tag:
+            n.kind === 'wellbeing_ask'
+              ? 'bienestar'
+              : `notice:${n.kind}:${n.alert_id ?? n.notice_id}`,
         },
       },
     },

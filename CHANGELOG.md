@@ -6,6 +6,35 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.7.1] - 2026-12-21
+
+«¿Estás bien?» fiable (aprobado por JoaK el 21/12: «dale play a todo»).
+
+### Corregido
+- La pregunta llega al teléfono de Protegido con un aviso real de Google a su hora (antes solo un
+  recordatorio local que dependía de que el móvil enviara su posición; llegaba tarde o no llegaba).
+  El recordatorio local queda de respaldo a los 10 minutos.
+- Protegido comprueba la pregunta al volver a la app y al llegar o tocar el aviso (antes, cada 30 s:
+  al abrir desde el aviso a veces no había botones).
+- Si falla el envío de la respuesta, los botones se quedan con «No se pudo enviar» (antes decía «Gracias»).
+- Al contestar se quita el aviso de la barra.
+- Se puede contestar aunque haya pasado el plazo: la familia recibe «ya ha contestado: está bien».
+- Familia: interruptor «Activado / Desactivado» a la vista en Círculo (antes «Desactivar» estaba
+  escondido dentro de «Cambiar hora»). Al desactivarlo, la pregunta pendiente desaparece del teléfono.
+
+## [0.7.0] - 2026-12-16
+
+Aprobado por JoaK el 16/12/2026 («dale plomo»): una sola compilación con 3 puntos.
+
+### Añadido
+- Zonas seguras (casa, iglesia, mercado…): Familia las crea desde el mapa («Aquí, donde está X» o «Donde estoy yo», radio 100/250/500 m) y avisa al entrar o salir. Solo las ven y gestionan quienes tienen permiso de ver la ubicación.
+- «¿Estás bien?» diario: el administrador elige hora y plazo (15/30/60 min) en Círculo; Protegido muestra la pregunta con «Sí, estoy bien» / «Necesito ayuda» y un recordatorio; sin respuesta, la familia recibe un aviso.
+- Protegido: tarjeta «Mi ubicación» con mapa pequeño y precisión (se puede ocultar).
+- E2E: crear zona, aviso al salir, pregunta y respuesta del bienestar.
+
+### Compatibilidad
+- Cambios de base de datos solo aditivos: la 0.6.0 sigue funcionando igual (ubicación y SOS sin cambios).
+
 ## [0.6.0] - 2026-12-16
 
 Aprobado por JoaK el 16/12/2026 («go go go»): una sola compilación grande con 9 puntos.

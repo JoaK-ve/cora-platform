@@ -10,6 +10,7 @@ import { AppText, Avatar } from '../../../ui/primitives';
 import { initialsOf } from '../../../domain/names';
 import { photoUri } from '../../../media/pickPhoto';
 import { ProfileEditor } from './ProfileEditor';
+import { WellbeingEditor } from './WellbeingEditor';
 import { canSeeLocation, type FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
@@ -255,6 +256,12 @@ export function CirculoLiveScreen({
                 family={family}
               />
               <ConsentLine consent={family.consents.find((c) => c.protected_person_id === p.id)} />
+              <WellbeingEditor
+                client={client}
+                personId={p.id}
+                personName={p.display_name}
+                canEdit={isAdmin}
+              />
               {devices.length === 0 && (
                 <AppText variant="bodyRegular" color={colors.textMuted}>
                   Sin teléfono vinculado.

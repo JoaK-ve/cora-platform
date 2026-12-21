@@ -42,7 +42,7 @@ select is((public.report_locations('40000000-0000-0000-0000-000000000061', jsonb
   jsonb_build_object('lat', 40.3, 'lon', -3.5, 'recorded_at', now() + interval '1 hour'),
   jsonb_build_object('lat', 40.3, 'lon', -3.5, 'recorded_at', now() - interval '30 days')
 )) ->> 'accepted')::int, 2, 'se aceptan 2 posiciones válidas');
-select throws_ok($$ select public.report_locations('40000000-0000-0000-0000-000000000061', '[{"lat": 95, "lon": 0, "recorded_at": "2026-12-09T10:00:00Z"}]') $$,
+select throws_ok($$ select public.report_locations('40000000-0000-0000-0000-000000000061', jsonb_build_array(jsonb_build_object('lat', 95, 'lon', 0, 'recorded_at', now() - interval '1 minute'))) $$,
   '22023', null, 'latitud imposible: invalid_input');
 select throws_ok($$ select public.report_locations('40000000-0000-0000-0000-000000000061', '[]') $$,
   '22023', null, 'lote vacío: invalid_input');

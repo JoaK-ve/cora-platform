@@ -9,11 +9,13 @@
  */
 import * as Battery from 'expo-battery';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
 import { Client, type Pairing } from '../backend/api';
 import { readJson, writeJson } from '../backend/storage';
 import { enqueue, round, toRpcPoints, type Point } from './queue';
+import { ensureWellbeingChannel, WELLBEING_CHANNEL } from '../push/protegidoPush';
 
 export const LOCATION_TASK = 'cora-location';
 const PAIRING_KEY = 'cora.demo.pairing';
@@ -83,6 +85,41 @@ async function store(locations: Location.LocationObject[]): Promise<void> {
   const points = locations.map((l) => toPoint(l, bat));
   writeJson(QUEUE_KEY, enqueue(readJson<Point[]>(QUEUE_KEY) ?? [], points));
   await flushLocations();
+  await remindWellbeing();
+}
+
+const WELLBEING_NOTIFIED_KEY = 'cora.wellbeing.notified';
+
+/**
+ * «¿Estás bien?» con CORA cerrada (0.7.0): cada vez que el seguimiento envía la posición (como
+ * mucho cada 5 min) mira si la familia ha preguntado y, si hay pregunta nueva, saca un aviso en el
+ * móvil. Al tocarlo se abre CORA con los botones para contestar.
+ */
+async function remindWellbeing(): Promise<void> {
+  const pairing = readJson<Pairing>(PAIRING_KEY);
+  if (!pairing) return;
+  try {
+    const p = await new Client('protegido').rpc<{ prompt_id: string; asked_at: string } | null>(
+      'pending_wellbeing',
+      { p_device_id: pairing.device_id },
+    );
+    if (!p || readJson<string>(WELLBEING_NOTIFIED_KEY) === p.prompt_id) return;
+    // 0.7.1: el aviso principal llega de Google a su hora; este es el respaldo, solo si pasados
+    // 10 minutos sigue sin contestar (así no salen dos avisos a la vez).
+    if (Date.now() - new Date(p.asked_at).getTime() < 10 * 60_000) return;
+    await ensureWellbeingChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '¿Estás bien?',
+        body: 'Toca para contestar a tu familia.',
+        sound: 'default',
+      },
+      trigger: { channelId: WELLBEING_CHANNEL },
+    });
+    writeJson(WELLBEING_NOTIFIED_KEY, p.prompt_id);
+  } catch {
+    // Sin conexión o sin permiso de avisos: se vuelve a intentar con la próxima posición.
+  }
 }
 
 // La tarea se define al cargar el módulo (index.ts lo importa), también cuando Android despierta

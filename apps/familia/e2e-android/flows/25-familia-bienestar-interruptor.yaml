@@ -1,0 +1,26 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · interruptor del «Estás bien» en Círculo (0.7.1)
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Círculo
+    timeout: 30000
+- tapOn: Círculo
+- scrollUntilVisible:
+    element:
+      id: wellbeing-toggle
+      childOf:
+        id: wellbeing-Persona protegida
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: wellbeing-toggle
+    childOf:
+      id: wellbeing-Persona protegida
+- extendedWaitUntil:
+    visible:
+      text: ${EXPECT}
+      childOf:
+        id: wellbeing-Persona protegida
+    timeout: 15000
+- takeScreenshot: 26-familia-bienestar-${EXPECT}
