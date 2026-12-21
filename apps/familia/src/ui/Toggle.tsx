@@ -27,7 +27,9 @@ export function Toggle({
       onPress={() => !disabled && onChange(!value)}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      // Android junta la fila en un solo elemento accesible: el estado va en la etiqueta para que
+      // TalkBack (y las pruebas E2E) lo lean.
+      accessibilityLabel={`${label}: ${value ? 'Activado' : 'Desactivado'}`}
       accessibilityState={{ checked: value, disabled }}
       testID={testID}
     >

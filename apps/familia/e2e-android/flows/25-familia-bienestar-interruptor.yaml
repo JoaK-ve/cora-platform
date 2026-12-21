@@ -20,9 +20,11 @@ name: Familia · interruptor del «Estás bien» en Cuidado (0.7.1; pestaña 0.8
     timeout: 20000
 - tapOn:
     id: wellbeing-toggle
-# El estado real lo comprueba run.sh en la base de datos; aquí basta con ver el texto del interruptor.
+# El estado real lo comprueba run.sh en la base de datos; aquí se lee la etiqueta accesible del
+# interruptor («…: Activado/Desactivado»: Android junta la fila en un solo elemento).
 - extendedWaitUntil:
     visible:
-      text: ${EXPECT}
+      id: wellbeing-toggle
+      text: '.*: ${EXPECT}'
     timeout: 15000
 - takeScreenshot: 26-familia-bienestar-${EXPECT}
