@@ -1,4 +1,2 @@
 # APK que compila y publica el workflow Nube en cada push (protegido, familia). Sin nombres = ninguno.
 # Se rellena solo cuando JoaK aprueba una compilación.
-protegido
-familia
