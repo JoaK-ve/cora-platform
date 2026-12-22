@@ -40,6 +40,7 @@ class CoraMessagingService : ExpoFirebaseMessagingService() {
     // Medicación (0.9.0, solo Protegido): pauta cambiada en Familia o aviso de respaldo a la hora.
     d["cora_med"]?.let { json ->
       try {
+        MedAlarm.log(this, "aviso del servidor recibido (${d["kind"]}, prioridad ${priorityName(remoteMessage)})")
         when (d["kind"]) {
           "med_sync" -> MedAlarm.upsert(this, json)
           "med_ask" -> MedAlarm.fireFromServer(this, json)

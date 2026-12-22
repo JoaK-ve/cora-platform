@@ -150,6 +150,11 @@ class MedAlarmActivity : Activity() {
   private val match = LinearLayout.LayoutParams.MATCH_PARENT
   private val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
 
+  /** Pantalla baja o letra grande: todo más junto, para que el nombre de la medicina se vea entero. */
+  private val compact by lazy {
+    resources.configuration.run { screenHeightDp / maxOf(1f, fontScale) < 700 }
+  }
+
   private fun root() = column().apply {
     setBackgroundColor(Color.parseColor(IVORY))
     fitsSystemWindows = true
@@ -162,7 +167,7 @@ class MedAlarmActivity : Activity() {
     } catch (_: Exception) {
     }
     brand.addView(text("CORA", 20f).apply { setPadding(dp(8), 0, 0, 0) })
-    addView(brand, params(match, wrap, 12))
+    if (!compact) addView(brand, params(match, wrap, 12))
   }
 
   private fun askLayout(items: List<MedAlarm.Item>): View {
@@ -170,16 +175,18 @@ class MedAlarmActivity : Activity() {
     // La hora de la toma, no la de ahora: en una repetición sigue siendo «la de las 9:00».
     val hour = slot.substring(11).removePrefix("0")
     val body = column().apply { gravity = Gravity.CENTER_HORIZONTAL }
-    body.addView(text(hour, 60f), params(match, wrap, 12))
-    body.addView(text("Es la hora de\ntu medicación", 28f), params(match, wrap, 8))
+    body.addView(text(hour, if (compact) 44f else 60f), params(match, wrap, if (compact) 0 else 12))
+    body.addView(text("Es la hora de\ntu medicación", if (compact) 22f else 28f), params(match, wrap, 8))
     val card = column().apply {
       background = rounded("#FFFFFF", 28)
       elevation = dp(2).toFloat()
-      setPadding(dp(18), dp(if (items.size == 1) 22 else 8), dp(18), dp(if (items.size == 1) 22 else 8))
+      val v = dp(if (items.size > 1) 8 else if (compact) 14 else 22)
+      setPadding(dp(18), v, dp(18), v)
     }
     if (items.size == 1) {
       card.gravity = Gravity.CENTER_HORIZONTAL
-      card.addView(Pill(this, 52, 34), LinearLayout.LayoutParams(dp(92), dp(92)))
+      if (compact) card.addView(Pill(this, 28, 16), LinearLayout.LayoutParams(dp(50), dp(50)))
+      else card.addView(Pill(this, 52, 34), LinearLayout.LayoutParams(dp(92), dp(92)))
       card.addView(text(items[0].name, 28f), params(match, wrap, 12))
       if (items[0].dose.isNotBlank()) card.addView(text(items[0].dose, 23f, MUTED, bold), params(match, wrap, 6))
     } else {
@@ -201,7 +208,7 @@ class MedAlarmActivity : Activity() {
         card.addView(row, params(match, wrap))
       }
     }
-    body.addView(card, params(match, wrap, 20))
+    body.addView(card, params(match, wrap, if (compact) 12 else 20))
     // Con letra grande o muchas medicinas, la lista se desplaza y los botones quedan siempre a la vista.
     root.addView(
       ScrollView(this).apply {
@@ -211,9 +218,9 @@ class MedAlarmActivity : Activity() {
       },
       LinearLayout.LayoutParams(match, 0, 1f),
     )
-    root.addView(button(MedAlarm.takenLabel(items.size), 28f, 92, rounded(TURQUOISE, 22)) { taken() }, params(match, wrap, 16))
+    root.addView(button(MedAlarm.takenLabel(items.size), 28f, if (compact) 76 else 92, rounded(TURQUOISE, 22)) { taken() }, params(match, wrap, 14))
     root.addView(
-      button("Recuérdamelo en 10 minutos", 20f, 68, rounded("#FFFFFF", 22, INK)) {
+      button("Recuérdamelo en 10 minutos", if (compact) 18f else 20f, if (compact) 56 else 68, rounded("#FFFFFF", 22, INK)) {
         MedAlarm.snooze(this, slot)
         finish()
       },
