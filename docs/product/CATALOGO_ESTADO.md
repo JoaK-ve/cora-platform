@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 77 |
-| 🟡 IMPLEMENTADA | 9 |
+| 🟢 VALIDADA | 82 |
+| 🟡 IMPLEMENTADA | 4 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
@@ -20,10 +20,10 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 24 | 3 | 0 | 0 |
+| CORA Protegido | 26 | 1 | 0 | 0 |
 | CORA Familia | 28 | 0 | 0 | 1 |
 | Funcionalidades compartidas | 12 | 2 | 0 | 0 |
-| Funcionalidades para futuras versiones | 13 | 4 | 0 | 5 |
+| Funcionalidades para futuras versiones | 16 | 1 | 0 | 5 |
 
 ## 1. CORA Protegido
 
@@ -47,9 +47,9 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | ---: | --- | --- | --- |
 | 10 | Obtener ubicación GPS del dispositivo. | 🟢 **VALIDADA** |  |
 | 11 | Compartir ubicación con familiares autorizados. | 🟢 **VALIDADA** |  |
-| 12 | Mostrar la ubicación actual. | 🟡 **IMPLEMENTADA** | 0.7.0: tarjeta «Mi ubicación» con mapa pequeño (se puede ocultar). Por confirmar en tu móvil. |
+| 12 | Mostrar la ubicación actual. | 🟢 **VALIDADA** | 0.7.0: tarjeta «Mi ubicación» con mapa pequeño (se puede ocultar). Validado (22-dic). |
 | 13 | Indicar cuándo se actualizó la última ubicación. | 🟢 **VALIDADA** | «Enviada a las HH:MM», visto (16-dic). |
-| 14 | Mostrar información sobre la precisión de la ubicación. | 🟡 **IMPLEMENTADA** | 0.7.0: la tarjeta «Mi ubicación» muestra la precisión. Por confirmar en tu móvil. |
+| 14 | Mostrar información sobre la precisión de la ubicación. | 🟢 **VALIDADA** | La tarjeta «Mi ubicación» muestra la precisión. Validado (22-dic). |
 | 15 | Compartir ubicación durante una alerta SOS. | 🟡 **IMPLEMENTADA** | La alerta muestra la última posición enviada; al pulsar SOS no se pide una posición nueva. |
 
 ### C. Comunicación y conexión
@@ -164,9 +164,9 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 1 | Seguimiento de ubicación en segundo plano. | 🟢 **VALIDADA** | Cada 3 min o 50 m. Recorrido visto tras varias horas (22-dic). |
 | 2 | Historial de ubicaciones. | 🟢 **VALIDADA** | Se guardan 7 días; recorrido de varias horas visto (22-dic). |
 | 3 | Consulta de recorridos anteriores. | 🟢 **VALIDADA** | Recorrido de las últimas 24 h en el mapa, validado (22-dic). |
-| 4 | Geovallas o zonas seguras. | 🟡 **IMPLEMENTADA** | 0.7.0: zonas creadas desde el mapa (100/250/500 m). Desde 0.8.0 en la pestaña Cuidado. Por confirmar en tu móvil. |
-| 5 | Avisos de entrada y salida de zonas. | 🟡 **IMPLEMENTADA** | 0.7.0: push al entrar o salir. Por confirmar en tu móvil. |
-| 6 | Alertas por salida de zonas habituales. | 🟡 **IMPLEMENTADA** | 0.7.0: aviso al salir de una zona segura. Por confirmar en tu móvil. |
+| 4 | Geovallas o zonas seguras. | 🟢 **VALIDADA** | Zonas creadas desde el mapa (100/250/500 m), en la pestaña Cuidado. Validado (22-dic). |
+| 5 | Avisos de entrada y salida de zonas. | 🟢 **VALIDADA** | Push al entrar o salir. Validado (22-dic). |
+| 6 | Alertas por salida de zonas habituales. | 🟢 **VALIDADA** | Aviso al salir de una zona segura. Validado (22-dic). |
 
 ### B. Protección y acompañamiento
 
@@ -223,5 +223,6 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - Cuando Claude empiece algo, pasa a EN DESARROLLO; al publicarse, a IMPLEMENTADA; cuando JoaK lo pruebe en su móvil, a VALIDADA.
 - Publicado antes: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
 - 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validada; falta anotar los tiempos de un SOS.
-- 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño. Faltan por confirmar las zonas seguras y «Mi ubicación» en Protegido (0.7.0).
+- 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño.
+- Pendiente: mejorar el diseño de Familia (aún no convence a JoaK).
 - Próxima versión: sonido de alarma más fuerte en la pantalla roja (el actual es la alarma suave del teléfono).
