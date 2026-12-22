@@ -6,6 +6,12 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+- Familia: la pantalla roja suena con un sonido propio de CORA («Pitido urgente», elegido por JoaK
+  el 22/12) en bucle, con el volumen de alarma al máximo mientras suena; al parar se devuelve como
+  estaba. Canal nuevo `sos-alarm-2` (el antiguo se borra). El E2E comprueba canal, sonido y volumen.
+- Familia: el interruptor de avisos en Cuidado solo está activo para administradores con «gestionar
+  miembros» (igual que el servidor); su estado va en la etiqueta accesible.
+
 ## [0.8.0] - 2026-12-21
 
 Rediseño de CORA Familia (pedido por JoaK el 21/12; mockup:

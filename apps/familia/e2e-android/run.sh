@@ -377,6 +377,10 @@ grep -q "$ALERT" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no es la d
 grep -q "aviso nativo" "$OUT/alarm-log-fcm.xml" || { echo "La alarma no la abrió el servicio nativo"; exit 1; }
 grep -q "foto sí" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no enseñó la foto de la persona"; exit 1; }
 echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada (con foto): OK"
+# 0.9.0: suena el sonido propio de CORA (res/raw/cora_sos) con el volumen de alarma al máximo.
+adb shell dumpsys notification | grep -q "sos-alarm-2" || { echo "Falta el canal de alarma con el sonido propio"; exit 1; }
+adb logcat -d -s CoraAlarm:I > "$OUT/alarma-sonido.txt" || true
+grep -q "sonido propio en marcha" "$OUT/alarma-sonido.txt" || { cat "$OUT/alarma-sonido.txt"; echo "La pantalla roja no hizo sonar el sonido propio"; exit 1; }
 
 step "Otro familiar atiende: el aviso real de Google quita la pantalla roja (0.6.0)"
 node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$TOKEN" quitar "$ALERT" | tee "$OUT/fcm-quitar.txt"
@@ -388,6 +392,8 @@ for _ in $(seq 1 15); do
 done
 [[ -n "$gone" ]] || { echo "La pantalla roja no se quitó al atenderla otro familiar"; exit 1; }
 echo "Pantalla roja quitada por aviso real: OK"
+adb logcat -d -s CoraAlarm:I > "$OUT/alarma-sonido.txt" || true
+grep -q "volumen de alarma devuelto" "$OUT/alarma-sonido.txt" || { cat "$OUT/alarma-sonido.txt"; echo "No se devolvió el volumen de alarma"; exit 1; }
 
 step "Recorrido completo: OK"
 ls "$OUT"
