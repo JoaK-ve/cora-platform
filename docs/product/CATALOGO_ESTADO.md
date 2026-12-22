@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 79 |
-| 🟡 IMPLEMENTADA | 7 |
+| 🟢 VALIDADA | 81 |
+| 🟡 IMPLEMENTADA | 5 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
@@ -22,8 +22,8 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | --- | ---: | ---: | ---: | ---: |
 | CORA Protegido | 26 | 1 | 0 | 0 |
 | CORA Familia | 28 | 0 | 0 | 1 |
-| Funcionalidades compartidas | 12 | 2 | 0 | 0 |
-| Funcionalidades para futuras versiones | 13 | 4 | 0 | 5 |
+| Funcionalidades compartidas | 13 | 1 | 0 | 0 |
+| Funcionalidades para futuras versiones | 14 | 3 | 0 | 5 |
 
 ## 1. CORA Protegido
 
@@ -140,7 +140,7 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 9 | Historial de eventos y alertas. | 🟢 **VALIDADA** | Historial y auditoría inmutables; comprobado en el servidor (16-dic). |
 | 10 | Sincronización de estados. | 🟢 **VALIDADA** |  |
 | 11 | Persistencia de información. | 🟢 **VALIDADA** | Los datos se conservan a través de 4 versiones; las copias nocturnas crecen de 36 a 86 KB desde el 11-dic. |
-| 12 | Protección de datos personales. | 🟡 **IMPLEMENTADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. Borrado de ubicaciones a los 7 días: con prueba automática y vigilado; «Estado del servidor» en orden, falta ver un borrado hecho. |
+| 12 | Protección de datos personales. | 🟢 **VALIDADA** | Aislamiento por familia, copia cifrada y registro por invitación, comprobados. Borrado de ubicaciones a los 7 días visto en «Estado del servidor» (último 22-dic 4:17; la más antigua tiene 7 días). |
 | 13 | Control de acceso. | 🟢 **VALIDADA** | Reglas en las 18 tablas; comprobado que una familia no ve nada de otra (16-dic). |
 | 14 | Recuperación ante problemas de conexión. | 🟢 **VALIDADA** | Cola de SOS validada en modo avión (16-dic). La cola de ubicación, sin prueba expresa. |
 
@@ -183,7 +183,7 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 
 | # | Funcionalidad | Estado | Nota |
 | ---: | --- | --- | --- |
-| 13 | Varios dispositivos protegidos por familia. | 🟡 **IMPLEMENTADA** | Se pueden añadir varias personas protegidas. |
+| 13 | Varios dispositivos protegidos por familia. | 🟢 **VALIDADA** | Segunda persona protegida añadida, con su propia tarjeta en Inicio (22-dic). No consta una prueba con dos teléfonos Protegido vinculados a la vez. |
 | 14 | Varios grupos de cuidadores. | ⚪ **PLANIFICADA** |  |
 | 15 | Configuración avanzada de prioridades. | ⚪ **PLANIFICADA** |  |
 | 16 | Reglas personalizadas de escalado. | ⚪ **PLANIFICADA** |  |
@@ -210,7 +210,7 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 5 | Diagnóstico visible en las apps (widget, alarma, último aviso). | 🟢 **VALIDADA** | Desde 0.2.1, visto (16-dic). |
 | 6 | Foto en la pantalla roja del SOS. | 🟢 **VALIDADA** | 0.6.0. Validado (16-dic). |
 | 7 | La pantalla roja se quita sola en los demás móviles cuando alguien atiende. | 🟢 **VALIDADA** | 0.6.0. Validado con dos cuentas (16-dic). |
-| 8 | Tiempos de cada SOS (envío, llegada a cada móvil, origen widget o botón). | 🟡 **IMPLEMENTADA** | 0.6.0. Los avisos llegaron muy rápido, pero los tiempos de la pantalla «Detalles de los avisos» no se han anotado. |
+| 8 | Tiempos de cada SOS (envío, llegada a cada móvil, origen widget o botón). | 🟢 **VALIDADA** | SOS desde el widget (22-dic): servidor −0,7 s (reloj del móvil algo adelantado), Google +0,9 s, llegada al Honor +1,1 s. Con el botón y fuera de casa con datos móviles también llegó casi al instante. |
 | 9 | Guía de ajustes del móvil por marca (batería, inicio automático). | 🟢 **VALIDADA** | 0.6.0. Validado (16-dic). |
 | 10 | Rediseño de Familia: pestañas Inicio, Mapa, Cuidado y Familia, con una tarjeta de estado por persona. | 🟢 **VALIDADA** | 0.8.0. Validado (22-dic). |
 | 11 | «Estoy bien» siempre a mano en Protegido. | 🟢 **VALIDADA** | 0.8.0. Validado (22-dic). |
@@ -222,7 +222,7 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 
 - Cuando Claude empiece algo, pasa a EN DESARROLLO; al publicarse, a IMPLEMENTADA; cuando JoaK lo pruebe en su móvil, a VALIDADA.
 - Publicado antes: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
-- 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validada; falta anotar los tiempos de un SOS.
+- 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validada.
 - 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño. Faltan por probar las zonas seguras.
 - Pendiente: mejorar el diseño de Familia (aún no convence a JoaK).
 - Próxima versión: sonido de alarma más fuerte en la pantalla roja (el actual es la alarma suave del teléfono).
