@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 22 de diciembre de 2026 (tarde). Revisado sobre el código real de la rama claude/project-thread-9zui1j (0.8.0 publicada, commit f73cdf6).
+Actualizado: 22 de diciembre de 2026 (tarde). Revisado sobre el código real de la rama claude/project-thread-9zui1j (0.8.2 publicada).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -10,17 +10,17 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 81 |
-| 🟡 IMPLEMENTADA | 5 |
+| 🟢 VALIDADA | 82 |
+| 🟡 IMPLEMENTADA | 4 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
 
-Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 26 | 1 | 0 | 0 |
+| CORA Protegido | 27 | 0 | 0 | 0 |
 | CORA Familia | 28 | 0 | 0 | 1 |
 | Funcionalidades compartidas | 13 | 1 | 0 | 0 |
 | Funcionalidades para futuras versiones | 14 | 3 | 0 | 5 |
@@ -50,7 +50,7 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 12 | Mostrar la ubicación actual. | 🟢 **VALIDADA** | 0.7.0: tarjeta «Mi ubicación» con mapa pequeño (se puede ocultar). Validado (22-dic). |
 | 13 | Indicar cuándo se actualizó la última ubicación. | 🟢 **VALIDADA** | «Enviada a las HH:MM», visto (16-dic). |
 | 14 | Mostrar información sobre la precisión de la ubicación. | 🟢 **VALIDADA** | La tarjeta «Mi ubicación» muestra la precisión. Validado (22-dic). |
-| 15 | Compartir ubicación durante una alerta SOS. | 🟡 **IMPLEMENTADA** | La alerta muestra la última posición enviada; al pulsar SOS no se pide una posición nueva. |
+| 15 | Compartir ubicación durante una alerta SOS. | 🟢 **VALIDADA** | Desde 0.8.2: posición nueva al pulsar SOS y otra cada 30 s mientras la alerta está abierta (también con la app cerrada). Validado (22-dic). |
 
 ### C. Comunicación y conexión
 
@@ -215,8 +215,10 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 10 | Rediseño de Familia: pestañas Inicio, Mapa, Cuidado y Familia, con una tarjeta de estado por persona. | 🟢 **VALIDADA** | 0.8.0. Validado (22-dic). |
 | 11 | «Estoy bien» siempre a mano en Protegido. | 🟢 **VALIDADA** | 0.8.0. Validado (22-dic). |
 | 12 | Avisos automáticos por persona con interruptor (batería baja, sin señal). | 🟢 **VALIDADA** | 0.8.0, solo el administrador. Validado (22-dic). |
-| 13 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
-| 14 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
+| 13 | Alarma propia de CORA («Pitido urgente») a volumen máximo mientras suena. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
+| 14 | Mapa satélite en alta definición. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
+| 15 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 16 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
 
 ## Cómo mantenerlo
 
@@ -225,4 +227,4 @@ Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validada.
 - 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño. Faltan por probar las zonas seguras.
 - Pendiente: mejorar el diseño de Familia (aún no convence a JoaK).
-- Próxima versión: sonido de alarma más fuerte en la pantalla roja (el actual es la alarma suave del teléfono).
+- 0.8.2 validada el 22-dic: alarma propia fuerte, posición nueva al pulsar SOS y cada 30 s, satélite nítido.
