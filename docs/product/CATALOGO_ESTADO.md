@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 21 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-t39wjq (0.6.0 publicada, commit 8e6e7d5).
+Actualizado: 22 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-9zui1j (0.8.0 publicada, commit f73cdf6).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -11,19 +11,19 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | Estado | Total |
 | --- | ---: |
 | 🟢 VALIDADA | 64 |
-| 🟡 IMPLEMENTADA | 15 |
+| 🟡 IMPLEMENTADA | 22 |
 | 🔵 EN DESARROLLO | 0 |
-| ⚪ PLANIFICADA | 13 |
+| ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
 
-Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 14 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
-| CORA Protegido | 23 | 2 | 0 | 2 |
+| CORA Protegido | 23 | 4 | 0 | 0 |
 | CORA Familia | 26 | 2 | 0 | 1 |
 | Funcionalidades compartidas | 11 | 3 | 0 | 0 |
-| Funcionalidades para futuras versiones | 4 | 8 | 0 | 10 |
+| Funcionalidades para futuras versiones | 4 | 13 | 0 | 5 |
 
 ## 1. CORA Protegido
 
@@ -47,9 +47,9 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | ---: | --- | --- | --- |
 | 10 | Obtener ubicación GPS del dispositivo. | 🟢 **VALIDADA** |  |
 | 11 | Compartir ubicación con familiares autorizados. | 🟢 **VALIDADA** |  |
-| 12 | Mostrar la ubicación actual. | ⚪ **PLANIFICADA** | Protegido solo dice «Ubicación compartida»; el mapa está en Familia (validado). |
+| 12 | Mostrar la ubicación actual. | 🟡 **IMPLEMENTADA** | 0.7.0: tarjeta «Mi ubicación» con mapa pequeño (se puede ocultar). Por confirmar en tu móvil. |
 | 13 | Indicar cuándo se actualizó la última ubicación. | 🟢 **VALIDADA** | «Enviada a las HH:MM», visto (16-dic). |
-| 14 | Mostrar información sobre la precisión de la ubicación. | ⚪ **PLANIFICADA** | Se envía y Familia la ve (±m), pero Protegido no la muestra. |
+| 14 | Mostrar información sobre la precisión de la ubicación. | 🟡 **IMPLEMENTADA** | 0.7.0: la tarjeta «Mi ubicación» muestra la precisión. Por confirmar en tu móvil. |
 | 15 | Compartir ubicación durante una alerta SOS. | 🟡 **IMPLEMENTADA** | La alerta muestra la última posición enviada; al pulsar SOS no se pide una posición nueva. |
 
 ### C. Comunicación y conexión
@@ -164,9 +164,9 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 1 | Seguimiento de ubicación en segundo plano. | 🟡 **IMPLEMENTADA** | Cada 3 min o 50 m. No validado durante horas. |
 | 2 | Historial de ubicaciones. | 🟡 **IMPLEMENTADA** | Se guardan 7 días. |
 | 3 | Consulta de recorridos anteriores. | 🟡 **IMPLEMENTADA** | Recorrido de las últimas 24 h en el mapa. |
-| 4 | Geovallas o zonas seguras. | ⚪ **PLANIFICADA** |  |
-| 5 | Avisos de entrada y salida de zonas. | ⚪ **PLANIFICADA** |  |
-| 6 | Alertas por salida de zonas habituales. | ⚪ **PLANIFICADA** |  |
+| 4 | Geovallas o zonas seguras. | 🟡 **IMPLEMENTADA** | 0.7.0: zonas creadas desde el mapa (100/250/500 m). Desde 0.8.0 en la pestaña Cuidado. Por confirmar en tu móvil. |
+| 5 | Avisos de entrada y salida de zonas. | 🟡 **IMPLEMENTADA** | 0.7.0: push al entrar o salir. Por confirmar en tu móvil. |
+| 6 | Alertas por salida de zonas habituales. | 🟡 **IMPLEMENTADA** | 0.7.0: aviso al salir de una zona segura. Por confirmar en tu móvil. |
 
 ### B. Protección y acompañamiento
 
@@ -175,8 +175,8 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 7 | Aviso de batería baja del dispositivo protegido. | 🟢 **VALIDADA** | 0.6.0: push a la familia al bajar del 20 %. Validado en móvil real (21-dic). |
 | 8 | Aviso de pérdida de conexión. | 🟡 **IMPLEMENTADA** | 0.6.0: push si el móvil protegido pasa 60 min sin dar señales, y otro cuando vuelve. Prueba en curso (16-dic). |
 | 9 | Aviso de dispositivo sin actividad o desconectado. | 🟡 **IMPLEMENTADA** | 0.6.0: el mismo aviso de «sin señales» (60 min). Prueba en curso (16-dic). |
-| 10 | Comprobaciones periódicas de estado. | 🟡 **IMPLEMENTADA** | 0.6.0: el servidor revisa cada 5 min el estado de cada móvil protegido. |
-| 11 | Recordatorios de comprobación de bienestar. | ⚪ **PLANIFICADA** |  |
+| 10 | Comprobaciones periódicas de estado. | 🟡 **IMPLEMENTADA** | 0.6.0: el servidor revisa cada 5 min cada móvil protegido; 0.7.0: «¿Estás bien?» diario. Por confirmar en tu móvil. |
+| 11 | Recordatorios de comprobación de bienestar. | 🟡 **IMPLEMENTADA** | «¿Estás bien?» diario (0.7.0), más fiable en 0.7.1, con días, pausa y «Preguntar ahora» en 0.8.0. Probado en 0.7.x: avisa, pero a veces no salía el botón. Sin validar. |
 | 12 | Avisos preventivos a familiares. | 🟡 **IMPLEMENTADA** | 0.6.0: batería baja (validado 21-dic) y móvil sin señales (pendiente de prueba). |
 
 ### C. Gestión familiar avanzada
@@ -197,7 +197,7 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 19 | Notificaciones push reales. | 🟢 **VALIDADA** | Firebase; ~1 s (9-dic). |
 | 20 | Avisos persistentes de emergencia. | 🟢 **VALIDADA** | Pantalla roja a pantalla completa (0.3.1), validada en Honor y Xiaomi. Con la guía de 0.6.0 llegó muy rápido al Xiaomi (16-dic, sin medir segundos). |
 | 21 | Notificaciones de cambios de estado. | 🟢 **VALIDADA** | 0.6.0: push a los demás cuando alguien atiende, resuelve o se cancela la alerta. Validado (16-dic). |
-| 22 | Avisos configurables para cada cuidador. | ⚪ **PLANIFICADA** |  |
+| 22 | Avisos configurables para cada cuidador. | 🟡 **IMPLEMENTADA** | 0.8.0: «Mis notificaciones», cada familiar apaga para sí los avisos de «¿Estás bien?», zonas y móvil. El SOS llega siempre. Por confirmar en tu móvil. |
 
 ## 6. Añadidas durante el desarrollo (fuera de las 92)
 
@@ -212,8 +212,11 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 7 | La pantalla roja se quita sola en los demás móviles cuando alguien atiende. | 🟢 **VALIDADA** | 0.6.0. Validado con dos cuentas (16-dic). |
 | 8 | Tiempos de cada SOS (envío, llegada a cada móvil, origen widget o botón). | 🟡 **IMPLEMENTADA** | 0.6.0. Los avisos llegaron muy rápido, pero los tiempos de la pantalla «Detalles de los avisos» no se han anotado. |
 | 9 | Guía de ajustes del móvil por marca (batería, inicio automático). | 🟢 **VALIDADA** | 0.6.0. Validado (16-dic). |
-| 10 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
-| 11 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
+| 10 | Rediseño de Familia: pestañas Inicio, Mapa, Cuidado y Familia, con una tarjeta de estado por persona. | 🟡 **IMPLEMENTADA** | 0.8.0. Por confirmar en tu móvil. |
+| 11 | «Estoy bien» siempre a mano en Protegido. | 🟡 **IMPLEMENTADA** | 0.8.0. Cuenta como respuesta del día. Por confirmar en tu móvil. |
+| 12 | Avisos automáticos por persona con interruptor (batería baja, sin señal). | 🟡 **IMPLEMENTADA** | 0.8.0, solo el administrador. El SOS no se puede apagar. Por confirmar en tu móvil. |
+| 13 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 14 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
 
 ## Cómo mantenerlo
 
@@ -221,3 +224,4 @@ Además hay 11 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - Publicado antes: 0.3.0 invitar familiares, 0.3.1 pantalla roja nativa, 0.4.0 consentimiento y ubicación por familiar, 0.5.0 código de alta, perfil con foto, firma propia y SOS de un toque.
 - Pendiente de probar: quitar la ubicación a un familiar.
 - 0.6.0 publicada (16-dic): avisos de batería baja y sin señales, push de cambios de estado, foto en la pantalla roja, tiempos del SOS y guía de ajustes por marca. Validado el 16-dic; batería baja validada el 21-dic. Faltan móvil sin señales y la toma de tiempos.
+- 0.7.0, 0.7.1 y 0.8.0 publicadas: zonas seguras, «¿Estás bien?», «Mi ubicación» en Protegido, «Mis notificaciones» y rediseño de Familia. Todo por confirmar en tu móvil.
