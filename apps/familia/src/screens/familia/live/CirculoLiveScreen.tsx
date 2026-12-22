@@ -10,7 +10,7 @@ import { AppText, Avatar } from '../../../ui/primitives';
 import { initialsOf } from '../../../domain/names';
 import { photoUri } from '../../../media/pickPhoto';
 import { ProfileEditor } from './ProfileEditor';
-import { WellbeingEditor } from './WellbeingEditor';
+import { MyNotices } from './MyNotices';
 import { canSeeLocation, type FamilyData } from './useFamily';
 import { versionLabel } from '../../../version';
 import { AlarmDiagnostics } from '../../../push/FullScreenBanner';
@@ -129,9 +129,128 @@ export function CirculoLiveScreen({
             />
           </View>
         )}
+        {family.protectedPeople.map((p) => {
+          const devices = family.devices.filter((d) => d.protected_person_id === p.id);
+          return (
+            <View key={p.id} style={styles.card}>
+              <AppText variant="overline" color={colors.textMuted}>
+                PERSONA PROTEGIDA
+              </AppText>
+              <ProfileEditor
+                testPrefix={`protected-${p.display_name}`}
+                values={{ name: p.display_name, relation: '', phone: p.phone ?? '' }}
+                photo={family.avatars[`p:${p.id}`]}
+                showRelation={false}
+                editable={isAdmin}
+                tint={colors.sos}
+                onSave={async (v) => {
+                  await client.rpc('update_protected_profile', {
+                    p_protected_person_id: p.id,
+                    p_display_name: v.name,
+                    p_phone: v.phone || null,
+                  });
+                  await refresh();
+                }}
+                onPhoto={savePhoto('protected', p.id)}
+              />
+              <PersonStatus
+                linked={devices.some((d) => !d.revoked_at)}
+                last={family.recentSos.find((e) => e.protected_person_id === p.id) ?? null}
+                family={family}
+              />
+              <ConsentLine consent={family.consents.find((c) => c.protected_person_id === p.id)} />
+              {devices.length === 0 && (
+                <AppText variant="bodyRegular" color={colors.textMuted}>
+                  Sin teléfono vinculado.
+                </AppText>
+              )}
+              {devices.map((d) => (
+                <View key={d.id} style={styles.row}>
+                  <AppText
+                    variant="body"
+                    style={{ flex: 1 }}
+                    color={d.revoked_at ? colors.textSubtle : colors.text}
+                  >
+                    {d.label ?? 'Teléfono'} ·{' '}
+                    {d.revoked_at ? 'revocado' : `vinculado ${timeOf(d.paired_at)}`}
+                  </AppText>
+                  {isAdmin && !d.revoked_at && (
+                    <Button
+                      label="Revocar"
+                      kind="secondary"
+                      onPress={() =>
+                        void act(
+                          async () =>
+                            void (await client.rpc('revoke_device', { p_device_id: d.id })),
+                        )
+                      }
+                    />
+                  )}
+                </View>
+              ))}
+              {code?.personId === p.id && (
+                <View style={styles.codeBox} testID="pairing-code">
+                  <AppText variant="caption" color={colors.textMuted}>
+                    Código para vincular su teléfono (un solo uso, caduca a las{' '}
+                    {timeOf(code.expiresAt)})
+                  </AppText>
+                  <AppText variant="display" style={styles.code} testID="pairing-code-value">
+                    {code.code}
+                  </AppText>
+                </View>
+              )}
+              {isAdmin && (
+                <Button
+                  label="Generar código de vinculación"
+                  testID="generate-code"
+                  onPress={() =>
+                    void act(async () => {
+                      const r = await client.rpc<{ code: string; expires_at: string }>(
+                        'create_pairing_code',
+                        {
+                          p_protected_person_id: p.id,
+                        },
+                      );
+                      setCode({ personId: p.id, code: r.code, expiresAt: r.expires_at });
+                    })
+                  }
+                />
+              )}
+            </View>
+          );
+        })}
+
+        {isAdmin && (
+          <View style={styles.card}>
+            <AppText variant="overline" color={colors.textMuted}>
+              AÑADIR PERSONA PROTEGIDA
+            </AppText>
+            <Field
+              label="Nombre (por ejemplo, Mamá)"
+              value={newPerson}
+              onChangeText={setNewPerson}
+              autoCapitalize="words"
+              testID="person-name"
+            />
+            <Button
+              label="Añadir"
+              kind="secondary"
+              disabled={!newPerson.trim()}
+              testID="add-person"
+              onPress={() =>
+                void act(async () => {
+                  await client.rpc('create_protected_person', {
+                    p_workspace_id: family.workspace?.id,
+                    p_display_name: newPerson.trim(),
+                  });
+                })
+              }
+            />
+          </View>
+        )}
         <View style={styles.card}>
           <AppText variant="overline" color={colors.textMuted}>
-            MIEMBROS
+            FAMILIARES
           </AppText>
           {family.members.map((m) => (
             <View key={m.id} style={{ gap: 2 }}>
@@ -226,131 +345,7 @@ export function CirculoLiveScreen({
           </View>
         )}
 
-        {family.protectedPeople.map((p) => {
-          const devices = family.devices.filter((d) => d.protected_person_id === p.id);
-          return (
-            <View key={p.id} style={styles.card}>
-              <AppText variant="overline" color={colors.textMuted}>
-                PERSONA PROTEGIDA
-              </AppText>
-              <ProfileEditor
-                testPrefix={`protected-${p.display_name}`}
-                values={{ name: p.display_name, relation: '', phone: p.phone ?? '' }}
-                photo={family.avatars[`p:${p.id}`]}
-                showRelation={false}
-                editable={isAdmin}
-                tint={colors.sos}
-                onSave={async (v) => {
-                  await client.rpc('update_protected_profile', {
-                    p_protected_person_id: p.id,
-                    p_display_name: v.name,
-                    p_phone: v.phone || null,
-                  });
-                  await refresh();
-                }}
-                onPhoto={savePhoto('protected', p.id)}
-              />
-              <PersonStatus
-                linked={devices.some((d) => !d.revoked_at)}
-                last={family.recentSos.find((e) => e.protected_person_id === p.id) ?? null}
-                family={family}
-              />
-              <ConsentLine consent={family.consents.find((c) => c.protected_person_id === p.id)} />
-              <WellbeingEditor
-                client={client}
-                personId={p.id}
-                personName={p.display_name}
-                canEdit={isAdmin}
-              />
-              {devices.length === 0 && (
-                <AppText variant="bodyRegular" color={colors.textMuted}>
-                  Sin teléfono vinculado.
-                </AppText>
-              )}
-              {devices.map((d) => (
-                <View key={d.id} style={styles.row}>
-                  <AppText
-                    variant="body"
-                    style={{ flex: 1 }}
-                    color={d.revoked_at ? colors.textSubtle : colors.text}
-                  >
-                    {d.label ?? 'Teléfono'} ·{' '}
-                    {d.revoked_at ? 'revocado' : `vinculado ${timeOf(d.paired_at)}`}
-                  </AppText>
-                  {isAdmin && !d.revoked_at && (
-                    <Button
-                      label="Revocar"
-                      kind="secondary"
-                      onPress={() =>
-                        void act(
-                          async () =>
-                            void (await client.rpc('revoke_device', { p_device_id: d.id })),
-                        )
-                      }
-                    />
-                  )}
-                </View>
-              ))}
-              {code?.personId === p.id && (
-                <View style={styles.codeBox} testID="pairing-code">
-                  <AppText variant="caption" color={colors.textMuted}>
-                    Código para vincular su teléfono (un solo uso, caduca a las{' '}
-                    {timeOf(code.expiresAt)})
-                  </AppText>
-                  <AppText variant="display" style={styles.code} testID="pairing-code-value">
-                    {code.code}
-                  </AppText>
-                </View>
-              )}
-              {isAdmin && (
-                <Button
-                  label="Generar código de vinculación"
-                  testID="generate-code"
-                  onPress={() =>
-                    void act(async () => {
-                      const r = await client.rpc<{ code: string; expires_at: string }>(
-                        'create_pairing_code',
-                        {
-                          p_protected_person_id: p.id,
-                        },
-                      );
-                      setCode({ personId: p.id, code: r.code, expiresAt: r.expires_at });
-                    })
-                  }
-                />
-              )}
-            </View>
-          );
-        })}
-
-        {isAdmin && (
-          <View style={styles.card}>
-            <AppText variant="overline" color={colors.textMuted}>
-              AÑADIR PERSONA PROTEGIDA
-            </AppText>
-            <Field
-              label="Nombre (por ejemplo, Mamá)"
-              value={newPerson}
-              onChangeText={setNewPerson}
-              autoCapitalize="words"
-              testID="person-name"
-            />
-            <Button
-              label="Añadir"
-              kind="secondary"
-              disabled={!newPerson.trim()}
-              testID="add-person"
-              onPress={() =>
-                void act(async () => {
-                  await client.rpc('create_protected_person', {
-                    p_workspace_id: family.workspace?.id,
-                    p_display_name: newPerson.trim(),
-                  });
-                })
-              }
-            />
-          </View>
-        )}
+        {family.workspace && <MyNotices client={client} workspaceId={family.workspace.id} />}
         {owner && (
           <View style={styles.card} testID="alta-card">
             <AppText variant="overline" color={colors.textMuted}>

@@ -32,6 +32,7 @@ export function TabBar<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={it.badge ? `${it.label}, ${it.badge} nuevos` : it.label}
+            testID={`tab-${it.key}`}
           >
             <View style={[styles.iconWrap, selected && styles.iconWrapActive]}>
               <Icon name={it.icon} color={color} size={22} strokeWidth={selected ? 2.2 : 1.8} />

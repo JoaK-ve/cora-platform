@@ -3,9 +3,11 @@ name: Familia · segunda persona protegida e «Invitar a un familiar»
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 30000
-- tapOn: Círculo
+- tapOn:
+    id: tab-familia
 - scrollUntilVisible:
     element:
       id: person-name
@@ -28,10 +30,11 @@ name: Familia · segunda persona protegida e «Invitar a un familiar»
       index: 1
     direction: UP
     timeout: 20000
+# 0.8.0: en la pestaña Familia, «Familiares» e invitar van debajo de las personas protegidas.
 - scrollUntilVisible:
     element:
       id: invite-member
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: invite-member

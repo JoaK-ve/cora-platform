@@ -24,9 +24,11 @@ name: Familia crea la familia y el código · Protegido se vincula
 - tapOn:
     id: create-family
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 20000
-- tapOn: Círculo
+- tapOn:
+    id: tab-familia
 - scrollUntilVisible:
     element:
       id: person-name

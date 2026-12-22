@@ -1,26 +1,30 @@
 appId: digital.joak.cora.familia.preview
-name: Familia · interruptor del «Estás bien» en Círculo (0.7.1)
+name: Familia · interruptor del «Estás bien» en Cuidado (0.7.1; pestaña 0.8.0)
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-cuidado
     timeout: 30000
-- tapOn: Círculo
+- tapOn:
+    id: tab-cuidado
+# 0.8.0: con dos personas protegidas (flujo 18) Cuidado muestra una a la vez: se elige la primera.
+- tapOn:
+    text: 'Persona protegida'
+    optional: true
+# Cuidado enseña el «¿Estás bien?» de una sola persona: el interruptor es único en la pantalla.
 - scrollUntilVisible:
     element:
       id: wellbeing-toggle
-      childOf:
-        id: wellbeing-Persona protegida
     direction: DOWN
     timeout: 20000
 - tapOn:
     id: wellbeing-toggle
-    childOf:
-      id: wellbeing-Persona protegida
+# El estado real lo comprueba run.sh en la base de datos; aquí se lee la etiqueta accesible del
+# interruptor («…: Activado/Desactivado»: Android junta la fila en un solo elemento).
 - extendedWaitUntil:
     visible:
-      text: ${EXPECT}
-      childOf:
-        id: wellbeing-Persona protegida
+      id: wellbeing-toggle
+      text: '.*: ${EXPECT}'
     timeout: 15000
 - takeScreenshot: 26-familia-bienestar-${EXPECT}

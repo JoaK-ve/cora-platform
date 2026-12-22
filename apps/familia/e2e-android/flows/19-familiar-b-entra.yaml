@@ -21,10 +21,15 @@ name: Familiar B · entra con su correo y se une con el código
 - tapOn:
     id: join-family
 - extendedWaitUntil:
-    visible: Círculo
+    visible:
+      id: tab-familia
     timeout: 20000
-- tapOn: Círculo
-- extendedWaitUntil:
-    visible: '.*Familiar B.*\(tú\).*'
-    timeout: 20000
+- tapOn:
+    id: tab-familia
+# 0.8.0: «Familiares» va debajo de las personas protegidas.
+- scrollUntilVisible:
+    element:
+      text: '.*Familiar B.*\(tú\).*'
+    direction: DOWN
+    timeout: 30000
 - takeScreenshot: 23-familiar-b-dentro

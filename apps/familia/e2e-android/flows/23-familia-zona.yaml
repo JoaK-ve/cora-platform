@@ -3,9 +3,11 @@ name: Familia · crear una zona segura donde está la persona protegida (0.7.0)
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: Mapa
+    visible:
+      id: tab-mapa
     timeout: 30000
-- tapOn: Mapa
+- tapOn:
+    id: tab-mapa
 - extendedWaitUntil:
     visible:
       id: zones-open-Persona protegida

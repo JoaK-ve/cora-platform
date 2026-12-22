@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
 import android.provider.Settings
 import java.text.SimpleDateFormat
@@ -23,7 +22,14 @@ import java.util.Locale
  * queda como aviso flotante con sonido de alarma.
  */
 object SosAlarm {
-  const val CHANNEL = "sos-alarm"
+  // 0.8.2: canal nuevo con el sonido propio de CORA (Android no deja cambiar el sonido de un canal
+  // ya creado). El antiguo «sos-alarm» se borra al crear este.
+  const val CHANNEL = "sos-alarm-2"
+  private const val OLD_CHANNEL = "sos-alarm"
+
+  /** Sonido propio de la alarma (res/raw/cora_sos.ogg: tres pitidos agudos y una pausa). */
+  fun soundUri(context: Context): android.net.Uri =
+    android.net.Uri.parse("android.resource://${context.packageName}/${R.raw.cora_sos}")
   const val EXTRA_ALERT = "cora.alert_id"
   const val EXTRA_TITLE = "cora.title"
   const val EXTRA_BODY = "cora.body"
@@ -50,6 +56,7 @@ object SosAlarm {
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val nm = context.getSystemService(NotificationManager::class.java)
+    if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL)
     if (nm.getNotificationChannel(CHANNEL) != null) return
     val channel = NotificationChannel(CHANNEL, "SOS a pantalla completa", NotificationManager.IMPORTANCE_HIGH)
     channel.description = "Alerta SOS como una llamada entrante"
@@ -58,7 +65,7 @@ object SosAlarm {
     channel.vibrationPattern = longArrayOf(0, 600, 300, 600, 300, 1200)
     channel.setBypassDnd(true)
     channel.setSound(
-      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+      soundUri(context),
       AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

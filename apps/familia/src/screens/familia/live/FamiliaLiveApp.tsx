@@ -7,12 +7,14 @@ import { colors } from '../../../theme/tokens';
 import { TabBar } from '../../../ui/TabBar';
 import { AlertasLiveScreen } from './AlertasLiveScreen';
 import { CirculoLiveScreen } from './CirculoLiveScreen';
+import { CuidadoScreen } from './CuidadoScreen';
 import { CreateFamilyScreen } from './CreateFamilyScreen';
 import { LoginScreen } from './LoginScreen';
 import { MapaLiveScreen } from './MapaLiveScreen';
+import { PeopleSummary } from './PeopleSummary';
 import { useFamily } from './useFamily';
 
-type Tab = 'mapa' | 'alertas' | 'circulo';
+type Tab = 'inicio' | 'mapa' | 'cuidado' | 'familia';
 
 /** CORA Familia conectada al backend (Supabase en la nube). */
 export function FamiliaLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => void }) {
@@ -43,7 +45,12 @@ function SignedIn({
   onSwitchProfile?: () => void;
 }) {
   const { data, error, refresh } = useFamily(client);
-  const [tab, setTab] = useState<Tab>('alertas');
+  const [tab, setTab] = useState<Tab>('inicio');
+  const [mapFocus, setMapFocus] = useState<string | null>(null);
+  const openMap = (personId: string) => {
+    setMapFocus(personId);
+    setTab('mapa');
+  };
   // Avisos push: se registra el token del teléfono al entrar (y en cada arranque, por si cambió).
   useEffect(() => {
     void registerPush(client);
@@ -56,12 +63,23 @@ function SignedIn({
   if (!data.workspace)
     return <CreateFamilyScreen client={client} onDone={() => void refresh()} onLogout={onLogout} />;
 
+  const activeSos = data.recentSos.filter(
+    (e) => e.status === 'received' || e.status === 'accepted',
+  ).length;
   return (
     <View style={styles.root}>
       <View style={{ flex: 1 }}>
-        {tab === 'mapa' && <MapaLiveScreen client={client} family={data} />}
-        {tab === 'alertas' && <AlertasLiveScreen client={client} family={data} />}
-        {tab === 'circulo' && (
+        {tab === 'inicio' && (
+          <AlertasLiveScreen
+            client={client}
+            family={data}
+            title="Inicio"
+            top={<PeopleSummary client={client} family={data} onOpenMap={openMap} />}
+          />
+        )}
+        {tab === 'mapa' && <MapaLiveScreen client={client} family={data} initialFocus={mapFocus} />}
+        {tab === 'cuidado' && <CuidadoScreen client={client} family={data} onOpenMap={openMap} />}
+        {tab === 'familia' && (
           <CirculoLiveScreen
             client={client}
             family={data}
@@ -73,11 +91,15 @@ function SignedIn({
       </View>
       <TabBar<Tab>
         active={tab}
-        onChange={setTab}
+        onChange={(t) => {
+          if (t === 'mapa') setMapFocus(null);
+          setTab(t);
+        }}
         items={[
-          { key: 'alertas', label: 'Alertas', icon: 'bell' },
+          { key: 'inicio', label: 'Inicio', icon: 'home', badge: activeSos || undefined },
           { key: 'mapa', label: 'Mapa', icon: 'map' },
-          { key: 'circulo', label: 'Círculo', icon: 'users' },
+          { key: 'cuidado', label: 'Cuidado', icon: 'heart' },
+          { key: 'familia', label: 'Familia', icon: 'users' },
         ]}
       />
     </View>

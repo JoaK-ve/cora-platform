@@ -7,8 +7,8 @@ import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.media.AudioAttributes
-import android.media.Ringtone
-import android.media.RingtoneManager
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -28,7 +28,9 @@ import android.widget.TextView
  * No muestra nada más que el texto del aviso: el mapa y los datos exigen desbloquear.
  */
 class SosAlarmActivity : Activity() {
-  private var ringtone: Ringtone? = null
+  private var player: MediaPlayer? = null
+  // Volumen de alarma que tenía el móvil antes de sonar (se devuelve al parar); -1 = no tocado.
+  private var savedAlarmVolume = -1
   private val handler = Handler(Looper.getMainLooper())
   private var alertId = ""
 
@@ -138,24 +140,53 @@ class SosAlarmActivity : Activity() {
   }
 
   private fun startSound() {
+    if (player != null) return
     try {
-      val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-      ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
-        audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isLooping = true
-        play()
-      }
-      handler.postDelayed({ stopSound() }, 60_000)
+      // 0.8.2: mientras suena, volumen de alarma al máximo; al parar se devuelve como estaba.
+      val am = getSystemService(AudioManager::class.java)
+      if (savedAlarmVolume < 0) savedAlarmVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
+      am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
     } catch (_: Exception) {
-      // Sin sonido: la notificación ya sonó con el canal de alarma.
+      // Sin permiso para tocar el volumen (p. ej. No molestar): suena con el volumen que haya.
+    }
+    try {
+      player = MediaPlayer().apply {
+        setAudioAttributes(
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build(),
+        )
+        setDataSource(this@SosAlarmActivity, SosAlarm.soundUri(this@SosAlarmActivity))
+        isLooping = true
+        prepare()
+        start()
+      }
+      android.util.Log.i("CoraAlarm", "sonido propio en marcha (volumen de alarma $savedAlarmVolume → máximo)")
+      handler.postDelayed({ stopSound() }, 60_000)
+    } catch (e: Exception) {
+      android.util.Log.w("CoraAlarm", "sin sonido propio: ${e.message}")
+      // Sin sonido propio: la notificación ya sonó con el canal de alarma.
     }
   }
 
   private fun stopSound() {
     handler.removeCallbacksAndMessages(null)
-    ringtone?.stop()
-    ringtone = null
+    try {
+      player?.stop()
+    } catch (_: Exception) {
+    }
+    player?.release()
+    player = null
+    if (savedAlarmVolume >= 0) {
+      try {
+        getSystemService(AudioManager::class.java)
+          .setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVolume, 0)
+        android.util.Log.i("CoraAlarm", "volumen de alarma devuelto a $savedAlarmVolume")
+      } catch (_: Exception) {
+      }
+      savedAlarmVolume = -1
+    }
   }
 
   private fun openApp(alertId: String) {

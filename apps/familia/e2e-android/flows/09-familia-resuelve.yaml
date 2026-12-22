@@ -9,8 +9,10 @@ name: Familia · resuelve
     timeout: 30000
 - tapOn:
     id: resolve
-- extendedWaitUntil:
-    visible:
+# 0.8.0: la alerta resuelta pasa a «Últimos avisos», debajo del resumen por persona de Inicio.
+- scrollUntilVisible:
+    element:
       id: alert-resolved
-    timeout: 20000
+    direction: DOWN
+    timeout: 30000
 - takeScreenshot: 10-familia-resuelta

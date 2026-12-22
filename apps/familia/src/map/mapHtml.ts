@@ -63,7 +63,10 @@ export const MAP_HTML = `<!doctype html>
   // Satélite: Esri World Imagery + nombres de calles y lugares encima (sin clave de API).
   var satellite = L.layerGroup([
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19, maxNativeZoom: 18, attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics'
+      // 0.8.2: en pantallas de alta densidad pide la imagen del nivel siguiente (más nítida). Los
+      // nombres van en otra capa sin esto, para que no salgan diminutos.
+      maxZoom: 19, maxNativeZoom: 17, detectRetina: true, // con el +1 de alta densidad pide hasta el 18
+      attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics'
     }).on('tileerror', onTileError),
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19, maxNativeZoom: 18

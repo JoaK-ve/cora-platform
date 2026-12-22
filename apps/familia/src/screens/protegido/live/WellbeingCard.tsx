@@ -19,15 +19,20 @@ export function WellbeingCard({
   client,
   deviceId,
   onHelp,
+  hideIdle,
 }: {
   client: Client;
   deviceId: string;
   onHelp: () => void;
+  /** 0.8.0: con un SOS en curso no se enseña «Estoy bien» (manda el estado del SOS). */
+  hideIdle?: boolean;
 }) {
   const [pending, setPending] = useState<Pending>(null);
   const [thanks, setThanks] = useState(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 0.8.0: «Estoy bien» siempre a mano, aunque no haya pregunta (cuenta como respuesta del día).
+  const [lastOk, setLastOk] = useState<string | null>(null);
   const check = useCallback(async () => {
     const p = await client.rpc<Pending>('pending_wellbeing', { p_device_id: deviceId });
     setPending(p ?? null);
@@ -69,6 +74,7 @@ export function WellbeingCard({
     setPending(null);
     void dismissWellbeing();
     if (a === 'ok') {
+      setLastOk(new Date().toISOString());
       setThanks(true);
       setTimeout(() => setThanks(false), 8000);
     } else onHelp();
@@ -82,7 +88,48 @@ export function WellbeingCard({
         </AppText>
       </View>
     );
-  if (!pending) return null;
+  const checkin = async () => {
+    if (sending) return;
+    setSending(true);
+    setFailed(false);
+    try {
+      await client.rpc('checkin_wellbeing', { p_device_id: deviceId });
+    } catch {
+      setSending(false);
+      setFailed(true);
+      return;
+    }
+    setSending(false);
+    setPending(null);
+    void dismissWellbeing();
+    setLastOk(new Date().toISOString());
+    setThanks(true);
+    setTimeout(() => setThanks(false), 8000);
+  };
+
+  if (!pending && hideIdle) return null;
+  if (!pending)
+    return (
+      <View style={[styles.card, styles.calm]} testID="wellbeing-always">
+        <AppText variant="body" color={colors.turquoiseText}>
+          {lastOk
+            ? `Hoy a las ${new Date(lastOk).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} dijiste «Estoy bien».`
+            : '¿Todo bien? Díselo a tu familia cuando quieras.'}
+        </AppText>
+        <Button
+          label={lastOk ? 'Volver a avisar que estoy bien' : 'Estoy bien'}
+          kind="secondary"
+          testID="wellbeing-checkin"
+          disabled={sending}
+          onPress={() => void checkin()}
+        />
+        {failed && (
+          <AppText variant="body" color={colors.sosText}>
+            No se pudo enviar. Revisa la conexión y vuelve a pulsar.
+          </AppText>
+        )}
+      </View>
+    );
   return (
     <View style={[styles.card, shadow.card]} testID="wellbeing-card">
       <AppText style={type.large.title}>¿Estás bien?</AppText>
@@ -182,5 +229,6 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   ok: { backgroundColor: colors.turquoiseSoft },
+  calm: { backgroundColor: colors.turquoiseSoft, gap: space.sm },
   map: { height: 240, borderRadius: radius.md, overflow: 'hidden' },
 });

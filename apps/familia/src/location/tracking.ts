@@ -21,7 +21,13 @@ export async function startTracking(): Promise<TrackingStatus> {
   return getTrackingStatus();
 }
 export async function stopTracking(): Promise<void> {}
-export async function reportNow(): Promise<void> {}
+// Firmas iguales a tracking.native.ts (sin efecto en la web).
+export async function reportNow(sos = false): Promise<void> {
+  void sos;
+}
+export async function setSosMode(on: boolean): Promise<void> {
+  void on;
+}
 export async function flushLocations(): Promise<boolean> {
   return true;
 }

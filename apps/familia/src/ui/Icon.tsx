@@ -21,7 +21,9 @@ export type IconName =
   | 'phone'
   | 'locate'
   | 'plus'
-  | 'swap';
+  | 'swap'
+  | 'home'
+  | 'heart';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
@@ -116,6 +118,13 @@ export function Icon({ name, size = 22, color = colors.text, strokeWidth = 2 }: 
           <Circle cx="12" cy="12" r="2" fill={color} stroke="none" />
           <Path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" {...p} />
         </>
+      )}
+      {name === 'home' && <Path d="M3.5 11 12 4l8.5 7v9h-5.5v-5.5h-6V20H3.5v-9Z" {...p} />}
+      {name === 'heart' && (
+        <Path
+          d="M12 20s-7.5-4.4-7.5-10A4.4 4.4 0 0 1 12 7.3 4.4 4.4 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"
+          {...p}
+        />
       )}
       {name === 'plus' && <Path d="M12 5v14M5 12h14" {...p} />}
       {name === 'swap' && (
