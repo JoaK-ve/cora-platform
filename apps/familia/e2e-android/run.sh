@@ -86,8 +86,33 @@ flow 02-crear-y-vincular -e OTP="$CODE"
 
 step "Protegido: cerrar y abrir sigue vinculado · SOS"
 flow 03-persistencia -e OFFLINE=0
+# 0.8.2: GPS simulado del emulador (se repite cada 5 s para que haya posiciones nuevas).
+db() { docker exec supabase_db_cora-mvp psql -U postgres -v ON_ERROR_STOP=1 -At -c "$1"; }
+( for _ in $(seq 1 60); do adb emu geo fix -3.7038 40.4168 >/dev/null 2>&1 || true; sleep 5; done ) &
+GEO_PID=$!
+T0=$(db "select now()")
 press_sos
 flow 04-confirmar-sos
+
+step "Ubicación fresca en el SOS (0.8.2): posición nueva tras el SOS y, en modo SOS, otra a los ~30 s"
+FIRST=""
+for _ in $(seq 1 30); do
+  FIRST=$(db "select max(received_at) from public.location_samples where received_at > '$T0'")
+  [[ -n "$FIRST" ]] && break
+  sleep 2
+done
+[[ -n "$FIRST" ]] || { echo "Tras el SOS no llegó ninguna posición nueva"; exit 1; }
+echo "Primera posición tras el SOS recibida: $FIRST"
+SECOND=""
+for _ in $(seq 1 45); do
+  SECOND=$(db "select max(received_at) from public.location_samples where received_at > timestamptz '$FIRST' + interval '15 seconds'")
+  [[ -n "$SECOND" ]] && break
+  sleep 2
+done
+adb shell dumpsys location > "$OUT/location-sos.txt" 2>/dev/null || true
+[[ -n "$SECOND" ]] || { echo "Modo SOS: no llegó una segunda posición en 90 s"; exit 1; }
+echo "Modo SOS: segunda posición $SECOND"
+kill "$GEO_PID" 2>/dev/null || true
 
 step "Familia recibe la alerta · Protegido ve «recibida»"
 flow 05-familia-recibe
@@ -377,7 +402,7 @@ grep -q "$ALERT" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no es la d
 grep -q "aviso nativo" "$OUT/alarm-log-fcm.xml" || { echo "La alarma no la abrió el servicio nativo"; exit 1; }
 grep -q "foto sí" "$OUT/alarm-log-fcm.xml" || { echo "La pantalla roja no enseñó la foto de la persona"; exit 1; }
 echo "Aviso real de Google → pantalla roja con la app cerrada y la pantalla apagada (con foto): OK"
-# 0.9.0: suena el sonido propio de CORA (res/raw/cora_sos) con el volumen de alarma al máximo.
+# 0.8.2: suena el sonido propio de CORA (res/raw/cora_sos) con el volumen de alarma al máximo.
 adb shell dumpsys notification | grep -q "sos-alarm-2" || { echo "Falta el canal de alarma con el sonido propio"; exit 1; }
 adb logcat -d -s CoraAlarm:I > "$OUT/alarma-sonido.txt" || true
 grep -q "sonido propio en marcha" "$OUT/alarma-sonido.txt" || { cat "$OUT/alarma-sonido.txt"; echo "La pantalla roja no hizo sonar el sonido propio"; exit 1; }

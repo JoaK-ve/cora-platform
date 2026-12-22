@@ -10,6 +10,7 @@ import { CONSENT_VERSION, ConsentScreen } from './ConsentScreen';
 import {
   getTrackingStatus,
   reportNow,
+  setSosMode,
   startTracking,
   stopTracking,
   type TrackingStatus,
@@ -329,7 +330,9 @@ function Home({
     setDialog(null);
     setCountdown(false);
     void flush();
-    void reportNow();
+    // 0.8.2: el SOS no espera al GPS; detrás va la posición fresca y el modo SOS (cada 30 s).
+    void setSosMode(true);
+    void reportNow(true);
     void updateWidget({ lastSosAt: p.createdAt });
   }, [flush]);
 
@@ -397,6 +400,20 @@ function Home({
   const escalated = data?.updates.some((u) => u.event_type === 'escalated_first');
   const seenByFamily = data?.updates.some((u) => u.event_type === 'seen') ?? false;
   const connected = !error;
+
+  // Modo SOS del seguimiento: cada 30 s mientras haya un aviso en camino o una alerta abierta.
+  const sosOpen = !!pending || !!active;
+  const loaded = data !== undefined && data !== null;
+  useEffect(() => {
+    if (!sosOpen) {
+      if (loaded) void setSosMode(false);
+      return;
+    }
+    void setSosMode(true);
+    // Se renueva mientras siga abierta (si no, caduca sola a los 30 min).
+    const id = setInterval(() => void setSosMode(true), 5 * 60_000);
+    return () => clearInterval(id);
+  }, [sosOpen, loaded]);
 
   let state: { title: string; detail: string; tone: 'urgent' | 'attention' | 'ok' } | null = null;
   if (pending)

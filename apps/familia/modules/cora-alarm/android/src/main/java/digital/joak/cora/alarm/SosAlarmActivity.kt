@@ -142,7 +142,7 @@ class SosAlarmActivity : Activity() {
   private fun startSound() {
     if (player != null) return
     try {
-      // 0.9.0: mientras suena, volumen de alarma al máximo; al parar se devuelve como estaba.
+      // 0.8.2: mientras suena, volumen de alarma al máximo; al parar se devuelve como estaba.
       val am = getSystemService(AudioManager::class.java)
       if (savedAlarmVolume < 0) savedAlarmVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
       am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)

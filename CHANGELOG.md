@@ -6,6 +6,17 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.8.2] - 2026-12-22
+
+Pedido por JoaK el 22/12 tras probar la 0.8.0 (sin 0.8.1 publicada).
+
+- Protegido: ubicación fresca en el SOS. El SOS sale al instante; detrás va la última posición
+  del móvil (si es de hace menos de 2 min) y la del GPS (20 s como mucho, reintento si > 50 m).
+  «Modo SOS»: con una alerta abierta, una posición cada 30 s (también con la app cerrada; caduca
+  sola a los 30 min si la app no vuelve a abrirse); al cerrarse, cada 5 min.
+- Familia: la tarjeta del SOS dice «Ubicación de las HH:MM · hace X» y «Buscando posición
+  nueva…» si la última es anterior al SOS.
+- Mapa: satélite en alta definición en pantallas de alta densidad (las calles, igual).
 - Familia: la pantalla roja suena con un sonido propio de CORA («Pitido urgente», elegido por JoaK
   el 22/12) en bucle, con el volumen de alarma al máximo mientras suena; al parar se devuelve como
   estaba. Canal nuevo `sos-alarm-2` (el antiguo se borra). El E2E comprueba canal, sonido y volumen.

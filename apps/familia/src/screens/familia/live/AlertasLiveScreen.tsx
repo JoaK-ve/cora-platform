@@ -216,6 +216,7 @@ export function AlertasLiveScreen({
               <LocationLine
                 loc={data?.locations.find((l) => l.protected_person_id === e.protected_person_id)}
                 active
+                since={e.received_at}
               />
               <Timeline e={e} feed={data} family={family} client={client} />
               {(() => {
@@ -498,18 +499,38 @@ function pushLabel(i: InboxItem): string {
 }
 
 /** Dónde está la persona protegida (última posición conocida) y cómo llegar. */
-function LocationLine({ loc, active }: { loc: LocationSample | undefined; active: boolean }) {
+function LocationLine({
+  loc,
+  active,
+  since,
+}: {
+  loc: LocationSample | undefined;
+  active: boolean;
+  /** 0.8.2: hora del SOS. Si la posición es anterior, se dice que se busca una nueva. */
+  since?: string;
+}) {
   if (!loc)
     return (
-      <AppText variant="body" color={colors.textMuted}>
-        Ubicación: todavía no disponible
+      <AppText variant="body" color={colors.textMuted} testID="alert-location">
+        {since ? 'Buscando su posición…' : 'Ubicación: todavía no disponible'}
       </AppText>
     );
   const stale = isStale(loc.recorded_at);
+  const beforeSos =
+    !!since && new Date(loc.recorded_at).getTime() < new Date(since).getTime() - 60_000;
   return (
     <View style={{ gap: space.sm }}>
-      <AppText variant="body" color={stale ? colors.amberText : colors.turquoiseText}>
-        {stale ? 'Última posición conocida' : 'Ubicación actual'} · {describeAge(loc.recorded_at)}
+      {beforeSos && (
+        <AppText variant="body" color={colors.amberText} testID="alert-location-searching">
+          Buscando posición nueva…
+        </AppText>
+      )}
+      <AppText
+        variant="body"
+        color={stale || beforeSos ? colors.amberText : colors.turquoiseText}
+        testID="alert-location"
+      >
+        Ubicación de las {timeOf(loc.recorded_at)} · {describeAge(loc.recorded_at)}
         {loc.accuracy_m ? ` · ±${Math.round(loc.accuracy_m)} m` : ''}
         {loc.battery_pct != null ? ` · batería ${loc.battery_pct}%` : ''}
       </AppText>

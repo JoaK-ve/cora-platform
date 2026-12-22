@@ -5,7 +5,8 @@
  *   «CORA está activo»), así Android no lo detiene con la pantalla apagada.
  * - Cada posición se guarda en una cola local y se envía en lote con `report_locations`. Sin
  *   conexión se conservan las más recientes y se envían al volver la red.
- * - En un SOS se manda además una posición precisa al momento.
+ * - En un SOS se manda además una posición precisa al momento y, mientras la alerta siga abierta,
+ *   el seguimiento pasa a «modo SOS»: una posición cada 30 s (0.8.2).
  */
 import * as Battery from 'expo-battery';
 import * as Location from 'expo-location';
@@ -49,6 +50,19 @@ function toPoint(l: Location.LocationObject, bat: number | null): Point {
 
 const OPTIONS_KEY = 'cora.location.options';
 const OPTIONS_VERSION = 2;
+/** Modo con el que corre el seguimiento ahora: 'normal' (cada 5 min) o 'sos' (cada 30 s). */
+const MODE_KEY = 'cora.location.mode';
+/** Hasta cuándo dura el modo SOS (ms). Si la app no vuelve a abrirse, caduca solo. */
+const SOS_UNTIL_KEY = 'cora.location.sosUntil';
+const SOS_INTERVAL_MS = 30_000;
+const NORMAL_INTERVAL_MS = 5 * 60_000;
+const SOS_MAX_MS = 30 * 60_000;
+type Mode = 'normal' | 'sos';
+
+function wantedMode(): Mode {
+  const until = readJson<number>(SOS_UNTIL_KEY);
+  return until != null && until > Date.now() ? 'sos' : 'normal';
+}
 
 let flushing = false;
 
@@ -129,6 +143,10 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
   async ({ data, error }) => {
     if (error || !data) return;
     await store(data.locations ?? []);
+    // Con la app cerrada, el modo SOS caduca solo a los 30 min y vuelve a cada 5 min.
+    if (readJson<Mode>(MODE_KEY) === 'sos' && wantedMode() === 'normal') {
+      await restartUpdates('normal').catch(() => undefined);
+    }
   },
 );
 
@@ -159,21 +177,53 @@ export async function startTracking(): Promise<TrackingStatus> {
   }
   if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
     writeJson(OPTIONS_KEY, OPTIONS_VERSION);
-    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      timeInterval: 5 * 60_000,
-      distanceInterval: 0,
-      pausesUpdatesAutomatically: false,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: 'CORA está activo',
-        notificationBody: 'Tu familia puede ver dónde estás si necesitas ayuda.',
-        notificationColor: '#2A9D8F',
-        killServiceOnDestroy: false,
-      },
-    });
+    await startUpdates(wantedMode());
   }
   return getTrackingStatus();
+}
+
+async function startUpdates(mode: Mode): Promise<void> {
+  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+    accuracy: mode === 'sos' ? Location.Accuracy.High : Location.Accuracy.Balanced,
+    timeInterval: mode === 'sos' ? SOS_INTERVAL_MS : NORMAL_INTERVAL_MS,
+    distanceInterval: 0,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: 'CORA está activo',
+      notificationBody: 'Tu familia puede ver dónde estás si necesitas ayuda.',
+      notificationColor: '#2A9D8F',
+      killServiceOnDestroy: false,
+    },
+  });
+  writeJson(MODE_KEY, mode);
+}
+
+/** Reinicia el seguimiento con otro ritmo (solo si ya estaba en marcha). */
+async function restartUpdates(mode: Mode): Promise<void> {
+  if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) return;
+  if (readJson<Mode>(MODE_KEY) === mode) return;
+  await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => undefined);
+  await startUpdates(mode);
+}
+
+/**
+ * Modo SOS (0.8.2): con una alerta abierta, una posición cada 30 s; al cerrarse, cada 5 min.
+ * Lo llama la app al enviar el SOS y cada vez que ve el estado de la alerta.
+ */
+export async function setSosMode(on: boolean): Promise<void> {
+  if (on) {
+    // Se renueva mientras la app vea la alerta abierta; si no vuelve a abrirse, caduca sola.
+    writeJson(SOS_UNTIL_KEY, Date.now() + SOS_MAX_MS);
+  } else {
+    writeJson(SOS_UNTIL_KEY, 0);
+  }
+  await restartUpdates(on ? 'sos' : 'normal').catch(() => undefined);
+}
+
+/** Promesa con tiempo límite: el GPS dentro de casa puede tardar o no responder nunca. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
 export async function stopTracking(): Promise<void> {
@@ -183,14 +233,33 @@ export async function stopTracking(): Promise<void> {
   writeJson(QUEUE_KEY, []);
 }
 
-/** Posición precisa al momento (al pulsar SOS o al abrir la app). */
-export async function reportNow(): Promise<void> {
+/**
+ * Posición precisa al momento (al pulsar SOS o al abrir la app).
+ * 0.8.2: en un SOS se manda primero la última posición que tenga el móvil (si es de hace menos de
+ * 2 min) y luego la del GPS, con 20 s como mucho; si sale poco precisa (> 50 m) se intenta otra vez.
+ */
+export async function reportNow(sos = false): Promise<void> {
   const fg = await Location.getForegroundPermissionsAsync();
   if (!fg.granted) return;
-  try {
-    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    await store([l]);
-  } catch {
-    // Sin señal: queda la última posición enviada.
+  if (sos) {
+    try {
+      const last = await Location.getLastKnownPositionAsync({ maxAge: 120_000 });
+      if (last) await store([last]);
+    } catch {
+      // Sin posición guardada: se espera a la del GPS.
+    }
+  }
+  for (let attempt = 0; attempt < (sos ? 2 : 1); attempt++) {
+    try {
+      const l = await withTimeout(
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        20_000,
+      );
+      if (!l) continue;
+      await store([l]);
+      if (l.coords.accuracy == null || l.coords.accuracy <= 50) return;
+    } catch {
+      // Sin señal: queda la última posición enviada (y el modo SOS seguirá intentándolo).
+    }
   }
 }

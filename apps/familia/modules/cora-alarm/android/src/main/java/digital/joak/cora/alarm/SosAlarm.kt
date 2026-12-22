@@ -22,7 +22,7 @@ import java.util.Locale
  * queda como aviso flotante con sonido de alarma.
  */
 object SosAlarm {
-  // 0.9.0: canal nuevo con el sonido propio de CORA (Android no deja cambiar el sonido de un canal
+  // 0.8.2: canal nuevo con el sonido propio de CORA (Android no deja cambiar el sonido de un canal
   // ya creado). El antiguo «sos-alarm» se borra al crear este.
   const val CHANNEL = "sos-alarm-2"
   private const val OLD_CHANNEL = "sos-alarm"
