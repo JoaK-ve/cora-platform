@@ -10,8 +10,8 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 
 | Estado | Total |
 | --- | ---: |
-| 🟢 VALIDADA | 82 |
-| 🟡 IMPLEMENTADA | 4 |
+| 🟢 VALIDADA | 85 |
+| 🟡 IMPLEMENTADA | 1 |
 | 🔵 EN DESARROLLO | 0 |
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
@@ -23,7 +23,7 @@ Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | CORA Protegido | 27 | 0 | 0 | 0 |
 | CORA Familia | 28 | 0 | 0 | 1 |
 | Funcionalidades compartidas | 13 | 1 | 0 | 0 |
-| Funcionalidades para futuras versiones | 14 | 3 | 0 | 5 |
+| Funcionalidades para futuras versiones | 17 | 0 | 0 | 5 |
 
 ## 1. CORA Protegido
 
@@ -164,9 +164,9 @@ Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 1 | Seguimiento de ubicación en segundo plano. | 🟢 **VALIDADA** | Cada 3 min o 50 m. Recorrido visto tras varias horas (22-dic). |
 | 2 | Historial de ubicaciones. | 🟢 **VALIDADA** | Se guardan 7 días; recorrido de varias horas visto (22-dic). |
 | 3 | Consulta de recorridos anteriores. | 🟢 **VALIDADA** | Recorrido de las últimas 24 h en el mapa, validado (22-dic). |
-| 4 | Geovallas o zonas seguras. | 🟡 **IMPLEMENTADA** | Zonas creadas desde el mapa (100/250/500 m), en la pestaña Cuidado. Por confirmar en tu móvil. |
-| 5 | Avisos de entrada y salida de zonas. | 🟡 **IMPLEMENTADA** | Push al entrar o salir. Por confirmar en tu móvil. |
-| 6 | Alertas por salida de zonas habituales. | 🟡 **IMPLEMENTADA** | Aviso al salir de una zona segura. Por confirmar en tu móvil. |
+| 4 | Geovallas o zonas seguras. | 🟢 **VALIDADA** | Zonas creadas desde el mapa (100/250/500 m), en la pestaña Cuidado. Validado con la zona «Casa» (22-dic). |
+| 5 | Avisos de entrada y salida de zonas. | 🟢 **VALIDADA** | Push al entrar o salir. Validado con la zona «Casa» (22-dic). |
+| 6 | Alertas por salida de zonas habituales. | 🟢 **VALIDADA** | Aviso al salir de una zona segura. Validado con la zona «Casa» (22-dic). |
 
 ### B. Protección y acompañamiento
 
