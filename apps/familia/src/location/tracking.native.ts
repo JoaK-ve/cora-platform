@@ -16,6 +16,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Client, type Pairing } from '../backend/api';
 import { readJson, writeJson } from '../backend/storage';
 import { enqueue, round, toRpcPoints, type Point } from './queue';
+import { syncMedications } from '../meds/medSync';
 import { ensureWellbeingChannel, WELLBEING_CHANNEL } from '../push/protegidoPush';
 
 export const LOCATION_TASK = 'cora-location';
@@ -100,6 +101,10 @@ async function store(locations: Location.LocationObject[]): Promise<void> {
   writeJson(QUEUE_KEY, enqueue(readJson<Point[]>(QUEUE_KEY) ?? [], points));
   await flushLocations();
   await remindWellbeing();
+  // 0.9.0: con cada posición se ponen al día las pautas y se envían las tomas confirmadas.
+  const pairing = readJson<Pairing>(PAIRING_KEY);
+  if (pairing)
+    await syncMedications(new Client('protegido'), pairing.device_id).catch(() => undefined);
 }
 
 const WELLBEING_NOTIFIED_KEY = 'cora.wellbeing.notified';

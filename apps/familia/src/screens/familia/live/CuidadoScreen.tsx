@@ -10,6 +10,7 @@ import { Button, ErrorText } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
 import { Toggle } from '../../../ui/Toggle';
 import { canManage, canSeeLocation, type FamilyData } from './useFamily';
+import { MedicationPanel } from './MedicationPanel';
 import { WellbeingEditor } from './WellbeingEditor';
 import type { SafeZone } from './ZonesPanel';
 
@@ -63,6 +64,19 @@ export function CuidadoScreen({
             <View style={[styles.card, shadow.card]}>
               <WellbeingEditor
                 key={person.id}
+                client={client}
+                personId={person.id}
+                personName={person.display_name}
+                canEdit={manage}
+              />
+            </View>
+
+            <AppText variant="overline" color={colors.textMuted} style={styles.section}>
+              MEDICACIÓN
+            </AppText>
+            <View style={[styles.card, shadow.card]}>
+              <MedicationPanel
+                key={`med-${person.id}`}
                 client={client}
                 personId={person.id}
                 personName={person.display_name}

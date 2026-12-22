@@ -31,6 +31,8 @@ import { AppText, Wordmark } from '../../../ui/primitives';
 import { SosButton } from '../../../ui/SosButton';
 import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { MyLocationCard, WellbeingCard } from './WellbeingCard';
+import { MedicationCard, medDiag } from './MedicationCard';
+import { clearMedications } from '../../../meds/medSync';
 import { registerProtegidoPush } from '../../../push/protegidoPush';
 import { isSosLink } from '../../../widget/sos';
 import { SosCountdown } from '../../../widget/SosCountdown';
@@ -68,6 +70,7 @@ export function ProtegidoLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => 
 
   const unpair = useCallback(() => {
     void stopTracking();
+    clearMedications();
     client.setSession(null);
     removeKey(PAIRING_KEY);
     removeKey(PENDING_KEY);
@@ -495,6 +498,8 @@ function Home({
           <AppText style={type.large.title}>{data?.me?.display_name ?? '…'}</AppText>
         </View>
 
+        <MedicationCard client={client} deviceId={pairing.device_id} />
+
         <WellbeingCard
           client={client}
           deviceId={pairing.device_id}
@@ -641,6 +646,16 @@ function Home({
               testID="widget-diag"
             >
               Widget: {widgetDiag()}
+            </AppText>
+          )}
+          {Platform.OS === 'android' && (
+            <AppText
+              variant="caption"
+              color={colors.textSubtle}
+              style={{ textAlign: 'center' }}
+              testID="med-diag"
+            >
+              Medicación: {medDiag()}
             </AppText>
           )}
         </View>

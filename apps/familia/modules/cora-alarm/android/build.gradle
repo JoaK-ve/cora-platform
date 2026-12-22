@@ -29,5 +29,7 @@ dependencies {
   } else {
     compileOnly "host.exp.exponent:expo.modules.notifications:${expoNotificationsVersion}"
   }
+  // MedAnswerService amplía HeadlessJsTaskService (la app ya incluye React Native).
+  compileOnly 'com.facebook.react:react-android'
   compileOnly 'com.google.firebase:firebase-messaging:25.0.1'
 }

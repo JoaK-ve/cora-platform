@@ -146,6 +146,13 @@ No interpretar aceptación por proveedor como lectura humana.
 
 No respuesta no equivale automáticamente a emergencia.
 
+### `medications`, `medication_doses` y `medication_clocks` (0.9.0)
+- `medications`: pauta por persona protegida (nombre, dosis en texto libre, horas locales, días como máscara de bits lunes = 1, pausa, activada, borrado lógico). Solo cambia con `save_medication` / `set_medication_state`, que exigen gestionar miembros.
+- `medication_doses`: una fila por medicina, día y hora local, con `due_at`, `deadline_at` (30 min, ajuste `medication_response_minutes`), `taken_at` y `missed_at`. Copia el nombre y la dosis para que el historial no cambie al editar la pauta. Se borra a los 90 días.
+- `medication_clocks`: zona horaria que declara el teléfono de la persona protegida.
+
+`private.process_medications()` (pg_cron, cada minuto) crea las tomas de su hora, manda el aviso de respaldo al teléfono y, pasado el plazo, un solo aviso por toma a la familia. «Sin confirmar» no significa «no tomada».
+
 ### `audit_logs`
 Registro de acciones sensibles:
 - `id` UUID.

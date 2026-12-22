@@ -1,0 +1,55 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · añadir una medicina en Cuidado (0.9.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-cuidado
+    timeout: 30000
+- tapOn:
+    id: tab-cuidado
+- tapOn:
+    text: 'Persona protegida'
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: med-add
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: med-add
+- scrollUntilVisible:
+    element:
+      id: med-name
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: med-name
+- inputText: Pastilla de prueba
+- hideKeyboard
+- tapOn:
+    id: med-dose
+- inputText: 1 pastilla
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: med-times
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: med-times
+- inputText: ${HM}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: med-save
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: med-save
+- extendedWaitUntil:
+    visible:
+      id: med-toggle-Pastilla de prueba
+    timeout: 20000
+- takeScreenshot: 26-familia-medicacion

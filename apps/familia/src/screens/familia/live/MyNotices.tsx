@@ -8,9 +8,14 @@ import { ErrorText } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
 import { Toggle } from '../../../ui/Toggle';
 
-type Topic = 'wellbeing' | 'zones' | 'device';
+type Topic = 'wellbeing' | 'medication' | 'zones' | 'device';
 const TOPICS: { key: Topic; label: string; detail: string }[] = [
   { key: 'wellbeing', label: 'Sin respuesta a «¿Estás bien?»', detail: 'Y cuando contesta tarde' },
+  {
+    key: 'medication',
+    label: 'Medicación sin confirmar',
+    detail: 'Y cuando la confirma tarde',
+  },
   { key: 'zones', label: 'Entra o sale de una zona', detail: 'Casa, centro de día…' },
   { key: 'device', label: 'Su móvil', detail: 'Batería baja, sin señal y cuando vuelve' },
 ];
@@ -22,6 +27,7 @@ const TOPICS: { key: Topic; label: string; detail: string }[] = [
 export function MyNotices({ client, workspaceId }: { client: Client; workspaceId: string }) {
   const [prefs, setPrefs] = useState<Record<Topic, boolean>>({
     wellbeing: true,
+    medication: true,
     zones: true,
     device: true,
   });

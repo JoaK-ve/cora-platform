@@ -139,6 +139,19 @@ class CoraAlarmModule : Module() {
       "ids $ids · marca ${if (prefs.getBoolean("placed", false)) "sí" else "no"} · dibujado $drawn"
     }
 
+    // Alertas de medicación (0.9.0, solo CORA Protegido).
+    Function("medSetAll") { json: String -> MedAlarm.setAll(context.applicationContext, json) }
+    Function("medAnswer") { slot: String ->
+      MedAlarm.answer(context.applicationContext, slot)
+      MedAlarmActivity.closeIfShowing(slot)
+    }
+    Function("medAnswers") { MedAlarm.answers(context) }
+    Function("medAnswerDone") { slot: String, recorded: Boolean ->
+      MedAlarm.answerDone(context.applicationContext, slot, recorded)
+    }
+    Function("medClear") { MedAlarm.clear(context.applicationContext) }
+    Function("medDiag") { MedAlarm.diag(context) }
+
     Function("manufacturer") { Build.MANUFACTURER.lowercase() }
 
     // Pantalla de inicio automático de cada marca (Honor, Huawei, Xiaomi, OPPO, OnePlus, vivo; no se puede activar desde la app; solo abrirla).

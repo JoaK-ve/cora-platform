@@ -4,6 +4,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import type { Client } from '../../../backend/api';
 import { usePolling } from '../../../backend/usePolling';
 import { describeAge, isStale } from '../../../domain/location';
+import { shortTime } from '../../../domain/medication';
 import { initialsOf } from '../../../domain/names';
 import { todaySummary, type PromptRow } from '../../../domain/wellbeing';
 import { photoUri } from '../../../media/pickPhoto';
@@ -14,7 +15,13 @@ import { AppText, Avatar, StatusPill, type Tone } from '../../../ui/primitives';
 import type { LocationSample } from './MapaLiveScreen';
 import { canSeeLocation, type FamilyData } from './useFamily';
 
-type Feed = { latest: LocationSample[]; prompts: (PromptRow & { protected_person_id: string })[] };
+type LateDose = { protected_person_id: string; local_time: string };
+type Feed = {
+  latest: LocationSample[];
+  prompts: (PromptRow & { protected_person_id: string })[];
+  /** Tomas de las últimas 12 h sin confirmar a tiempo (0.9.0), la más reciente primero. */
+  late: LateDose[];
+};
 
 /** Más de esto sin posición = «sin señal» (igual que el aviso del servidor). */
 const OFFLINE_MS = 60 * 60_000;
@@ -36,7 +43,7 @@ export function PeopleSummary({
   const seeLoc = canSeeLocation(family);
   const load = useCallback(async (): Promise<Feed> => {
     const since = new Date(Date.now() - 36 * 3600_000).toISOString();
-    const [latest, prompts] = await Promise.all([
+    const [latest, prompts, late] = await Promise.all([
       seeLoc
         ? client.rpc<LocationSample[]>('latest_locations', {}).catch(() => [])
         : Promise.resolve([] as LocationSample[]),
@@ -46,8 +53,14 @@ export function PeopleSummary({
           `workspace_id=eq.${ws}&asked_at=gte.${since}&select=protected_person_id,asked_at,answered_at,answer,missed_at,manual&order=asked_at.desc&limit=50`,
         )
         .catch(() => []),
+      client
+        .select<LateDose>(
+          'medication_doses',
+          `workspace_id=eq.${ws}&missed_at=not.is.null&taken_at=is.null&due_at=gte.${new Date(Date.now() - 12 * 3600_000).toISOString()}&select=protected_person_id,local_time&order=due_at.desc&limit=50`,
+        )
+        .catch(() => []),
     ]);
-    return { latest, prompts };
+    return { latest, prompts, late };
   }, [client, ws, seeLoc]);
   const { data } = usePolling(load, 15_000);
   const now = new Date();
@@ -64,6 +77,7 @@ export function PeopleSummary({
           (data?.prompts ?? []).filter((x) => x.protected_person_id === p.id),
           now,
         );
+        const late = data?.late.find((d) => d.protected_person_id === p.id);
         const linked = family.devices.some((d) => d.protected_person_id === p.id && !d.revoked_at);
         const offline =
           seeLoc && loc ? now.getTime() - new Date(loc.recorded_at).getTime() > OFFLINE_MS : false;
@@ -123,6 +137,11 @@ export function PeopleSummary({
               <Line icon="check" muted={!today} tone={today?.tone}>
                 {today?.text ?? 'Hoy aún no se le ha preguntado «¿Estás bien?»'}
               </Line>
+              {late && (
+                <Line icon="bell" tone="attention">
+                  {`Medicación de las ${shortTime(late.local_time)} sin confirmar`}
+                </Line>
+              )}
               {loc?.battery_pct != null && (
                 <Line
                   icon="battery"
@@ -166,7 +185,7 @@ function Line({
   muted,
   tone,
 }: {
-  icon: 'pin' | 'check' | 'battery';
+  icon: 'pin' | 'check' | 'battery' | 'bell';
   children: string;
   muted?: boolean;
   tone?: 'ok' | 'attention' | 'urgent';

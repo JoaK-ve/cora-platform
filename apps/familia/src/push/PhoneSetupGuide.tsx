@@ -62,7 +62,7 @@ export function PhoneSetupGuide({
       <AppText variant="heading">{title}</AppText>
       <AppText variant="caption" color={colors.textMuted} testID="phone-setup-summary">
         {brand.label} · {items.length - pending.length} de {items.length} listos
-        {pending.length > 0 ? ' · lo pendiente puede retrasar el SOS' : ''}
+        {pending.length > 0 ? ' · lo pendiente puede retrasar los avisos' : ''}
       </AppText>
       {visible.map((i) => (
         <View key={i.id} style={styles.item} testID={`setup-${i.id}`}>
@@ -112,7 +112,7 @@ async function buildItems(app: App, brand: Brand): Promise<Item[]> {
     hint:
       app === 'familia'
         ? `Sin este permiso no llega ningún SOS. Toca «Abrir» y activa las notificaciones de ${appName}.`
-        : `Para que te llegue el «¿Estás bien?» de tu familia. Toca «Abrir» y activa las notificaciones de ${appName}.`,
+        : `Para que te lleguen el «¿Estás bien?» de tu familia y la medicación. Toca «Abrir» y activa las notificaciones de ${appName}.`,
     ok: n ? n.granted : null,
     open: () =>
       void Notifications.requestPermissionsAsync().then((r) => {
@@ -152,18 +152,21 @@ async function buildItems(app: App, brand: Brand): Promise<Item[]> {
     });
   }
 
-  if (app === 'familia') {
+  if (CoraAlarm.available) {
     items.push({
       id: 'fullscreen',
-      title: 'SOS a pantalla completa',
-      hint: 'Para que el SOS se vea como una llamada aunque el móvil esté bloqueado.',
+      title: app === 'familia' ? 'SOS a pantalla completa' : 'Medicación a pantalla completa',
+      hint:
+        app === 'familia'
+          ? 'Para que el SOS se vea como una llamada aunque el móvil esté bloqueado.'
+          : 'Para que el aviso de la medicación se vea grande aunque el móvil esté bloqueado.',
       ok: CoraAlarm.canFullScreen(),
       open: () => CoraAlarm.openFullScreenSettings(),
     });
     items.push({
       id: 'overlay',
       title: 'Mostrar sobre otras apps',
-      hint: `Activa «Mostrar sobre otras apps» para ${appName}: la pantalla roja se abre al instante.`,
+      hint: `Activa «Mostrar sobre otras apps» para ${appName}: ${app === 'familia' ? 'la pantalla roja' : 'la pantalla de la medicación'} se abre al instante.`,
       ok: CoraAlarm.canOverlay(),
       open: () => CoraAlarm.openOverlaySettings(),
     });

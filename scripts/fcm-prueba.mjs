@@ -8,6 +8,7 @@
  * Uso (CI): FCM_SERVICE_ACCOUNT='<json>' node --experimental-strip-types scripts/fcm-prueba.mjs <token>
  *   [quitar <alert_id>]   en vez del SOS, el mensaje que quita la pantalla roja (0.6.0)
  *   [bienestar]           en vez del SOS, la pregunta «¿Estás bien?» al teléfono de Protegido (0.7.1)
+ *   [medicacion <slot>]   respaldo de una toma al teléfono de Protegido (0.9.0)
  * CORA_PERSON_ID=<uuid> añade la persona al SOS (la pantalla roja enseña su foto).
  * No escribe el token ni la cuenta de servicio en la salida.
  */
@@ -67,25 +68,40 @@ const aviso = {
 const text = TEXTS.sos_created(aviso.person);
 const quitar = process.argv[3] === 'quitar' ? process.argv[4] : null;
 const bienestar = process.argv[3] === 'bienestar';
-const messages = quitar
-  ? [['quitar', dismissMessage(token, quitar)]]
-  : bienestar
-    ? [
-        [
-          'bienestar',
-          noticeMessage(token, {
-            notice_id: randomUUID(),
-            kind: 'wellbeing_ask',
-            title: '¿Estás bien?',
-            body: 'Toca para contestar a tu familia.',
-            alert_id: null,
-          }),
-        ],
-      ]
-    : [
-        ['visible', visibleMessage(token, aviso, text)],
-        ['alarma', receiptMessage(token, aviso, text)],
-      ];
+const toma = process.argv[3] === 'medicacion' ? process.argv[4] : null;
+const messages = toma
+  ? [
+      [
+        'medicacion',
+        noticeMessage(token, {
+          notice_id: randomUUID(),
+          kind: 'med_ask',
+          title: 'Medicación',
+          body: 'Medicación',
+          alert_id: null,
+          payload: { slot: toma, items: [{ name: 'Vitamina de prueba', dose: '1 cápsula' }] },
+        }),
+      ],
+    ]
+  : quitar
+    ? [['quitar', dismissMessage(token, quitar)]]
+    : bienestar
+      ? [
+          [
+            'bienestar',
+            noticeMessage(token, {
+              notice_id: randomUUID(),
+              kind: 'wellbeing_ask',
+              title: '¿Estás bien?',
+              body: 'Toca para contestar a tu familia.',
+              alert_id: null,
+            }),
+          ],
+        ]
+      : [
+          ['visible', visibleMessage(token, aviso, text)],
+          ['alarma', receiptMessage(token, aviso, text)],
+        ];
 for (const [name, body] of messages) {
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${acc.project_id}/messages:send`,
@@ -101,4 +117,4 @@ for (const [name, body] of messages) {
     process.exit(1);
   }
 }
-if (!quitar && !bienestar) console.log(`alert_id ${aviso.alert_id}`);
+if (!quitar && !bienestar && !toma) console.log(`alert_id ${aviso.alert_id}`);

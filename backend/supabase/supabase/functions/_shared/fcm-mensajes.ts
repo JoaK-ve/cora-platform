@@ -81,9 +81,27 @@ export type Notice = {
   title: string;
   body: string;
   alert_id: string | null;
+  /** Medicación (0.9.0): datos para el teléfono de la persona protegida. */
+  payload?: unknown;
 };
 
+/**
+ * Medicación (0.9.0), solo datos: CORA Protegido lo trata en código nativo aunque esté cerrada.
+ * `med_sync` = una pauta cambiada en Familia; `med_ask` = respaldo a la hora de la toma (si la
+ * alarma del propio móvil ya sonó, lo ignora).
+ */
+function medicationMessage(token: string, n: Notice) {
+  return {
+    message: {
+      token,
+      data: { notice_id: n.notice_id, kind: n.kind, cora_med: JSON.stringify(n.payload ?? {}) },
+      android: { priority: 'high', ttl: n.kind === 'med_ask' ? '3600s' : '86400s' },
+    },
+  };
+}
+
 export function noticeMessage(token: string, n: Notice) {
+  if (n.kind === 'med_ask' || n.kind === 'med_sync') return medicationMessage(token, n);
   return {
     message: {
       token,

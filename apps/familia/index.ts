@@ -5,6 +5,7 @@ import { registerRootComponent } from 'expo';
 import './src/location/tracking';
 import './src/push/push';
 import './src/widget/widget';
+import './src/meds/medSync';
 import App from './App';
 
 registerRootComponent(App);

@@ -5,7 +5,7 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
 
 /**
  * Recibe los avisos de Firebase en lugar del servicio de expo-notifications (lo sustituye en el
- * manifiesto de CORA Familia, ver plugins/withCoraAndroid.cjs) y, si el mensaje es la alarma de un
+ * manifiesto de las dos apps, ver plugins/withCoraAndroid.cjs) y, si el mensaje es la alarma de un
  * SOS (`cora_receipt` = "1"), abre la alarma a pantalla completa aquí mismo, en código nativo,
  * sin esperar a que arranque el JavaScript de la app. Después pasa el mensaje a expo-notifications
  * como siempre (confirmación de entrega, avisos normales y token).
@@ -35,6 +35,17 @@ class CoraMessagingService : ExpoFirebaseMessagingService() {
         } catch (e: Exception) {
           SosAlarm.log(this, "aviso nativo recibido · error ${e.javaClass.simpleName}")
         }
+      }
+    }
+    // Medicación (0.9.0, solo Protegido): pauta cambiada en Familia o aviso de respaldo a la hora.
+    d["cora_med"]?.let { json ->
+      try {
+        when (d["kind"]) {
+          "med_sync" -> MedAlarm.upsert(this, json)
+          "med_ask" -> MedAlarm.fireFromServer(this, json)
+        }
+      } catch (e: Exception) {
+        MedAlarm.log(this, "aviso del servidor · error ${e.javaClass.simpleName}")
       }
     }
     super.onMessageReceived(remoteMessage)

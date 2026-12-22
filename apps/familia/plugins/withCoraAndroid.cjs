@@ -68,14 +68,13 @@ const EXPO_FCM = 'expo.modules.notifications.service.ExpoFirebaseMessagingServic
 const CORA_FCM = 'digital.joak.cora.alarm.CoraMessagingService';
 
 /**
- * Solo CORA Familia: los avisos de Firebase los recibe CoraMessagingService (módulo cora-alarm),
- * que abre la alarma SOS en código nativo y luego hace lo mismo que el servicio de
+ * Los avisos de Firebase los recibe CoraMessagingService (módulo cora-alarm), que abre en código
+ * nativo la alarma SOS (Familia) o la de medicación (Protegido, 0.9.0) y luego hace lo mismo que el servicio de
  * expo-notifications, al que sustituye (dos servicios con MESSAGING_EVENT serían ambiguos).
  * @type {import('expo/config-plugins').ConfigPlugin}
  */
 const withSosMessaging = (config) =>
   withAndroidManifest(config, (c) => {
-    if (c.android?.package !== 'digital.joak.cora.familia.preview') return c;
     const manifest = c.modResults.manifest;
     manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
     const app = manifest.application?.[0];

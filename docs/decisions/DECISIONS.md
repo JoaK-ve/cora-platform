@@ -15,6 +15,8 @@ Las decisiones siguientes son el punto de partida aprobado para la fundación. S
 | D-009 | FCM para push | Aprobada | Canal de notificación |
 | D-010 | Cloudflare como infraestructura auxiliar | Provisional aprobada | DNS, WAF/CDN y edge cuando haga falta |
 | D-011 | Repositorio privado independiente | Aprobada | Separación de otros productos |
+| D-012 | Medicación (0.9.0): la alarma vive en el teléfono de la persona protegida (`AlarmManager.setAlarmClock`, se repone al reiniciar) y el servidor solo respalda y avisa a la familia a los 30 min | Solo avisos push; notificación normal | Suena a su hora sin conexión y con la app cerrada. No suena con el móvil apagado, tras «Forzar detención» ni, tras reiniciar, antes del primer desbloqueo. En Honor, por confirmar en teléfono real |
+| D-013 | El nombre de la medicina se ve en la pantalla de la alarma aunque el móvil esté bloqueado (elegido por el propietario). CORA solo recuerda la pauta que copia la familia: no aconseja dosis | Ocultar el nombre hasta desbloquear | Una persona mayor necesita leer qué toca sin más pasos; el aviso a la familia no lleva el nombre |
 | D-012 | Avisos informativos a la familia (batería baja, móvil sin señales, alerta atendida/resuelta/cancelada) en una cola propia `family_notices`, separada del outbox del SOS (0.6.0, aprobado por el propietario el 16/12/2026) | Mezclarlos con el outbox del SOS | Nunca retrasan un SOS; `sent` = Firebase lo aceptó. Umbrales configurables en `private.settings` (20 %/30 %, 60 min) |
 | D-013 | Vigilancia del servidor dentro de Supabase con pg_cron cada 5 min y push al administrador de la plataforma; el workflow de GitHub queda de respaldo | Solo `vigilancia.yml` cada 15 min | Revisión del 16/12: GitHub ejecutó el cron */15 solo 6 veces en 4,5 días. Si Supabase entero cae, la vigilancia interna no puede avisar: para eso queda el workflow |
 | D-014 | La pantalla roja muestra la foto de la persona protegida guardada en el propio teléfono de Familia (no viaja en el push) y se quita sola cuando otro familiar atiende | Foto dentro del mensaje FCM (límite 4 KB) | La foto solo se ve tras cargarla la app al menos una vez |
@@ -174,3 +176,4 @@ Tomadas por el propietario el 2026-12-09. Sustituyen las decisiones anteriores q
 
 Las decisiones D-001 … D-015 no han cambiado.
 | 2026-12-09 | DECISIONS.md, AGENTS.md, README.md, docs/release/NUBE.md | Decisiones D-001…D-007 y guía de la nube | Giro del propietario al MVP en la nube |
+| 2026-12-22 | DECISIONS.md, DATABASE.md | D-012 y D-013; tablas de medicación | Alertas de medicación 0.9.0 |

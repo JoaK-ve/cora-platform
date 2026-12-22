@@ -1,0 +1,13 @@
+appId: digital.joak.cora.protegido.preview
+name: Protegido · «Ya la tomé» en la pantalla grande (0.9.0)
+---
+# Sin launchApp: la pantalla la ha abierto la alarma, con la app cerrada y el móvil bloqueado.
+- extendedWaitUntil:
+    visible: 'Ya la tomé'
+    timeout: 30000
+- assertVisible: 'Recuérdamelo en 10 minutos'
+- tapOn: 'Ya la tomé'
+- extendedWaitUntil:
+    visible: 'Apuntado a las .*'
+    timeout: 10000
+- takeScreenshot: 28-protegido-medicacion-apuntada
