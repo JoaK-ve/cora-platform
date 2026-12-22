@@ -347,7 +347,7 @@ ENABLED=$(psql_e2e "select string_agg(enabled::text, ',') from public.wellbeing_
 echo "«¿Estás bien?» tras encenderlo: $ENABLED"
 [[ "$ENABLED" == "true" ]] || { echo "El interruptor no volvió a encender el «¿Estás bien?» ($ENABLED)"; exit 1; }
 
-step "Medicación (0.9.0): pauta en Familia → alarma del propio móvil, en reposo, sin la app y sin conexión"
+step "Medicación (0.9.0): pauta en Familia → alarma del propio móvil, pantalla apagada, sin la app y sin conexión"
 adb shell appops set "$PROT" SYSTEM_ALERT_WINDOW deny || true
 adb shell dumpsys package "$PROT" | grep -A1 "USE_EXACT_ALARM" | grep -q "granted=true" \
   || { echo "Protegido no tiene permiso de alarmas exactas"; exit 1; }
@@ -373,8 +373,6 @@ adb reverse --remove tcp:54321
 adb shell input keyevent KEYCODE_HOME
 adb shell input keyevent KEYCODE_SLEEP
 adb shell run-as "$PROT" kill -9 "$(adb shell pidof "$PROT" | tr -d '\r')" || true
-adb shell dumpsys battery unplug || true
-adb shell dumpsys deviceidle force-idle || true
 date -d "$AT" "+Esperando a la toma de las %H:%M (hora del runner)"
 # Espera a la pantalla grande de una toma: $1 = segundos como mucho.
 espera_pantalla() {
@@ -391,10 +389,10 @@ espera_pantalla() {
 espera_pantalla $(($(date -d "$AT" +%s) - $(date +%s) + 60)) \
   || { echo "La alarma del móvil no abrió la pantalla de la medicación"; exit 1; }
 echo "Pantalla abierta $(($(date +%s) - $(date -d "$AT" +%s))) s después de la hora"
-adb shell dumpsys deviceidle unforce || true
-adb shell dumpsys battery reset || true
 sleep 5
 shot 27-protegido-medicacion
+# La captura va también al registro (datos de prueba): permite revisar el diseño sin descargarla.
+echo "CAPTURA-INICIO"; base64 -w 4000 "$OUT/27-protegido-medicacion.png"; echo "CAPTURA-FIN"
 adb logcat -d -s CoraMed:I > "$OUT/medicacion.txt" || true
 grep -q "alarma del móvil" "$OUT/medicacion.txt" || { cat "$OUT/medicacion.txt"; echo "No la abrió la alarma del propio móvil"; exit 1; }
 grep -q "campanilla en marcha" "$OUT/medicacion.txt" || { cat "$OUT/medicacion.txt"; echo "La campanilla no sonó"; exit 1; }
@@ -423,6 +421,8 @@ adb shell input keyevent KEYCODE_HOME
 sleep 2
 adb shell input keyevent KEYCODE_SLEEP
 adb shell run-as "$PROT" kill -9 "$(adb shell pidof "$PROT" | tr -d '\r')" || true
+# Otra hora distinta de la ya confirmada: el móvil ignora, a propósito, una toma ya contestada.
+while [[ "$(en now '+%Y-%m-%d %H:%M')" == "$SLOT" ]]; do sleep 2; done
 SLOT2=$(en now '+%Y-%m-%d %H:%M')
 psql_e2e "insert into public.medications (workspace_id, protected_person_id, name, dose, times, updated_at)
   select workspace_id, id, 'Vitamina de prueba', '1 cápsula', array['${SLOT2#* }'::time], now() - interval '1 day'
