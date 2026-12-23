@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 22 de diciembre de 2026 (tarde). Revisado sobre el código real de la rama claude/project-thread-9zui1j (0.8.2 publicada).
+Actualizado: 23 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-1asv32 (0.9.0 publicada, commit 253ea30).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -16,7 +16,7 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
 
-Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 17 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
@@ -217,8 +217,9 @@ Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 12 | Avisos automáticos por persona con interruptor (batería baja, sin señal). | 🟢 **VALIDADA** | 0.8.0, solo el administrador. Validado (22-dic). |
 | 13 | Alarma propia de CORA («Pitido urgente») a volumen máximo mientras suena. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
 | 14 | Mapa satélite en alta definición. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
-| 15 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
-| 16 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
+| 15 | Alertas de medicación (Protegido avisa a su hora con «Ya la tomé»; aviso a la familia si no confirma en 30 min). | 🟡 **IMPLEMENTADA** | 0.9.0 (22-dic). Por confirmar en tu móvil. En el emulador el aviso de respaldo del servidor falló dos veces y luego funcionó dos, sin causa conocida. |
+| 16 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 17 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
 
 ## Cómo mantenerlo
 
@@ -228,3 +229,4 @@ Además hay 16 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño. Faltan por probar las zonas seguras.
 - Pendiente: mejorar el diseño de Familia (aún no convence a JoaK).
 - 0.8.2 validada el 22-dic: alarma propia fuerte, posición nueva al pulsar SOS y cada 30 s, satélite nítido.
+- 0.9.0 publicada: alertas de medicación (extra, por confirmar en tu móvil).
