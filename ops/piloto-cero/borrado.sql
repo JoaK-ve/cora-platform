@@ -34,10 +34,10 @@ begin
   where schemaname = 'public' or (schemaname = 'private' and tablename <> all (v_conservar));
 
   -- El historial y la auditoría son de solo añadir: sus disparadores no actúan en este modo.
-  perform set_config('session_replication_role', 'replica', true);
+  execute 'set local session_replication_role = replica';
   execute 'truncate table ' || v_tablas;
   -- De vuelta al modo normal para que Auth borre en cascada identidades y sesiones.
-  perform set_config('session_replication_role', 'origin', true);
+  execute 'set local session_replication_role = origin';
 
   delete from auth.users u
   where not exists (select 1 from private.platform_admins a where a.user_id = u.id)
