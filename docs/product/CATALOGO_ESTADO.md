@@ -1,6 +1,6 @@
 # CORA — Estado del catálogo de funcionalidades
 
-Actualizado: 23 de diciembre de 2026. Revisado sobre el código real de la rama claude/project-thread-1asv32 (0.9.0 publicada, commit 253ea30).
+Actualizado: 23 de diciembre de 2026 (noche). Revisado sobre el código real de la rama claude/project-thread-1asv32 (0.10.0 publicada, commit ad253b8).
 
 VALIDADA = comprobada en móviles reales (pruebas de JoaK) o, si es una función del servidor, comprobada en producción. IMPLEMENTADA = existe en el código pero falta esa comprobación.
 
@@ -16,7 +16,7 @@ Leyenda: ⚪ PLANIFICADA (gris) · 🔵 EN DESARROLLO (azul) · 🟡 IMPLEMENTAD
 | ⚪ PLANIFICADA | 6 |
 | **Total** | **92** |
 
-Además hay 17 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
+Además hay 20 funcionalidades añadidas durante el desarrollo, en el apartado 6, fuera del recuento.
 
 | Área | Validada | Implementada | En desarrollo | Planificada |
 | --- | ---: | ---: | ---: | ---: |
@@ -218,8 +218,11 @@ Además hay 17 funcionalidades añadidas durante el desarrollo, en el apartado 6
 | 13 | Alarma propia de CORA («Pitido urgente») a volumen máximo mientras suena. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
 | 14 | Mapa satélite en alta definición. | 🟢 **VALIDADA** | 0.8.2. Validado (22-dic). |
 | 15 | Alertas de medicación (Protegido avisa a su hora con «Ya la tomé»; aviso a la familia si no confirma en 30 min). | 🟢 **VALIDADA** | 0.9.0. Validado en tus dos móviles de prueba (23-dic). Nota: en el emulador el aviso de respaldo del servidor falló dos veces y luego funcionó dos, sin causa conocida. |
-| 16 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
-| 17 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
+| 16 | Medicación más fácil: varias medicinas a la misma hora, reloj, y tratamientos con fecha de fin que se apagan solos. | 🟢 **VALIDADA** | 0.10.0. Validado en tus móviles de prueba (23-dic). |
+| 17 | Inicio de Familia con las tomas de hoy y aviso «Falta una toma» en ámbar. | 🟢 **VALIDADA** | 0.10.0. Validado en tus móviles de prueba (23-dic). |
+| 18 | «Cerrar sesión» deja de recibir los SOS y avisos en ese móvil, también sin conexión. | 🟢 **VALIDADA** | 0.10.0. Validado en tus móviles de prueba (23-dic). |
+| 19 | Copia nocturna cifrada del servidor. | 🟢 **VALIDADA** | 5 copias programadas en verde, AES-256, 86 KB (16-dic). |
+| 20 | Vigilancia del servidor. | 🟢 **VALIDADA** | Vigilancia interna cada 5 min (0.6.0). «Estado del servidor» visto en orden (16-dic). |
 
 ## Cómo mantenerlo
 
@@ -229,4 +232,5 @@ Además hay 17 funcionalidades añadidas durante el desarrollo, en el apartado 6
 - 0.8.0 validada el 22-dic, con «¿Estás bien?», «Mis notificaciones» y el rediseño. Faltan por probar las zonas seguras.
 - Pendiente: mejorar el diseño de Familia (aún no convence a JoaK).
 - 0.8.2 validada el 22-dic: alarma propia fuerte, posición nueva al pulsar SOS y cada 30 s, satélite nítido.
-- 0.9.0 validada el 23-dic: alertas de medicación.
+- 0.9.0 y 0.10.0 validadas el 23-dic: alertas de medicación, tratamientos, Inicio con las tomas y cerrar sesión.
+- Siguiente: piloto real desde el lunes 28-dic con la mamá y el móvil diario de JoaK (sin desarrollo durante el piloto).
