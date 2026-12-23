@@ -45,7 +45,13 @@ function toSession(t: TokenResponse): Session {
 
 async function request<T>(
   path: string,
-  init: { method?: string; body?: unknown; token?: string; headers?: Record<string, string> } = {},
+  init: {
+    method?: string;
+    body?: unknown;
+    token?: string;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
   let res: Response;
   try {
@@ -58,6 +64,7 @@ async function request<T>(
         ...init.headers,
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: init.signal,
     });
   } catch {
     throw new ApiError(0, 'offline');
@@ -156,8 +163,8 @@ export class Client {
     }
   }
 
-  async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-    return request<T>(`/rest/v1/rpc/${name}`, { body: args, token: await this.token() });
+  async rpc<T>(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+    return request<T>(`/rest/v1/rpc/${name}`, { body: args, token: await this.token(), signal });
   }
 
   async select<T>(table: string, query: string): Promise<T[]> {

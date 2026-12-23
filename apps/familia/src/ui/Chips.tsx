@@ -54,6 +54,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  equal: { flex: 1, minWidth: 38, paddingHorizontal: 0, borderRadius: radius.sm },
+  equal: { flex: 1, minWidth: 30, paddingHorizontal: 0, borderRadius: radius.sm },
   on: { backgroundColor: colors.deepBlue, borderColor: colors.deepBlue },
 });

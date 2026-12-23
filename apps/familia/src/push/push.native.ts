@@ -74,10 +74,23 @@ const TOKEN_KEY = 'cora.push.token';
 /** Sesión recién cerrada, guardada hasta que el servidor da de baja el teléfono. */
 const SIGNED_OUT_KEY = 'cora.push.signedOut';
 
-/** Altas y bajas del teléfono, de una en una: una baja antigua nunca pisa un alta nueva. */
+/**
+ * Altas y bajas del teléfono, de una en una: una baja antigua nunca pisa un alta nueva. Con una red
+ * que no contesta, cada una se corta a los 20 s para no bloquear a la siguiente.
+ */
 let queue: Promise<unknown> = Promise.resolve();
-function enqueue<T>(fn: () => Promise<T>): Promise<T> {
-  const next = queue.then(fn);
+function enqueue<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const next = queue.then(() => {
+    const cut = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        cut.abort();
+        reject(new ApiError(0, 'offline'));
+      }, 20_000);
+    });
+    return Promise.race([fn(cut.signal), late]).finally(() => clearTimeout(timer));
+  });
   queue = next.catch(() => undefined);
   return next;
 }
@@ -95,14 +108,14 @@ export function signOutPush(client: Client): void {
 
 /** Da de baja el teléfono si quedó pendiente. Sin conexión no hace nada: se vuelve a llamar. */
 export function flushSignOut(): Promise<void> {
-  return enqueue(async () => {
+  return enqueue(async (signal) => {
     const old = new Client('familia', SIGNED_OUT_KEY);
     const session = old.session;
     if (!session) return;
     try {
       const token =
         readJson<string>(TOKEN_KEY) ?? String((await Notifications.getDevicePushTokenAsync()).data);
-      await old.rpc('unregister_push_token', { p_token: token });
+      await old.rpc('unregister_push_token', { p_token: token }, signal);
     } catch (e) {
       if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) return;
       // Esa sesión ya no vale: se anula el token en Google y el servidor lo borra al primer envío.
@@ -115,7 +128,7 @@ export function flushSignOut(): Promise<void> {
     }
     removeKey(TOKEN_KEY);
     removeKey(SIGNED_OUT_KEY);
-  });
+  }).catch(() => undefined);
 }
 
 export async function registerPush(client: Client): Promise<PushState> {
@@ -143,9 +156,9 @@ export async function registerPush(client: Client): Promise<PushState> {
     return 'denied';
   }
   try {
-    return await enqueue(async () => {
+    return await enqueue(async (signal) => {
       const { data } = await Notifications.getDevicePushTokenAsync();
-      await client.rpc('register_push_token', { p_token: String(data) });
+      await client.rpc('register_push_token', { p_token: String(data) }, signal);
       // El token es ya de esta cuenta: una baja pendiente de la anterior no hace falta.
       writeJson(TOKEN_KEY, String(data));
       // (Salvo que se haya cerrado sesión mientras tanto: esa baja sí está pendiente.)

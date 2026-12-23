@@ -70,7 +70,18 @@ function SignedIn({
   };
   // Avisos push: se registra el token del teléfono al entrar (y en cada arranque, por si cambió).
   useEffect(() => {
-    void registerPush(client);
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    const run = async () => {
+      const state = await registerPush(client).catch(() => 'unavailable' as const);
+      // Sin red al entrar: se insiste, porque sin el alta no llegan los SOS a este teléfono.
+      if (state === 'unavailable' && !gone) retry = setTimeout(() => void run(), 30_000);
+    };
+    void run();
+    return () => {
+      gone = true;
+      clearTimeout(retry);
+    };
   }, [client]);
   useEffect(() => {
     if (error instanceof ApiError && (error.status === 401 || error.code === 'no_session'))

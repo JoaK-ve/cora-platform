@@ -73,10 +73,13 @@ echo "Al volver a entrar, el SOS vuelve a sonar: OK"
 
 step "Cerrar sesión sin conexión: no avisa desde ese momento y se da de baja al volver la red"
 despertar
+# Se para también la entrada del servidor: quitar el túnel no corta las conexiones ya abiertas.
 adb reverse --remove tcp:54321
+docker stop supabase_kong_cora-mvp >/dev/null
 flow 29-familia-cerrar-sesion
 [[ -n "$(psql_e2e "$ACTUAL")" ]] || { echo "Sin conexión no debería haberse dado de baja todavía"; exit 1; }
 no_avisa
+docker start supabase_kong_cora-mvp >/dev/null
 adb reverse tcp:54321 tcp:54321
 adb shell am start -n "$FAM/.MainActivity" >/dev/null
 sin_token || { echo "Al volver la conexión no se dio de baja"; exit 1; }

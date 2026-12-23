@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   optionOn: { backgroundColor: colors.surface },
   length: {
     flexGrow: 1,
-    minWidth: 52,
+    minWidth: 44,
     minHeight: 46,
     paddingHorizontal: space.sm,
     borderRadius: radius.sm,

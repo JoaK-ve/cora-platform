@@ -161,7 +161,7 @@ export function PeopleSummary({
                 size={52}
                 uri={photoUri(family.avatars[`p:${p.id}`])}
               />
-              <AppText variant="title" numberOfLines={1} style={{ flex: 1 }}>
+              <AppText variant="title" numberOfLines={2} style={{ flex: 1 }}>
                 {p.display_name}
               </AppText>
               <StatusPill tone={tone} label={label} style={{ alignSelf: 'center' }} />
