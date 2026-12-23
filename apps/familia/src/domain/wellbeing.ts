@@ -115,10 +115,10 @@ export function todaySummary(
   if (p.answer === 'help')
     return {
       tone: 'urgent',
-      text: `Hoy ${hhmm(p.answered_at ?? p.asked_at)} dijo «Necesito ayuda»`,
+      text: `Dijo «Necesito ayuda» a las ${hhmm(p.answered_at ?? p.asked_at)}`,
     };
   if (p.answer === 'ok')
-    return { tone: 'ok', text: `Hoy ${hhmm(p.answered_at ?? p.asked_at)} dijo «Estoy bien»` };
+    return { tone: 'ok', text: `Dijo «Estoy bien» a las ${hhmm(p.answered_at ?? p.asked_at)}` };
   if (p.missed_at)
     return { tone: 'attention', text: `No contestó al «¿Estás bien?» de las ${hhmm(p.asked_at)}` };
   return { tone: 'attention', text: `Preguntado a las ${hhmm(p.asked_at)}: esperando respuesta` };

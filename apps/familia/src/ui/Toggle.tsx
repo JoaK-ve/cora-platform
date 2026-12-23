@@ -13,6 +13,7 @@ export function Toggle({
   label,
   detail,
   disabled,
+  quiet,
   testID,
 }: {
   value: boolean;
@@ -20,6 +21,8 @@ export function Toggle({
   label: string;
   detail?: string;
   disabled?: boolean;
+  /** Sin la palabra al lado (listas con varios interruptores); el lector de pantalla la dice igual. */
+  quiet?: boolean;
   testID?: string;
 }) {
   return (
@@ -41,9 +44,11 @@ export function Toggle({
           </AppText>
         ) : null}
       </View>
-      <AppText variant="caption" color={value ? colors.turquoiseText : colors.textMuted}>
-        {value ? 'Activado' : 'Desactivado'}
-      </AppText>
+      {!quiet && (
+        <AppText variant="caption" color={value ? colors.turquoiseText : colors.textMuted}>
+          {value ? 'Activado' : 'Desactivado'}
+        </AppText>
+      )}
       <View style={[styles.track, value && styles.trackOn, disabled && { opacity: 0.5 }]}>
         <View style={[styles.knob, value && styles.knobOn]} />
       </View>

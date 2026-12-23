@@ -2,13 +2,25 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addDays,
+  buttonDate,
+  foreverText,
+  homeSlots,
   isFinalAnswerError,
+  joinAnd,
+  lastDose,
   localNow,
+  longDate,
+  medDays,
   medWeek,
+  monthGrid,
+  nearDate,
   parseAnswers,
-  parseTimes,
+  shiftMonth,
   shortTime,
+  sinceSlot,
+  spokenTime,
   todaySlots,
+  treatmentOf,
   weekday,
   type DoseRow,
   type Medication,
@@ -22,6 +34,8 @@ const med = (o: Partial<Medication> = {}): Medication => ({
   days: 127,
   enabled: true,
   paused_until: null,
+  starts_on: null,
+  ends_on: null,
   updated_at: '2026-12-01T00:00:00Z',
   ...o,
 });
@@ -36,17 +50,6 @@ const dose = (o: Partial<DoseRow> = {}): DoseRow => ({
   ...o,
 });
 const now = { date: '2026-12-23', time: '09:10' };
-
-describe('parseTimes', () => {
-  it('admite las formas habituales, ordena y quita repetidas', () => {
-    expect(parseTimes('21:00, 9 y 14.30')).toEqual(['09:00', '14:30', '21:00']);
-    expect(parseTimes('9:00 9')).toEqual(['09:00']);
-  });
-  it('rechaza lo que no es una hora, nada o demasiadas', () => {
-    for (const t of ['', 'nueve', '24:00', '9:60', '9:5', '1,2,3,4,5,6,7'])
-      expect(parseTimes(t)).toBeNull();
-  });
-});
 
 describe('fechas', () => {
   it('usa la zona horaria de la persona, no la del familiar', () => {
@@ -127,5 +130,111 @@ describe('confirmaciones del móvil', () => {
   it('sin red o sin sesión se reintenta; rechazada para siempre no', () => {
     expect([0, 401, 403, 500].map(isFinalAnswerError)).toEqual([false, false, false, false]);
     expect(isFinalAnswerError(400)).toBe(true);
+  });
+});
+
+describe('tratamientos (0.10.0)', () => {
+  const week = { starts_on: '2026-12-23', ends_on: '2026-12-29' };
+  it('día en el que va, antes y después', () => {
+    expect(treatmentOf(med(), now.date)).toBeNull();
+    expect(treatmentOf(med(week), '2026-12-25')).toMatchObject({
+      state: 'active',
+      day: 3,
+      total: 7,
+    });
+    expect(treatmentOf(med(week), '2026-12-22')?.state).toBe('future');
+    expect(treatmentOf(med(week), '2026-12-29')?.state).toBe('active');
+    expect(treatmentOf(med(week), '2026-12-30')?.state).toBe('ended');
+  });
+  it('fuera de sus fechas no hay tomas', () => {
+    const at = (date: string) => todaySlots([med(week)], [], { date, time: '08:00' }).length;
+    expect(['2026-12-22', '2026-12-23', '2026-12-29', '2026-12-30'].map(at)).toEqual([0, 2, 2, 0]);
+  });
+  it('última toma: el último día elegido, a la última hora', () => {
+    expect(lastDose(127, ['21:00', '09:00'], '2026-12-23', '2026-12-29')).toEqual({
+      date: '2026-12-29',
+      time: '21:00',
+    });
+    expect(lastDose(1, ['09:00'], '2026-12-23', '2026-12-29')?.date).toBe('2026-12-28');
+    expect(lastDose(1, ['09:00'], '2026-12-23', '2026-12-25')).toBeNull();
+  });
+});
+
+describe('textos', () => {
+  it('fechas', () => {
+    expect(longDate('2026-12-29')).toBe('martes 29 de diciembre');
+    expect(buttonDate('2026-12-23', now.date)).toBe('Hoy, 23 dic');
+    expect(buttonDate('2026-12-29', now.date)).toBe('Mar, 29 dic');
+    expect(nearDate('2026-12-29', now.date)).toBe('martes 29');
+    expect(nearDate('2027-01-04', now.date)).toBe('4 de enero');
+    expect(nearDate('2026-12-12', now.date)).toBe('12 de diciembre');
+  });
+  it('horas como se dicen', () => {
+    expect(['21:00', '09:30', '13:15', '12:00', '00:00', '01:05', '19:00'].map(spokenTime)).toEqual(
+      [
+        'Las 9 de la noche',
+        'Las 9 y media de la mañana',
+        'La 1 y cuarto de la tarde',
+        'Las 12 del mediodía',
+        'Las 12 de la noche',
+        'La 1 y 5 de la madrugada',
+        'Las 7 de la tarde',
+      ],
+    );
+  });
+  it('listas y días', () => {
+    expect(joinAnd(['Tensión', 'Vitamina D'])).toBe('Tensión y Vitamina D');
+    expect(joinAnd(['A', 'B', 'Ibuprofeno'])).toBe('A, B e Ibuprofeno');
+    expect(joinAnd(['Agua', 'Hierro'])).toBe('Agua y Hierro');
+    expect(medDays(0b1001)).toBe('lunes y jueves');
+    expect(foreverText(127)).toBe('Sonará todos los días hasta que la apagues.');
+    expect(foreverText(0b1001)).toBe('Sonará los lunes y jueves hasta que la apagues.');
+  });
+});
+
+describe('Inicio', () => {
+  it('añade la de anoche sin confirmar, pero no una de hace más de 12 h ni confirmada', () => {
+    const t = '2026-12-22T21:30:00Z';
+    const y = { local_date: '2026-12-22', missed_at: t };
+    const s = homeSlots(
+      [med()],
+      [
+        dose({ ...y, local_time: '22:00:00' }),
+        dose({ ...y, local_time: '20:00:00' }),
+        dose({ ...y, local_time: '23:00:00', taken_at: t }),
+        dose(),
+      ],
+      now,
+    );
+    expect(s.map((x) => [x.date, x.time, x.status])).toEqual([
+      ['2026-12-22', '22:00', 'missed'],
+      ['2026-12-23', '09:00', 'waiting'],
+      ['2026-12-23', '21:00', 'upcoming'],
+    ]);
+  });
+  it('tiempo desde la toma', () => {
+    expect(sinceSlot('2026-12-23', '08:35:00', now).text).toBe('35 min');
+    expect(sinceSlot('2026-12-22', '22:00', now).text).toBe('11 h');
+  });
+});
+
+describe('calendario', () => {
+  it('semanas de lunes a domingo y cambio de mes', () => {
+    const g = monthGrid('2026-12-23');
+    expect(g).toHaveLength(5);
+    expect(g[0]).toEqual([
+      '',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    expect(g[4]?.slice(0, 5)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '']);
+    expect([shiftMonth('2026-12-23', 1), shiftMonth('2026-03-31', -1)]).toEqual([
+      '2027-01-01',
+      '2026-02-01',
+    ]);
   });
 });

@@ -46,6 +46,7 @@ function SignedIn({
 }) {
   const { data, error, refresh } = useFamily(client);
   const [tab, setTab] = useState<Tab>('inicio');
+  const [fullScreen, setFullScreen] = useState(false);
   const [mapFocus, setMapFocus] = useState<string | null>(null);
   const openMap = (personId: string) => {
     setMapFocus(personId);
@@ -78,7 +79,14 @@ function SignedIn({
           />
         )}
         {tab === 'mapa' && <MapaLiveScreen client={client} family={data} initialFocus={mapFocus} />}
-        {tab === 'cuidado' && <CuidadoScreen client={client} family={data} onOpenMap={openMap} />}
+        {tab === 'cuidado' && (
+          <CuidadoScreen
+            client={client}
+            family={data}
+            onOpenMap={openMap}
+            onFullScreen={setFullScreen}
+          />
+        )}
         {tab === 'familia' && (
           <CirculoLiveScreen
             client={client}
@@ -89,19 +97,21 @@ function SignedIn({
           />
         )}
       </View>
-      <TabBar<Tab>
-        active={tab}
-        onChange={(t) => {
-          if (t === 'mapa') setMapFocus(null);
-          setTab(t);
-        }}
-        items={[
-          { key: 'inicio', label: 'Inicio', icon: 'home', badge: activeSos || undefined },
-          { key: 'mapa', label: 'Mapa', icon: 'map' },
-          { key: 'cuidado', label: 'Cuidado', icon: 'heart' },
-          { key: 'familia', label: 'Familia', icon: 'users' },
-        ]}
-      />
+      {!fullScreen && (
+        <TabBar<Tab>
+          active={tab}
+          onChange={(t) => {
+            if (t === 'mapa') setMapFocus(null);
+            setTab(t);
+          }}
+          items={[
+            { key: 'inicio', label: 'Inicio', icon: 'home', badge: activeSos || undefined },
+            { key: 'mapa', label: 'Mapa', icon: 'map' },
+            { key: 'cuidado', label: 'Cuidado', icon: 'heart' },
+            { key: 'familia', label: 'Familia', icon: 'users' },
+          ]}
+        />
+      )}
     </View>
   );
 }

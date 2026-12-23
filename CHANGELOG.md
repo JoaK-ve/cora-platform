@@ -6,6 +6,26 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-23
+
+Medicación más fácil e Inicio nuevo (dos mockups aprobados por JoaK el 23/12).
+
+- Familia, medicación: formulario a pantalla completa. Varias medicinas a la misma hora en un solo
+  guardado («+ Otra a la misma hora»), horas elegidas en un reloj y «De por vida» o «Tratamiento» (5,
+  7, 10, 14 días u otra fecha), que se apaga solo después de la última toma. Al editar una medicina
+  se conserva si estaba encendida o apagada.
+- Familia, lista: tarjetas «De por vida», «Tratamientos» («Día 3 de 7», cuándo termina) y
+  «Terminados», con «Repetir».
+- Familia, Inicio: por persona, las tomas de hoy con su estado; si falta una (también la de anoche,
+  12 h como mucho), tarjeta en ámbar y «Falta una toma». Ubicación y batería en una línea, con «En
+  casa» si está en una zona segura. El historial de alertas queda plegado en una línea. Mientras no
+  hay datos pone «Cargando…», no «Está bien».
+- Protegido: la alarma del móvil respeta el primer y el último día del tratamiento, sin conexión.
+- Servidor: migración `20261223100000_tratamientos.sql` (solo añade; compatible con 0.9.0) y 26
+  pruebas pgTAP (`15_tratamientos_test.sql`).
+- Límite: un Protegido 0.9.0 no conoce las fechas y puede sonar fuera del tratamiento hasta la
+  siguiente vez que se sincronice. Hay que actualizar las dos apps.
+
 ## [0.9.0] - 2026-12-22
 
 Alertas de medicación (plan y mockup aprobados por JoaK el 22/12).

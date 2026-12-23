@@ -107,8 +107,13 @@ object MedAlarm {
   private fun appliesOn(m: JSONObject, day: Calendar): Boolean {
     val bit = (day.get(Calendar.DAY_OF_WEEK) + 5) % 7 // lunes = 0
     if (m.optInt("days", 127) and (1 shl bit) == 0) return false
-    val paused = if (m.isNull("paused_until")) "" else m.optString("paused_until", "")
-    return paused.isEmpty() || fmt().format(day.time).substring(0, 10) > paused
+    val date = fmt().format(day.time).substring(0, 10)
+    fun field(k: String) = if (m.isNull(k)) "" else m.optString(k, "")
+    val paused = field("paused_until")
+    // Tratamiento (0.10.0): solo entre su primer y su último día, los dos incluidos.
+    val starts = field("starts_on")
+    val ends = field("ends_on")
+    return (paused.isEmpty() || date > paused) && (starts.isEmpty() || date >= starts) && (ends.isEmpty() || date <= ends)
   }
 
   /** Medicinas que tocan en una toma. */

@@ -1,0 +1,19 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · Inicio enseña las tomas de hoy (0.10.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-inicio
+    timeout: 30000
+- tapOn:
+    id: tab-inicio
+- scrollUntilVisible:
+    element:
+      id: home-dose-${HM}
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- assertVisible:
+    text: '(?s).*Tomada.*'
+- takeScreenshot: 28-inicio

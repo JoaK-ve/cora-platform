@@ -18,6 +18,7 @@ import { PhoneSetupGuide } from '../../../push/PhoneSetupGuide';
 import { describeAge, isStale } from '../../../domain/location';
 import { colors, radius, shadow, space } from '../../../theme/tokens';
 import { Button, ErrorText } from '../../../ui/forms';
+import { Icon } from '../../../ui/Icon';
 import { AppText, Avatar, StatusPill } from '../../../ui/primitives';
 import { initialsOf, telUri } from '../../../domain/names';
 import { photoUri } from '../../../media/pickPhoto';
@@ -133,6 +134,8 @@ export function AlertasLiveScreen({
   const active = data?.events.filter(isOpen) ?? [];
   const history = data?.events.filter((e) => !isOpen(e)) ?? [];
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // En Inicio (`top`) el historial está plegado en una línea (0.10.0).
+  const [showHistory, setShowHistory] = useState(!top);
   const toggle = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -283,12 +286,30 @@ export function AlertasLiveScreen({
           showDone={false}
           title="Para que el SOS llegue al instante"
         />
-        {history.length > 0 && (
+        {history.length > 0 && !top && (
           <AppText variant="heading" style={styles.section}>
-            {top ? 'Últimos avisos' : 'Historial'}
+            Historial
           </AppText>
         )}
-        {history.map((e, idx) => {
+        {history.length > 0 && top && (
+          <Pressable
+            onPress={() => setShowHistory((v) => !v)}
+            style={styles.historyToggle}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showHistory }}
+            testID="alerts-history"
+          >
+            <AppText variant="heading" color={colors.textMuted} style={{ flex: 1 }}>
+              Historial de alertas
+            </AppText>
+            <Icon
+              name={showHistory ? 'chevron-down' : 'chevron-right'}
+              size={18}
+              color={colors.textMuted}
+            />
+          </Pressable>
+        )}
+        {(showHistory ? history : []).map((e, idx) => {
           const day = dayLabel(e.received_at);
           const showDay = idx === 0 || dayLabel(history[idx - 1]?.received_at ?? '') !== day;
           const open = expanded.has(e.id);
@@ -323,7 +344,7 @@ export function AlertasLiveScreen({
             </View>
           );
         })}
-        {data && data.events.length >= limit && (
+        {showHistory && data && data.events.length >= limit && (
           <Button
             label="Ver más"
             kind="secondary"
@@ -579,6 +600,12 @@ const styles = StyleSheet.create({
   time: { width: 64 },
   section: { marginTop: space.sm },
   calm: { backgroundColor: colors.turquoiseSoft },
+  historyToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingHorizontal: space.xs,
+  },
   historyRow: { paddingVertical: space.md },
   histTime: { width: 48 },
   day: { marginTop: space.xs, marginLeft: space.xs },

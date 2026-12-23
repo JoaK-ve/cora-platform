@@ -147,7 +147,7 @@ No interpretar aceptación por proveedor como lectura humana.
 No respuesta no equivale automáticamente a emergencia.
 
 ### `medications`, `medication_doses` y `medication_clocks` (0.9.0)
-- `medications`: pauta por persona protegida (nombre, dosis en texto libre, horas locales, días como máscara de bits lunes = 1, pausa, activada, borrado lógico). Solo cambia con `save_medication` / `set_medication_state`, que exigen gestionar miembros.
+- `medications`: pauta por persona protegida (nombre, dosis en texto libre, horas locales, días como máscara de bits lunes = 1, pausa, activada, borrado lógico). Desde 0.10.0, `starts_on` / `ends_on` (los dos incluidos, fecha local; vacíos = de por vida). Solo cambia con `save_medications` (varias a la vez, todas o ninguna), `save_medication` (app 0.9.0; no toca las fechas) y `set_medication_state`, que exigen gestionar miembros.
 - `medication_doses`: una fila por medicina, día y hora local, con `due_at`, `deadline_at` (30 min, ajuste `medication_response_minutes`), `taken_at` y `missed_at`. Copia el nombre y la dosis para que el historial no cambie al editar la pauta. Se borra a los 90 días.
 - `medication_clocks`: zona horaria que declara el teléfono de la persona protegida.
 

@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# CORA — Parte de medicación (0.9.0) del recorrido E2E. La carga run.sh (usa sus funciones), tanto en el
+# CORA — Parte de medicación (0.9.0; formulario con reloj, tratamientos e Inicio desde 0.10.0) del recorrido E2E. La carga run.sh (usa sus funciones), tanto en el
 # recorrido completo como en la ejecución corta (E2E_SOLO=medicacion).
 
 adb logcat -G 16M || true
-step "Medicación (0.9.0): pauta en Familia → alarma del propio móvil, pantalla apagada, sin la app y sin conexión"
+captura() { echo "CAPTURA-INICIO $(basename "$1")"; base64 -w 4000 "$1"; echo "CAPTURA-FIN"; }
+step "Medicación: dos medicinas a la misma hora en Familia → alarma del propio móvil, pantalla apagada, sin la app y sin conexión"
 adb shell appops set "$PROT" SYSTEM_ALERT_WINDOW deny || true
 adb shell dumpsys package "$PROT" | grep -A1 "USE_EXACT_ALARM" | grep -q "granted=true" \
   || { echo "Protegido no tiene permiso de alarmas exactas"; exit 1; }
 DTZ=$(adb shell getprop persist.sys.timezone | tr -d '\r'); DTZ=${DTZ:-UTC}
 en() { TZ="$DTZ" date -d "$1" "$2"; }
-AT=$(date -d '+5 minutes' '+%Y-%m-%d %H:%M:00 %z')
+# El reloj va de 5 en 5 minutos: la primera hora exacta que deja unos 5 minutos para prepararlo todo.
+AT=$(date -d "@$((($(date +%s) + 285 + 299) / 300 * 300))" '+%Y-%m-%d %H:%M:00 %z')
 HM=$(en "$AT" +%H:%M); SLOT=$(en "$AT" '+%Y-%m-%d %H:%M')
 echo "Toma de prueba: $SLOT ($DTZ)"
-flow 26-familia-medicacion -e HM="$HM"
-[[ "$(psql_e2e "select count(*) from public.medications where name = 'Pastilla de prueba' and '$HM'::time = any(times)")" == "1" ]] \
-  || { echo "La pauta no se guardó en el servidor"; exit 1; }
+flow 26-familia-medicacion -e HM="$HM" -e H="$((10#${HM%:*}))" -e M="$((10#${HM#*:}))"
+[[ "$(psql_e2e "select count(*) from public.medications where name in ('Pastilla de prueba', 'Gotas de prueba') and times = array['$HM'::time] and ends_on = starts_on + 4")" == "2" ]] \
+  || { psql_e2e "select name, times, starts_on, ends_on from public.medications"; echo "Las dos pautas no se guardaron en el servidor"; exit 1; }
 # Protegido se abre una vez y guarda la pauta (en los teléfonos llega además por aviso de Google).
 flow 03-persistencia -e OFFLINE=0
 armed=""
@@ -48,7 +50,7 @@ echo "Pantalla abierta $(($(date +%s) - $(date -d "$AT" +%s))) s después de la 
 sleep 5
 shot 27-protegido-medicacion
 # La captura va también al registro (datos de prueba): permite revisar el diseño sin descargarla.
-echo "CAPTURA-INICIO"; base64 -w 4000 "$OUT/27-protegido-medicacion.png"; echo "CAPTURA-FIN"
+captura "$OUT/27-protegido-medicacion.png"
 adb logcat -d -s CoraMed:I > "$OUT/medicacion.txt" || true
 grep -q "alarma del móvil" "$OUT/medicacion.txt" || { cat "$OUT/medicacion.txt"; echo "No la abrió la alarma del propio móvil"; exit 1; }
 grep -q "campanilla en marcha" "$OUT/medicacion.txt" || { cat "$OUT/medicacion.txt"; echo "La campanilla no sonó"; exit 1; }
@@ -69,7 +71,13 @@ tomada() {
   return 1
 }
 tomada "Pastilla de prueba" || { echo "La toma confirmada sin conexión no llegó al volver la red"; exit 1; }
+tomada "Gotas de prueba" || { echo "Las dos se toman a la vez: la segunda no quedó confirmada"; exit 1; }
 echo "Confirmada sin conexión y enviada al volver: OK"
+flow 28-familia-inicio-tomas -e HM="$HM"
+for c in 26-reloj 26-formulario 26-lista 28-inicio; do
+  f=$(find "$OUT" -name "$c.png" | head -1)
+  [[ -z "$f" ]] || captura "$f"
+done
 
 step "Medicación: respaldo REAL de Google y confirmación enviada sin abrir la app"
 token_protegido
