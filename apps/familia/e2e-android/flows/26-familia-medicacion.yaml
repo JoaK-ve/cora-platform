@@ -1,0 +1,85 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · dos medicinas a la misma hora, con reloj y como tratamiento (0.10.0)
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-cuidado
+    timeout: 30000
+- tapOn:
+    id: tab-cuidado
+- tapOn:
+    text: 'Persona protegida'
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: med-add
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: med-add
+- extendedWaitUntil:
+    visible:
+      id: med-name-0
+    timeout: 20000
+- tapOn:
+    id: med-name-0
+- inputText: Pastilla de prueba
+- tapOn:
+    id: med-dose-0
+- inputText: 1 pastilla
+- hideKeyboard
+- tapOn:
+    id: med-more
+- tapOn:
+    id: med-name-1
+- inputText: Gotas de prueba
+- hideKeyboard
+# La hora se elige en el reloj: primero la hora, luego los minutos.
+- tapOn:
+    id: med-add-time
+- extendedWaitUntil:
+    visible:
+      id: time-sheet
+    timeout: 10000
+- tapOn:
+    id: time-h-${H}
+- tapOn:
+    id: time-m-${M}
+- waitForAnimationToEnd
+- takeScreenshot: 26-reloj
+- tapOn:
+    id: time-ok
+- extendedWaitUntil:
+    visible:
+      id: med-time-${HM}
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: med-treatment
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: med-treatment
+- scrollUntilVisible:
+    element:
+      id: med-length-5
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: med-length-5
+- waitForAnimationToEnd
+- takeScreenshot: 26-formulario
+- tapOn:
+    id: med-save
+- extendedWaitUntil:
+    notVisible:
+      id: med-form
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: med-toggle-Pastilla de prueba
+    timeout: 20000
+- takeScreenshot: 26-lista

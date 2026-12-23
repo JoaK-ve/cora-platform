@@ -24,6 +24,20 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 # quedar el bloqueo o un diálogo del launcher encima y el flujo siguiente no ve la app.
 despertar() { adb shell input keyevent KEYCODE_WAKEUP || true; adb shell wm dismiss-keyguard || true; adb shell input keyevent KEYCODE_HOME || true; sleep 1; }
 
+psql_e2e() { docker exec supabase_db_cora-mvp psql -U postgres -v ON_ERROR_STOP=1 -At -c "$1"; }
+
+# Token de avisos (FCM) del teléfono de Protegido, en PTOKEN.
+token_protegido() {
+  PTOKEN=""
+  for _ in $(seq 1 30); do
+    PTOKEN=$(psql_e2e "select t.token from public.push_tokens t join public.devices d on d.user_id = t.user_id
+      where d.revoked_at is null order by t.updated_at desc limit 1" 2>/dev/null || true)
+    [[ -n "$PTOKEN" ]] && break
+    sleep 2
+  done
+  [[ -n "$PTOKEN" ]] || { echo "Protegido no registró su token de avisos (FCM)"; exit 1; }
+}
+
 # Toca el botón SOS (0.5.0: un toque y cuenta atrás de 5 s). Lo localiza por su testID en la jerarquía que da Maestro
 # (uiautomator dump falla mientras el botón tiene animación).
 press_sos() {
@@ -83,6 +97,16 @@ flow 01-familia-otp -e EMAIL="$EMAIL" -e SIGNUP="$ALTA"
 CODE=$(otp)
 step "Familia: crear familia, persona protegida y código · Protegido: vincular"
 flow 02-crear-y-vincular -e OTP="$CODE"
+
+# Ejecución corta (Actions → CI → «solo»: medicacion, sesion o medicacion+sesion): vincular y probar
+# únicamente esas partes.
+if [[ -n "${E2E_SOLO:-}" ]]; then
+  # shellcheck source=medicacion.sh
+  if [[ "$E2E_SOLO" == *medicacion* ]]; then source ./medicacion.sh; fi
+  # shellcheck source=cierre-sesion.sh
+  if [[ "$E2E_SOLO" == *sesion* ]]; then source ./cierre-sesion.sh; fi
+  exit 0
+fi
 
 step "Protegido: cerrar y abrir sigue vinculado · SOS"
 flow 03-persistencia -e OFFLINE=0
@@ -262,7 +286,6 @@ echo "Perfil guardado en el servidor: $PROFILE"
 step "Zonas seguras (0.7.0): Familia crea «Casa» donde está la persona; salir de la zona avisa"
 # Familiar B recibe permiso de ver la ubicación (lo da el administrador; probado en pgTAP) y se fija
 # una posición conocida de la persona protegida para que «Aquí, donde está…» sea determinista.
-psql_e2e() { docker exec supabase_db_cora-mvp psql -U postgres -v ON_ERROR_STOP=1 -At -c "$1"; }
 psql_e2e "insert into public.member_permissions (member_id, capability, granted_by)
   select m.id, 'view_location', m.user_id from public.workspace_members m
   where m.display_name = 'Familiar B' on conflict do nothing"
@@ -300,14 +323,7 @@ ASKS=$(psql_e2e "select count(*) from public.family_notices f join public.device
 echo "Avisos «¿Estás bien?» para el teléfono de Protegido: $ASKS"
 [[ "$ASKS" -ge 1 ]] || { echo "El servidor no avisó al teléfono de Protegido"; exit 1; }
 [[ -n "${FCM_SERVICE_ACCOUNT:-}" ]] || { echo "Falta el secreto FCM_SERVICE_ACCOUNT: prueba NO VERIFICABLE"; exit 1; }
-PTOKEN=""
-for _ in $(seq 1 30); do
-  PTOKEN=$(psql_e2e "select t.token from public.push_tokens t join public.devices d on d.user_id = t.user_id
-    where d.revoked_at is null order by t.updated_at desc limit 1" 2>/dev/null || true)
-  [[ -n "$PTOKEN" ]] && break
-  sleep 2
-done
-[[ -n "$PTOKEN" ]] || { echo "Protegido no registró su token de avisos (FCM)"; exit 1; }
+token_protegido
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 node --experimental-strip-types ../../../scripts/fcm-prueba.mjs "$PTOKEN" bienestar | tee "$OUT/fcm-bienestar.txt"
@@ -346,6 +362,9 @@ flow 25-familia-bienestar-interruptor -e EXPECT=Activado
 ENABLED=$(psql_e2e "select string_agg(enabled::text, ',') from public.wellbeing_settings")
 echo "«¿Estás bien?» tras encenderlo: $ENABLED"
 [[ "$ENABLED" == "true" ]] || { echo "El interruptor no volvió a encender el «¿Estás bien?» ($ENABLED)"; exit 1; }
+
+# shellcheck source=medicacion.sh
+source ./medicacion.sh
 
 step "Alarma con un aviso REAL de Google (FCM): app en segundo plano y pantalla apagada"
 # El camino de los teléfonos: Google entrega el aviso, el servicio nativo de Familia lo recibe sin
@@ -419,6 +438,9 @@ done
 echo "Pantalla roja quitada por aviso real: OK"
 adb logcat -d -s CoraAlarm:I > "$OUT/alarma-sonido.txt" || true
 grep -q "volumen de alarma devuelto" "$OUT/alarma-sonido.txt" || { cat "$OUT/alarma-sonido.txt"; echo "No se devolvió el volumen de alarma"; exit 1; }
+
+# shellcheck source=cierre-sesion.sh
+source ./cierre-sesion.sh
 
 step "Recorrido completo: OK"
 ls "$OUT"

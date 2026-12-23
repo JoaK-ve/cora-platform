@@ -1,0 +1,29 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · cerrar sesión, también sin conexión (0.10.0)
+---
+# Sin reiniciar la app: sin conexión no podría volver a cargar la familia.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-familia
+    timeout: 30000
+- tapOn:
+    id: tab-familia
+- scrollUntilVisible:
+    element:
+      id: logout
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: logout
+- extendedWaitUntil:
+    visible: 'Sí, cerrar'
+    timeout: 10000
+- takeScreenshot: 29-cerrar-sesion
+- tapOn: 'Sí, cerrar'
+- extendedWaitUntil:
+    visible:
+      id: email
+    timeout: 10000

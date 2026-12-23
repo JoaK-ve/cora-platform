@@ -10,6 +10,8 @@ import { Button, ErrorText } from '../../../ui/forms';
 import { AppText } from '../../../ui/primitives';
 import { Toggle } from '../../../ui/Toggle';
 import { canManage, canSeeLocation, type FamilyData } from './useFamily';
+import { MedicationForm, type MedFormRequest } from './MedicationForm';
+import { MedicationPanel } from './MedicationPanel';
 import { WellbeingEditor } from './WellbeingEditor';
 import type { SafeZone } from './ZonesPanel';
 
@@ -23,76 +25,117 @@ export function CuidadoScreen({
   client,
   family,
   onOpenMap,
+  onFullScreen,
 }: {
   client: Client;
   family: FamilyData;
   onOpenMap: (personId: string) => void;
+  /** El formulario de medicación ocupa toda la pantalla: la barra de pestañas se quita. */
+  onFullScreen: (on: boolean) => void;
 }) {
   const people = family.protectedPeople;
   const [personId, setPersonId] = useState<string | null>(people[0]?.id ?? null);
   const person = people.find((p) => p.id === personId) ?? people[0];
   const manage = canManage(family);
+  const [form, setForm] = useState<{ personId: string; request: MedFormRequest } | null>(null);
+  const [medVersion, setMedVersion] = useState(0);
+  const closeForm = useCallback((changed: boolean) => {
+    setForm(null);
+    if (changed) setMedVersion((v) => v + 1);
+  }, []);
+  const open = form !== null;
+  useEffect(() => {
+    onFullScreen(open);
+    return () => onFullScreen(false);
+  }, [open, onFullScreen]);
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppText variant="display">Cuidado</AppText>
-        <AppText variant="body" color={colors.textMuted}>
-          Lo que CORA vigila y pregunta por ti.
-        </AppText>
-        {people.length === 0 && (
-          <View style={styles.card}>
-            <AppText variant="bodyRegular" color={colors.textMuted}>
-              Todavía no hay ninguna persona protegida. Añádela en la pestaña Familia.
-            </AppText>
-          </View>
-        )}
-        {people.length > 1 && (
-          <Chips
-            items={people.map((p) => ({ key: p.id, label: p.display_name }))}
-            selected={(id) => id === person?.id}
-            onPick={setPersonId}
-            testPrefix="care-person"
-          />
-        )}
-        {person && (
-          <>
-            <AppText variant="overline" color={colors.textMuted} style={styles.section}>
-              AVISOS PROGRAMADOS
-            </AppText>
-            <View style={[styles.card, shadow.card]}>
-              <WellbeingEditor
-                key={person.id}
+    <View style={styles.root}>
+      <SafeAreaView
+        style={{ flex: 1 }}
+        edges={['top']}
+        importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+      >
+        <ScrollView contentContainerStyle={styles.content}>
+          <AppText variant="display">Cuidado</AppText>
+          <AppText variant="body" color={colors.textMuted}>
+            Lo que CORA vigila y pregunta por ti.
+          </AppText>
+          {people.length === 0 && (
+            <View style={styles.card}>
+              <AppText variant="bodyRegular" color={colors.textMuted}>
+                Todavía no hay ninguna persona protegida. Añádela en la pestaña Familia.
+              </AppText>
+            </View>
+          )}
+          {people.length > 1 && (
+            <Chips
+              items={people.map((p) => ({ key: p.id, label: p.display_name }))}
+              selected={(id) => id === person?.id}
+              onPick={setPersonId}
+              testPrefix="care-person"
+            />
+          )}
+          {person && (
+            <>
+              <AppText variant="overline" color={colors.textMuted} style={styles.section}>
+                AVISOS PROGRAMADOS
+              </AppText>
+              <View style={[styles.card, shadow.card]}>
+                <WellbeingEditor
+                  key={person.id}
+                  client={client}
+                  personId={person.id}
+                  personName={person.display_name}
+                  canEdit={manage}
+                />
+              </View>
+
+              <AppText variant="overline" color={colors.textMuted} style={styles.section}>
+                MEDICACIÓN
+              </AppText>
+              <MedicationPanel
+                key={`med-${person.id}`}
                 client={client}
                 personId={person.id}
                 personName={person.display_name}
                 canEdit={manage}
+                version={medVersion}
+                onOpen={(request) => setForm({ personId: person.id, request })}
               />
-            </View>
 
-            <AppText variant="overline" color={colors.textMuted} style={styles.section}>
-              ZONAS SEGURAS
-            </AppText>
-            <ZonesSummary
-              client={client}
-              personId={person.id}
-              visible={canSeeLocation(family)}
-              onOpenMap={() => onOpenMap(person.id)}
-            />
+              <AppText variant="overline" color={colors.textMuted} style={styles.section}>
+                ZONAS SEGURAS
+              </AppText>
+              <ZonesSummary
+                client={client}
+                personId={person.id}
+                visible={canSeeLocation(family)}
+                onOpenMap={() => onOpenMap(person.id)}
+              />
 
-            <AppText variant="overline" color={colors.textMuted} style={styles.section}>
-              AVISOS AUTOMÁTICOS
-            </AppText>
-            <AutoNotices
-              key={`auto-${person.id}`}
-              client={client}
-              personId={person.id}
-              canEdit={manage}
-            />
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+              <AppText variant="overline" color={colors.textMuted} style={styles.section}>
+                AVISOS AUTOMÁTICOS
+              </AppText>
+              <AutoNotices
+                key={`auto-${person.id}`}
+                client={client}
+                personId={person.id}
+                canEdit={manage}
+              />
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+      {form && (
+        <MedicationForm
+          client={client}
+          personId={form.personId}
+          request={form.request}
+          onClose={closeForm}
+        />
+      )}
+    </View>
   );
 }
 

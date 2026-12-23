@@ -86,6 +86,14 @@ object SosAlarm {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
+  /** Familia: la persona cerró sesión aquí. Se guarda al momento (commit) y se quita al entrar. */
+  fun setSignedOut(context: Context, value: Boolean) {
+    context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE).edit().putBoolean("signed_out", value).commit()
+  }
+
+  fun isSignedOut(context: Context): Boolean =
+    context.getSharedPreferences("cora_alarm", Context.MODE_PRIVATE).getBoolean("signed_out", false)
+
   /** Registro del último intento (se ve en Familia → Círculo → Diagnóstico). */
   fun log(context: Context, msg: String) {
     val at = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date())

@@ -6,6 +6,52 @@ Todos los cambios relevantes de CORA se anotan aquí. Formato basado en
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-23
+
+Medicación más fácil e Inicio nuevo (dos mockups aprobados por JoaK el 23/12).
+
+- Familia, medicación: formulario a pantalla completa. Varias medicinas a la misma hora en un solo
+  guardado («+ Otra a la misma hora»), horas elegidas en un reloj y «De por vida» o «Tratamiento» (5,
+  7, 10, 14 días u otra fecha), que se apaga solo después de la última toma. Al editar una medicina
+  se conserva si estaba encendida o apagada.
+- Familia, lista: tarjetas «De por vida», «Tratamientos» («Día 3 de 7», cuándo termina) y
+  «Terminados», con «Repetir».
+- Familia, Inicio: por persona, las tomas de hoy con su estado; si falta una (también la de anoche,
+  12 h como mucho), tarjeta en ámbar y «Falta una toma». Ubicación y batería en una línea, con «En
+  casa» si está en una zona segura. El historial de alertas queda plegado en una línea. Mientras no
+  hay datos pone «Cargando…», no «Está bien».
+- Familia, «Cerrar sesión»: pide confirmación y ese móvil deja de recibir los SOS y los demás avisos
+  (antes el servidor seguía enviándolos). Sin conexión, el móvil los descarta desde ese momento y el
+  servidor lo da de baja la próxima vez que se abra la app con internet. Si la sesión caduca sola, los
+  SOS siguen llegando.
+- Protegido: la alarma del móvil respeta el primer y el último día del tratamiento, sin conexión.
+- Servidor: migración `20261223100000_tratamientos.sql` (solo añade; compatible con 0.9.0) y 26
+  pruebas pgTAP (`15_tratamientos_test.sql`).
+- Límite: un Protegido 0.9.0 no conoce las fechas y puede sonar fuera del tratamiento hasta la
+  siguiente vez que se sincronice. Hay que actualizar las dos apps.
+
+## [0.9.0] - 2026-12-22
+
+Alertas de medicación (plan y mockup aprobados por JoaK el 22/12).
+
+- Familia, en Cuidado: «Medicación» por persona. Nombre, cuánta, horas (hasta seis) y días; se
+  puede apagar, pausar hasta mañana o borrar. Enseña las tomas de hoy (Tomada 9:04 / Esperando /
+  Sin confirmar / Pendiente) y los últimos 7 días. La cambia el administrador; el resto la ve.
+- Protegido: a la hora, pantalla grande con campanilla y vibración, también con el móvil bloqueado:
+  «Ya la tomé» o «Recuérdamelo en 10 minutos». Varias medicinas a la misma hora = un solo aviso.
+  Sin respuesta, vuelve a sonar a los 10 y a los 20 minutos. Si el volumen de alarma está por
+  debajo del 60 %, se sube mientras suena y luego se devuelve.
+- La alarma está en el propio móvil (AlarmManager, como un despertador): funciona con la app cerrada
+  y sin conexión, y se vuelve a poner al reiniciar. El servidor manda un aviso de respaldo.
+- Sin confirmar en 30 minutos: aviso a la familia, sin el nombre de la medicina; si confirma después,
+  «ya ha confirmado». Se puede apagar en Mis notificaciones. Inicio enseña la toma sin confirmar.
+- Las horas son las del móvil de la persona protegida, aunque el administrador esté en otro país.
+- Servidor: migración `20261222200000_medicacion.sql` (solo añade; compatible con 0.8.x) y 40 pruebas
+  pgTAP (`14_medicacion_test.sql`). El historial de tomas se borra a los 90 días.
+- Límites: «Ya la tomé» significa que pulsó el botón, no que se la haya tomado. Con PIN, tras
+  reiniciar el móvil no suena hasta desbloquearlo una vez. Si se fuerza el cierre de la app desde
+  los ajustes de Android, la alarma vuelve al abrirla.
+
 ## [0.8.2] - 2026-12-22
 
 Pedido por JoaK el 22/12 tras probar la 0.8.0 (sin 0.8.1 publicada).

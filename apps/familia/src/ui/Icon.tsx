@@ -23,7 +23,11 @@ export type IconName =
   | 'plus'
   | 'swap'
   | 'home'
-  | 'heart';
+  | 'heart'
+  | 'clock'
+  | 'calendar'
+  | 'close'
+  | 'chevron-left';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
@@ -68,6 +72,20 @@ export function Icon({ name, size = 22, color = colors.text, strokeWidth = 2 }: 
       )}
       {name === 'chevron-down' && <Path d="m6 9 6 6 6-6" {...p} />}
       {name === 'chevron-right' && <Path d="m9 6 6 6-6 6" {...p} />}
+      {name === 'chevron-left' && <Path d="m15 6-6 6 6 6" {...p} />}
+      {name === 'close' && <Path d="M6 6l12 12M18 6 6 18" {...p} />}
+      {name === 'clock' && (
+        <>
+          <Circle cx="12" cy="12" r="9" {...p} />
+          <Path d="M12 7v5.5l3 2" {...p} />
+        </>
+      )}
+      {name === 'calendar' && (
+        <>
+          <Rect x="3.5" y="5" width="17" height="15.5" rx="2.5" {...p} />
+          <Path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5" {...p} />
+        </>
+      )}
       {name === 'shield' && (
         <>
           <Path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z" {...p} />

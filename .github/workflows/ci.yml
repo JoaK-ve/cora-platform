@@ -6,6 +6,10 @@ on:
     branches: [main]
   # Ejecución manual desde la pestaña Actions: compila siempre el APK.
   workflow_dispatch:
+    inputs:
+      solo:
+        description: medicacion, sesion o medicacion+sesion = solo compila y prueba esas partes (sin los demás trabajos)
+        default: ''
 
 permissions:
   contents: read
@@ -17,6 +21,7 @@ concurrency:
 jobs:
   quality:
     name: Formato, lint, tipos y tests
+    if: ${{ !inputs.solo }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,6 +39,7 @@ jobs:
 
   secrets:
     name: Escaneo de secretos (gitleaks)
+    if: ${{ !inputs.solo }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -52,6 +58,7 @@ jobs:
 
   database:
     name: Base de datos y Auth (Supabase local + pgTAP + integración)
+    if: ${{ !inputs.solo }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -202,6 +209,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           E2E_OUT: ${{ github.workspace }}/e2e-out
+          E2E_SOLO: ${{ inputs.solo }}
         with:
           api-level: 34
           target: google_apis

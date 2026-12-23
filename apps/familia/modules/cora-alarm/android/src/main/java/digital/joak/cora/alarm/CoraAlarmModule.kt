@@ -79,6 +79,8 @@ class CoraAlarmModule : Module() {
 
     Function("alarmLog") { SosAlarm.lastLog(context) }
 
+    Function("setSignedOut") { value: Boolean -> SosAlarm.setSignedOut(context, value) }
+
     Function("note") { msg: String -> SosAlarm.log(context, msg) }
 
     // Prueba sin servidor: la alarma salta a los N segundos (da tiempo a bloquear el teléfono).
@@ -138,6 +140,19 @@ class CoraAlarmModule : Module() {
       val drawn = prefs.getString("drawn_at", null) ?: "nunca"
       "ids $ids · marca ${if (prefs.getBoolean("placed", false)) "sí" else "no"} · dibujado $drawn"
     }
+
+    // Alertas de medicación (0.9.0, solo CORA Protegido).
+    Function("medSetAll") { json: String -> MedAlarm.setAll(context.applicationContext, json) }
+    Function("medAnswer") { slot: String ->
+      MedAlarm.answer(context.applicationContext, slot)
+      MedAlarmActivity.closeIfShowing(slot)
+    }
+    Function("medAnswers") { MedAlarm.answers(context) }
+    Function("medAnswerDone") { slot: String, recorded: Boolean ->
+      MedAlarm.answerDone(context.applicationContext, slot, recorded)
+    }
+    Function("medClear") { MedAlarm.clear(context.applicationContext) }
+    Function("medDiag") { MedAlarm.diag(context) }
 
     Function("manufacturer") { Build.MANUFACTURER.lowercase() }
 

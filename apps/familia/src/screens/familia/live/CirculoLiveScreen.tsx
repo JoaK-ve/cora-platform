@@ -6,6 +6,7 @@ import type { Client } from '../../../backend/api';
 import { errorMessage, statusLabel, timeOf } from '../../../backend/labels';
 import { colors, radius, space } from '../../../theme/tokens';
 import { Button, ErrorText, Field } from '../../../ui/forms';
+import { DemoDialog } from '../../../ui/DemoDialog';
 import { AppText, Avatar } from '../../../ui/primitives';
 import { initialsOf } from '../../../domain/names';
 import { photoUri } from '../../../media/pickPhoto';
@@ -66,6 +67,7 @@ export function CirculoLiveScreen({
   const [error, setError] = useState<string | null>(null);
   const [owner, setOwner] = useState(false);
   const [alta, setAlta] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const isAdmin = family.me?.role === 'admin';
 
   // Propietario de la plataforma (DP-02): puede generar códigos de alta para familias nuevas.
@@ -382,7 +384,27 @@ export function CirculoLiveScreen({
           </View>
         )}
         {owner && <ServerHealthCard client={client} />}
-        <Button label="Cerrar sesión" kind="secondary" onPress={onLogout} />
+        <Button
+          label="Cerrar sesión"
+          kind="secondary"
+          testID="logout"
+          onPress={() => setConfirmLogout(true)}
+        />
+        <DemoDialog
+          content={
+            confirmLogout
+              ? {
+                  real: true,
+                  tone: 'urgent',
+                  title: '¿Cerrar sesión?',
+                  body: 'Este móvil dejará de recibir los SOS y los demás avisos de tu familia hasta que vuelvas a entrar.',
+                  confirmLabel: 'Sí, cerrar',
+                  onConfirm: onLogout,
+                }
+              : null
+          }
+          onClose={() => setConfirmLogout(false)}
+        />
         <PhoneSetupGuide app="familia" showDone />
         <AlarmDiagnostics personId={family.protectedPeople[0]?.id ?? null} />
         <AppText

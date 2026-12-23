@@ -56,14 +56,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...base.android,
       package: variant.package,
-      ...(key === 'familia'
-        ? { blockedPermissions: blocked }
-        : { blockedPermissions: ['android.permission.USE_FULL_SCREEN_INTENT'] }),
+      ...(key === 'familia' ? { blockedPermissions: blocked } : {}),
       ...(googleServicesFile ? { googleServicesFile } : {}),
     },
     plugins: [
       ...(base.plugins ?? []),
-      ...(key === 'protegido' ? [...location, './plugins/withSosWidget.cjs'] : []),
+      ...(key === 'protegido'
+        ? [...location, './plugins/withSosWidget.cjs', './plugins/withMedication.cjs']
+        : []),
       ...push,
       './plugins/withCoraAndroid.cjs',
     ],

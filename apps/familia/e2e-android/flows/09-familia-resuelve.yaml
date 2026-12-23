@@ -9,7 +9,15 @@ name: Familia · resuelve
     timeout: 30000
 - tapOn:
     id: resolve
-# 0.8.0: la alerta resuelta pasa a «Últimos avisos», debajo del resumen por persona de Inicio.
+# 0.10.0: la alerta resuelta pasa al historial, plegado en una línea debajo del resumen por persona.
+- scrollUntilVisible:
+    element:
+      id: alerts-history
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: alerts-history
 - scrollUntilVisible:
     element:
       id: alert-resolved

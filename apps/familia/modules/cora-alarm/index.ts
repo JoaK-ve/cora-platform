@@ -23,8 +23,15 @@ type Native = {
   openOverlaySettings(): void;
   alarmLog(): string;
   note(msg: string): void;
+  setSignedOut(value: boolean): void;
   testAlarm(seconds: number, personId: string | null): void;
   widgetDiag(): string;
+  medSetAll(json: string): void;
+  medAnswer(slot: string): void;
+  medAnswers(): string;
+  medAnswerDone(slot: string, recorded: boolean): void;
+  medClear(): void;
+  medDiag(): string;
 };
 
 const native = requireOptionalNativeModule<Native>('CoraAlarm');
@@ -50,7 +57,17 @@ export const CoraAlarm = {
   openOverlaySettings: () => native?.openOverlaySettings(),
   alarmLog: () => native?.alarmLog() ?? 'módulo nativo no disponible',
   note: (msg: string) => native?.note(msg),
+  /** Con la sesión cerrada, el código nativo descarta los avisos que aún lleguen (0.10.0). */
+  setSignedOut: (value: boolean) => native?.setSignedOut(value),
   testAlarm: (seconds: number, personId?: string | null) =>
     native?.testAlarm(seconds, personId ?? null),
   widgetDiag: () => native?.widgetDiag() ?? 'módulo nativo no disponible',
+  /** Medicación (0.9.0): pautas del servidor → alarmas del propio móvil. */
+  medSetAll: (json: string) => native?.medSetAll(json),
+  medAnswer: (slot: string) => native?.medAnswer(slot),
+  /** Confirmaciones sin enviar: {"YYYY-MM-DD HH:MM": ms}. */
+  medAnswers: () => native?.medAnswers() ?? '{}',
+  medAnswerDone: (slot: string, recorded: boolean) => native?.medAnswerDone(slot, recorded),
+  medClear: () => native?.medClear(),
+  medDiag: () => native?.medDiag() ?? 'módulo nativo no disponible',
 };

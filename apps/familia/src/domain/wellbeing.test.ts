@@ -38,7 +38,7 @@ describe('«¿Estás bien?» (0.8.0)', () => {
     expect(week.slice(-3).map((w) => w.mark)).toEqual(['help', 'missed', 'ok']);
     expect(todaySummary(prompts, MON_NOON)).toEqual({
       tone: 'ok',
-      text: 'Hoy 10:00 dijo «Estoy bien»',
+      text: 'Dijo «Estoy bien» a las 10:00',
     });
     expect(todaySummary([], MON_NOON)).toBeNull();
   });
