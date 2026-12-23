@@ -20,6 +20,10 @@ Medicación más fácil e Inicio nuevo (dos mockups aprobados por JoaK el 23/12)
   12 h como mucho), tarjeta en ámbar y «Falta una toma». Ubicación y batería en una línea, con «En
   casa» si está en una zona segura. El historial de alertas queda plegado en una línea. Mientras no
   hay datos pone «Cargando…», no «Está bien».
+- Familia, «Cerrar sesión»: pide confirmación y ese móvil deja de recibir los SOS y los demás avisos
+  (antes el servidor seguía enviándolos). Sin conexión, el móvil los descarta desde ese momento y el
+  servidor lo da de baja la próxima vez que se abra la app con internet. Si la sesión caduca sola, los
+  SOS siguen llegando.
 - Protegido: la alarma del móvil respeta el primer y el último día del tratamiento, sin conexión.
 - Servidor: migración `20261223100000_tratamientos.sql` (solo añade; compatible con 0.9.0) y 26
   pruebas pgTAP (`15_tratamientos_test.sql`).

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, Client } from '../../../backend/api';
-import { registerPush } from '../../../push/push';
+import { flushSignOut, registerPush, signOutPush } from '../../../push/push';
 import { colors } from '../../../theme/tokens';
 import { TabBar } from '../../../ui/TabBar';
 import { AlertasLiveScreen } from './AlertasLiveScreen';
@@ -22,11 +22,25 @@ export function FamiliaLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => vo
   const [, setVersion] = useState(0);
   const rerender = () => setVersion((v) => v + 1);
 
+  // Sesión cerrada sin conexión: se insiste hasta que el servidor dé de baja este teléfono.
+  const signedOut = !client.session;
+  useEffect(() => {
+    if (!signedOut) return;
+    const id = setInterval(() => void flushSignOut(), 15_000);
+    void flushSignOut();
+    return () => clearInterval(id);
+  }, [signedOut]);
+
   if (!client.session) return <LoginScreen client={client} onDone={rerender} />;
   return (
     <SignedIn
       client={client}
       onLogout={() => {
+        signOutPush(client);
+        rerender();
+      }}
+      // La sesión caducó sin que nadie la cerrara: el teléfono sigue recibiendo los SOS.
+      onExpired={() => {
         client.setSession(null);
         rerender();
       }}
@@ -38,10 +52,12 @@ export function FamiliaLiveApp({ onSwitchProfile }: { onSwitchProfile?: () => vo
 function SignedIn({
   client,
   onLogout,
+  onExpired,
   onSwitchProfile,
 }: {
   client: Client;
   onLogout: () => void;
+  onExpired: () => void;
   onSwitchProfile?: () => void;
 }) {
   const { data, error, refresh } = useFamily(client);
@@ -58,8 +74,8 @@ function SignedIn({
   }, [client]);
   useEffect(() => {
     if (error instanceof ApiError && (error.status === 401 || error.code === 'no_session'))
-      onLogout();
-  }, [error, onLogout]);
+      onExpired();
+  }, [error, onExpired]);
   if (!data) return <View style={styles.root} />;
   if (!data.workspace)
     return <CreateFamilyScreen client={client} onDone={() => void refresh()} onLogout={onLogout} />;

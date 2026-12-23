@@ -79,6 +79,8 @@ class CoraAlarmModule : Module() {
 
     Function("alarmLog") { SosAlarm.lastLog(context) }
 
+    Function("setSignedOut") { value: Boolean -> SosAlarm.setSignedOut(context, value) }
+
     Function("note") { msg: String -> SosAlarm.log(context, msg) }
 
     // Prueba sin servidor: la alarma salta a los N segundos (da tiempo a bloquear el teléfono).

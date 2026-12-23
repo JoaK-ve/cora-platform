@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       solo:
-        description: «medicacion» = solo compila y prueba esa parte (sin los demás trabajos)
+        description: medicacion, sesion o medicacion+sesion = solo compila y prueba esas partes (sin los demás trabajos)
         default: ''
 
 permissions:

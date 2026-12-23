@@ -1,0 +1,19 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · volver a entrar con la misma cuenta (0.10.0)
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: email
+    timeout: 30000
+- tapOn:
+    id: email
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible:
+      id: otp
+    timeout: 20000

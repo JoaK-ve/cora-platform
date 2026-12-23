@@ -1,0 +1,13 @@
+appId: digital.joak.cora.familia.preview
+name: Familia · código de acceso (0.10.0)
+---
+- tapOn:
+    id: otp
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn:
+    id: verify
+- extendedWaitUntil:
+    visible:
+      id: tab-familia
+    timeout: 30000

@@ -121,8 +121,12 @@ export class Client {
   private readonly key: string;
   session: Session | null;
 
-  constructor(readonly role: Role) {
-    this.key = `cora.demo.session.${role}`;
+  /** `key`: otra sesión guardada aparte (el cierre de sesión pendiente de avisar al servidor). */
+  constructor(
+    readonly role: Role,
+    key?: string,
+  ) {
+    this.key = key ?? `cora.demo.session.${role}`;
     this.session = readJson<Session>(this.key);
   }
 

@@ -98,9 +98,13 @@ CODE=$(otp)
 step "Familia: crear familia, persona protegida y código · Protegido: vincular"
 flow 02-crear-y-vincular -e OTP="$CODE"
 
-# Ejecución corta (Actions → CI → «solo»: medicacion): vincular y probar únicamente la medicación.
-if [[ "${E2E_SOLO:-}" == "medicacion" ]]; then
-  source ./medicacion.sh
+# Ejecución corta (Actions → CI → «solo»: medicacion, sesion o medicacion+sesion): vincular y probar
+# únicamente esas partes.
+if [[ -n "${E2E_SOLO:-}" ]]; then
+  # shellcheck source=medicacion.sh
+  if [[ "$E2E_SOLO" == *medicacion* ]]; then source ./medicacion.sh; fi
+  # shellcheck source=cierre-sesion.sh
+  if [[ "$E2E_SOLO" == *sesion* ]]; then source ./cierre-sesion.sh; fi
   exit 0
 fi
 
@@ -434,6 +438,9 @@ done
 echo "Pantalla roja quitada por aviso real: OK"
 adb logcat -d -s CoraAlarm:I > "$OUT/alarma-sonido.txt" || true
 grep -q "volumen de alarma devuelto" "$OUT/alarma-sonido.txt" || { cat "$OUT/alarma-sonido.txt"; echo "No se devolvió el volumen de alarma"; exit 1; }
+
+# shellcheck source=cierre-sesion.sh
+source ./cierre-sesion.sh
 
 step "Recorrido completo: OK"
 ls "$OUT"

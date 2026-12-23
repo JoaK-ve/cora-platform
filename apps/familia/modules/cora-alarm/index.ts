@@ -23,6 +23,7 @@ type Native = {
   openOverlaySettings(): void;
   alarmLog(): string;
   note(msg: string): void;
+  setSignedOut(value: boolean): void;
   testAlarm(seconds: number, personId: string | null): void;
   widgetDiag(): string;
   medSetAll(json: string): void;
@@ -56,6 +57,8 @@ export const CoraAlarm = {
   openOverlaySettings: () => native?.openOverlaySettings(),
   alarmLog: () => native?.alarmLog() ?? 'módulo nativo no disponible',
   note: (msg: string) => native?.note(msg),
+  /** Con la sesión cerrada, el código nativo descarta los avisos que aún lleguen (0.10.0). */
+  setSignedOut: (value: boolean) => native?.setSignedOut(value),
   testAlarm: (seconds: number, personId?: string | null) =>
     native?.testAlarm(seconds, personId ?? null),
   widgetDiag: () => native?.widgetDiag() ?? 'módulo nativo no disponible',

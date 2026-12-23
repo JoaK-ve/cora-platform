@@ -8,7 +8,8 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
 import { CoraAlarm } from '../../modules/cora-alarm';
-import { Client } from '../backend/api';
+import { ApiError, Client } from '../backend/api';
+import { readJson, removeKey, writeJson } from '../backend/storage';
 import { alarmFrom, outboxIdFrom } from './receipt';
 
 /**
@@ -68,7 +69,58 @@ Notifications.setNotificationHandler({
 
 export type PushState = 'enabled' | 'denied' | 'unavailable';
 
+/** Token de este teléfono que tiene el servidor. */
+const TOKEN_KEY = 'cora.push.token';
+/** Sesión recién cerrada, guardada hasta que el servidor da de baja el teléfono. */
+const SIGNED_OUT_KEY = 'cora.push.signedOut';
+
+/** Altas y bajas del teléfono, de una en una: una baja antigua nunca pisa un alta nueva. */
+let queue: Promise<unknown> = Promise.resolve();
+function enqueue<T>(fn: () => Promise<T>): Promise<T> {
+  const next = queue.then(fn);
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+/**
+ * «Cerrar sesión» (0.10.0). Desde este instante el teléfono no enseña ningún aviso, también sin
+ * conexión, y el servidor lo da de baja en cuanto se pueda (`flushSignOut`).
+ */
+export function signOutPush(client: Client): void {
+  CoraAlarm.setSignedOut(true);
+  if (client.session) writeJson(SIGNED_OUT_KEY, client.session);
+  client.setSession(null);
+  void flushSignOut();
+}
+
+/** Da de baja el teléfono si quedó pendiente. Sin conexión no hace nada: se vuelve a llamar. */
+export function flushSignOut(): Promise<void> {
+  return enqueue(async () => {
+    const old = new Client('familia', SIGNED_OUT_KEY);
+    const session = old.session;
+    if (!session) return;
+    try {
+      const token =
+        readJson<string>(TOKEN_KEY) ?? String((await Notifications.getDevicePushTokenAsync()).data);
+      await old.rpc('unregister_push_token', { p_token: token });
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) return;
+      // Esa sesión ya no vale: se anula el token en Google y el servidor lo borra al primer envío.
+      try {
+        await Notifications.unregisterForNotificationsAsync();
+      } catch {
+        writeJson(SIGNED_OUT_KEY, session);
+        return;
+      }
+    }
+    removeKey(TOKEN_KEY);
+    removeKey(SIGNED_OUT_KEY);
+  });
+}
+
 export async function registerPush(client: Client): Promise<PushState> {
+  // Lo primero: con sesión, este teléfono vuelve a avisar.
+  CoraAlarm.setSignedOut(false);
   await Notifications.setNotificationChannelAsync('sos', {
     name: 'Alertas SOS',
     importance: Notifications.AndroidImportance.MAX,
@@ -86,11 +138,20 @@ export async function registerPush(client: Client): Promise<PushState> {
   });
   const current = await Notifications.getPermissionsAsync();
   const perm = current.granted ? current : await Notifications.requestPermissionsAsync();
-  if (!perm.granted) return 'denied';
+  if (!perm.granted) {
+    void flushSignOut();
+    return 'denied';
+  }
   try {
-    const { data } = await Notifications.getDevicePushTokenAsync();
-    await client.rpc('register_push_token', { p_token: String(data) });
-    return 'enabled';
+    return await enqueue(async () => {
+      const { data } = await Notifications.getDevicePushTokenAsync();
+      await client.rpc('register_push_token', { p_token: String(data) });
+      // El token es ya de esta cuenta: una baja pendiente de la anterior no hace falta.
+      writeJson(TOKEN_KEY, String(data));
+      // (Salvo que se haya cerrado sesión mientras tanto: esa baja sí está pendiente.)
+      if (client.session) removeKey(SIGNED_OUT_KEY);
+      return 'enabled' as const;
+    });
   } catch {
     return 'unavailable';
   }

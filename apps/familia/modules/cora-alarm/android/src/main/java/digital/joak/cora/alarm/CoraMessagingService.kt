@@ -1,5 +1,7 @@
 package digital.joak.cora.alarm
 
+import android.content.Intent
+import android.util.Log
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.notifications.service.ExpoFirebaseMessagingService
 
@@ -11,6 +13,20 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
  * como siempre (confirmación de entrega, avisos normales y token).
  */
 class CoraMessagingService : ExpoFirebaseMessagingService() {
+  /**
+   * Familia, 0.10.0: tras «Cerrar sesión» este móvil no enseña nada, aunque el servidor todavía no lo
+   * sepa (se cerró sin conexión). Se corta aquí porque los avisos visibles los pinta la librería de
+   * Google sin pasar por `onMessageReceived` cuando la app no está abierta.
+   */
+  override fun handleIntent(intent: Intent) {
+    if (intent.action == "com.google.android.c2dm.intent.RECEIVE" && SosAlarm.isSignedOut(this)) {
+      SosAlarm.log(this, "aviso descartado: sesión cerrada en este móvil")
+      Log.i("CoraAlarm", "aviso descartado: sesión cerrada")
+      return
+    }
+    super.handleIntent(intent)
+  }
+
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
     val d = remoteMessage.data
     // Otro familiar atiende o se resolvió/canceló: fuera la pantalla roja de esa alerta.
