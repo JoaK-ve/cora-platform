@@ -1,0 +1,170 @@
+name: Piloto a cero (copia comprobada y borrado)
+
+# Pedido por el propietario para el domingo 27/12/2026.
+#   ensayo: copia, la restaura en una base temporal y prueba allí el borrado. En la nube solo LEE.
+#   borrar: lo mismo, guarda la copia cifrada y, solo si todo salió bien, borra en la nube.
+# Un push solo puede lanzar el ensayo. El repositorio es público: los registros solo llevan recuentos.
+
+on:
+  push:
+    branches: [claude/project-thread-0w243c]
+    paths: ['ops/piloto-cero/**', '.github/workflows/piloto-cero.yml']
+  workflow_dispatch:
+    inputs:
+      modo:
+        type: choice
+        options: [ensayo, borrar]
+        default: ensayo
+      familiares:
+        description: Cuentas de los demás familiares
+        type: choice
+        options: [borrar, conservar]
+        default: borrar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: piloto-cero
+  cancel-in-progress: false
+
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  REF: ${{ secrets.SUPABASE_PROJECT_REF || 'oatankunuqsuvgibqvup' }}
+  MODO: ${{ inputs.modo || 'ensayo' }}
+  FAMILIARES: ${{ inputs.familiares || 'borrar' }}
+  LOCAL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fecha acordada (no se borra antes del 27/12/2026)
+        if: env.MODO == 'borrar'
+        run: '[ "$(TZ=Europe/Madrid date +%Y%m%d)" -ge 20261227 ] || { echo "::error::Todavía no es domingo 27"; exit 1; }'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Conexión
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [ "${#BACKUP_PASSPHRASE}" -ge 16 ] || { echo "::error::Falta BACKUP_PASSPHRASE"; exit 1; }
+          pooler=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$REF/config/database/pooler")
+          host=$(echo "$pooler" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
+          user=$(echo "$pooler" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
+          pw=$(jq -rn --arg p "$DB_PASSWORD" '$p|@uri')
+          echo "::add-mask::$pw"
+          echo "NUBE=postgresql://$user:$pw@$host:5432/postgres" >> "$GITHUB_ENV"
+      - name: Qué hay ahora en la nube (solo recuentos)
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+        run: |
+          set -euo pipefail
+          psql "$NUBE" -X -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f ops/piloto-cero/inventario.sql
+          igual=$(psql "$NUBE" -X -At -v ON_ERROR_STOP=1 -v correo="$SMTP_USER" <<'SQL'
+          select exists (select 1 from private.platform_admins a join auth.users u on u.id = a.user_id
+                         where lower(u.email) = lower(:'correo'));
+          SQL
+          )
+          echo "La cuenta propietaria es la misma que envía los correos de CORA: $igual"
+      - name: Enlaces de las apps antes
+        run: |
+          for app in Familia Protegido; do
+            curl -fsSI "https://$REF.supabase.co/storage/v1/object/public/descargas/CORA-$app.apk" \
+              | tr -d '\r' | grep -iE '^(HTTP|content-length)' | sed "s/^/$app /"
+          done | tee "$RUNNER_TEMP/enlaces-antes"
+      - name: Copia cifrada
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dump" "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/dump"
+          supabase db dump --db-url "$NUBE" --role-only -f roles.sql
+          supabase db dump --db-url "$NUBE" -f schema.sql
+          supabase db dump --db-url "$NUBE" --data-only --use-copy -f data.sql
+          name="cora-antes-del-piloto-$(date -u +%Y%m%d-%H%M)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          tar -czf - roles.sql schema.sql data.sql \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE \
+              -out "$RUNNER_TEMP/out/$name.tar.gz.enc"
+          shred -u ./*.sql
+          ls -la "$RUNNER_TEMP/out"
+      - name: Base temporal vacía, sin salida a internet
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/local" && cd "$RUNNER_TEMP/local"
+          supabase init --yes >/dev/null
+          supabase link --project-ref "$REF" >/dev/null
+          supabase db start
+          # La copia trae las tareas y la dirección de los avisos reales: aquí no deben salir.
+          sudo iptables -I DOCKER-USER -o "$(ip route show default | awk '{print $5; exit}')" -j DROP
+          db=$(docker ps --format '{{.Names}}' | grep supabase_db_)
+          docker exec "$db" psql -U supabase_admin -d postgres -qc "alter system set cron.launch_active_jobs = off" -c "select pg_reload_conf()" >/dev/null
+          if docker exec "$db" timeout 5 bash -c '</dev/tcp/1.1.1.1/443' 2>/dev/null; then
+            echo "::error::La base temporal tiene salida a internet"; exit 1
+          fi
+      - name: Descifrar y restaurar la copia en la base temporal
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dump"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE \
+            -in "$RUNNER_TEMP/out/$NAME.tar.gz.enc" | tar -xz
+          python3 "$GITHUB_WORKSPACE/ops/piloto-cero/contar_copia.py" data.sql | sort > "$RUNNER_TEMP/en-copia"
+          # Solo el código del error: el texto completo podría llevar datos personales.
+          if ! psql "$LOCAL" -X -q --single-transaction -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate \
+              -f roles.sql -f schema.sql -c 'set session_replication_role = replica' -f data.sql \
+              >/dev/null 2>"$RUNNER_TEMP/err"; then
+            grep -E 'ERROR' "$RUNNER_TEMP/err" | grep -oE '^psql:[a-z]+\.sql:[0-9]+: ERROR: +[0-9A-Z]{5}' || true
+            echo "::error::La copia no se pudo restaurar"; exit 1
+          fi
+          shred -u ./*.sql
+      - name: Comparar la copia restaurada fila a fila (recuentos)
+        run: |
+          set -euo pipefail
+          while IFS= read -r linea; do
+            t="${linea% = *}"
+            case "$t" in public.*|private.*|auth.users|auth.identities) ;; *) continue ;; esac
+            n=$(psql "$LOCAL" -X -At -c "select count(*) from $t")
+            echo "$t: copia ${linea##* = }, restaurada $n"
+            [ "$n" = "${linea##* = }" ] || { echo "::error::$t no coincide"; exit 1; }
+          done < "$RUNNER_TEMP/en-copia"
+          grep -q '^public.workspaces = ' "$RUNNER_TEMP/en-copia"
+          grep -q '^auth.users = ' "$RUNNER_TEMP/en-copia"
+      - name: Ensayo del borrado en la base temporal
+        run: |
+          set -euo pipefail
+          psql "$LOCAL" -X -v VERBOSITY=terse -v familiares="$FAMILIARES" -f ops/piloto-cero/borrado.sql
+          psql "$LOCAL" -X -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f ops/piloto-cero/inventario.sql
+      - name: Guardar la copia cifrada
+        if: env.MODO == 'borrar'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}/out/*.enc
+          if-no-files-found: error
+          retention-days: 30
+      - name: BORRADO en la nube
+        if: env.MODO == 'borrar' && github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          psql "$NUBE" -X -v VERBOSITY=terse -v familiares="$FAMILIARES" -f ops/piloto-cero/borrado.sql
+          echo "Después del borrado:"
+          psql "$NUBE" -X -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f ops/piloto-cero/inventario.sql
+      - name: Enlaces de las apps después
+        if: env.MODO == 'borrar'
+        run: |
+          for app in Familia Protegido; do
+            curl -fsSI "https://$REF.supabase.co/storage/v1/object/public/descargas/CORA-$app.apk" \
+              | tr -d '\r' | grep -iE '^(HTTP|content-length)' | sed "s/^/$app /"
+          done | diff - "$RUNNER_TEMP/enlaces-antes" && echo "Los enlaces siguen igual"
