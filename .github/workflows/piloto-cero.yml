@@ -88,7 +88,8 @@ jobs:
           cd "$RUNNER_TEMP/dump"
           supabase db dump --db-url "$NUBE" --role-only -f roles.sql
           supabase db dump --db-url "$NUBE" -f schema.sql
-          supabase db dump --db-url "$NUBE" --data-only --use-copy -f data.sql
+          supabase db dump --db-url "$NUBE" --data-only --use-copy \
+            -x storage.buckets_vectors -x storage.vector_indexes -f data.sql # internas de Supabase: no dejan restaurarlas
           name="cora-antes-del-piloto-$(date -u +%Y%m%d-%H%M)"
           echo "NAME=$name" >> "$GITHUB_ENV"
           tar -czf - roles.sql schema.sql data.sql \
@@ -126,6 +127,9 @@ jobs:
               -f roles.sql -f schema.sql -c 'set session_replication_role = replica' -f data.sql \
               >/dev/null 2>"$RUNNER_TEMP/err"; then
             grep -E 'ERROR' "$RUNNER_TEMP/err" | grep -oE '^psql:[a-z]+\.sql:[0-9]+: ERROR: +[0-9A-Z]{5}' || true
+            # Solo el nombre de la tabla u operación donde se paró, sin sus datos.
+            n=$(grep -oE 'data\.sql:[0-9]+' "$RUNNER_TEMP/err" | head -1 | cut -d: -f2 || true)
+            [ -z "$n" ] || head -n "$n" data.sql | grep -oE '^(COPY|SELECT pg_catalog.setval\(|ALTER|SET|RESET) *[^ (,]*' | tail -1 || true
             echo "::error::La copia no se pudo restaurar"; exit 1
           fi
           shred -u ./*.sql
