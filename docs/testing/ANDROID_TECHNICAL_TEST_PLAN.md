@@ -1,6 +1,6 @@
 # CORA — Plan de la prueba técnica Android
 
-**Estado:** PROPUESTA pendiente de aprobación del CTO. No ejecutada. Implementación no autorizada.
+**Estado:** en ejecución desde la autorización del propietario del 2026-12-06 (rama `feat/android-technical-spike`). Fichas y resultados en `ANDROID_TEST_CASES.md`. Primera sesión física: `ANDROID_PHYSICAL_TEST_SESSION_2026-12-07.md`. Transmisión bloqueada por A-08. *(Estado anterior: «PROPUESTA pendiente de aprobación del CTO. No ejecutada. Implementación no autorizada».)*
 **Fase:** siguiente fase tras la fundación ("Fase 1 — Prueba técnica Android" en `ROADMAP.md`).
 **Decisiones de base:** F-001…F-006 aprobadas por el propietario el 2026-12-05. A-04, A-05, A-14 y
 A-17 aprobadas por el propietario el 2026-12-05. A-01, A-02, A-03, A-06, A-07, A-08 (diseño, con

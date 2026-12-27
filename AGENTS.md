@@ -15,6 +15,28 @@ Antes de modificar el proyecto, lee:
 
 Si hay contradicciones, no improvises: documenta la contradicción y solicita resolución al CTO.
 
+## Continuidad entre sesiones
+> Sección añadida el 2026-12-07 (protocolo de continuidad); no modifica las reglas anteriores.
+
+`docs/PROJECT_HANDOFF.md` resume el estado del proyecto para retomar el trabajo. No sustituye a
+la fuente de verdad anterior.
+
+Al empezar cada sesión:
+1. Lee `docs/PROJECT_HANDOFF.md` antes de trabajar.
+2. Contrasta lo que dice con Git (`git fetch`, `git log`, estado del PR) y con los documentos
+   oficiales. Si no coinciden, mandan Git y los documentos oficiales: corrige el handoff y registra
+   la contradicción en `DECISIONS.md` (sección C).
+3. No repitas tareas que el handoff o Git muestran como completadas. Si crees que hay que rehacer
+   algo, justifícalo.
+
+Al terminar cada sesión:
+4. Actualiza `docs/PROJECT_HANDOFF.md`: fecha, estado, trabajo completado y una fila en el
+   «Registro de sesiones».
+5. Registra solo pruebas realmente ejecutadas, con fecha, entorno o dispositivo, comando o
+   procedimiento, resultado y evidencia no sensible. Lo no ejecutado se marca NOT RUN o BLOCKED.
+6. Deja definida la siguiente acción concreta: quién la hace, qué y qué la bloquea, si algo la
+   bloquea.
+
 ## Alcance
 - Implementa solo lo aprobado para la fase activa.
 - No añadas funcionalidades fuera del MVP.

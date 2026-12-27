@@ -1,0 +1,51 @@
+// Módulo nativo de la prueba técnica Android de CORA (Expo Modules API estable, A-03).
+
+// KSP para el procesador de anotaciones de Room (A-07). Se usa la versión de KSP que Expo SDK 58
+// resuelve para la versión de Kotlin del proyecto (`rootProject.ext.kspVersion`; en la compilación
+// real se resuelve Kotlin 2.2.10 y KSP 2.2.10-2.0.2). Motivo de no usar kapt: ver apps/mobile/README.md («Room y KSP»).
+buildscript {
+  def kspVersion = rootProject.ext.has('kspVersion') ? rootProject.ext.get('kspVersion') : '2.2.10-2.0.2'
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:${kspVersion}")
+  }
+}
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+apply plugin: 'com.google.devtools.ksp'
+
+def roomVersion = '2.8.5'
+
+group = 'digital.joak.cora.spike.diagnostics'
+version = '0.1.0'
+
+android {
+  namespace "digital.joak.cora.spike.diagnostics"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+  }
+}
+
+dependencies {
+  // Fused Location Provider (F-003).
+  implementation 'com.google.android.gms:play-services-location:21.3.0'
+
+  // Cola local persistente (A-07).
+  implementation "androidx.room:room-runtime:$roomVersion"
+  ksp "androidx.room:room-compiler:$roomVersion"
+
+  testImplementation 'junit:junit:4.13.2'
+}

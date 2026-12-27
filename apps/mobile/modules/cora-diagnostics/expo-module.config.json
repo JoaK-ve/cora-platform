@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["digital.joak.cora.spike.diagnostics.CoraDiagnosticsModule"]
+  }
+}
