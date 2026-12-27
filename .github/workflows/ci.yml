@@ -47,3 +47,22 @@ jobs:
           gitleaks version
       - name: Escanear todo el historial
         run: gitleaks git --redact --verbose --exit-code 1 .
+
+  database:
+    name: Base de datos (Supabase local + pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/supabase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Arrancar solo PostgreSQL local y aplicar migraciones
+        run: supabase db start
+      - name: Lint del esquema
+        run: supabase db lint --fail-on error
+      - name: Tests pgTAP (aislamiento, autorización, idempotencia, estados, sin coordenadas)
+        run: supabase test db
