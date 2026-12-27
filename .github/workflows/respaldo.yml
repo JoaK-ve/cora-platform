@@ -67,10 +67,15 @@ jobs:
           cd "$RUNNER_TEMP/dump"
           supabase db dump --db-url "$url" --role-only -f roles.sql
           supabase db dump --db-url "$url" -f schema.sql
-          supabase db dump --db-url "$url" --data-only --use-copy -f data.sql
+          # Estas dos tablas internas de Supabase no se dejan restaurar (error 42501) y no son de CORA.
+          supabase db dump --db-url "$url" --data-only --use-copy \
+            -x storage.buckets_vectors -x storage.vector_indexes -f data.sql
           ls -la
           for f in roles.sql schema.sql data.sql; do [ -s "$f" ] || { echo "::error::$f vacío"; exit 1; }; done
           grep -q "location_samples" schema.sql || { echo "::error::El esquema no tiene las tablas de CORA"; exit 1; }
+          if grep -qE '^COPY "?storage"?\."?(buckets_vectors|vector_indexes)"? ' data.sql; then
+            echo "::error::La copia incluye tablas internas que impiden restaurarla"; exit 1
+          fi
       - name: Cifrar (sin dejar nada en claro)
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
